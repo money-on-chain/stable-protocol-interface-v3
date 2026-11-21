@@ -2,9 +2,9 @@ import { Layout } from "antd";
 import React, { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
-
 import DappFooter from "../../../components/Footer/index";
 import SectionHeader from "../../../components/Header";
+import MenuBar from "../../../components/MenuBar";
 import { NetworkGuard } from "../../../components/NetworkGuard";
 import NotConnected from "../../../components/NotConnected";
 import RpcErrorAlert from "../../../components/Notification/RpcErrorAlert";
@@ -13,14 +13,15 @@ import {
     GlobalNotificationCenter,
     NotificationProvider,
 } from "../../../components/Notifications";
+import RifProMigration from "../../../components/RifProMigration";
 import ModalTokenMigration from "../../../components/TokenMigration/Modal";
 import UpdateToast from "../../../components/UpdateToast";
 import { useWalletContext } from "../../../context/Wallet";
 import { CheckStatusGlobal } from "../../../helpers/checkStatus";
+import { hasInvalidProtocolPrice } from "../../../helpers/priceValidation";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { isSomeTCLockedByVeto } from "../../../helpers/veto";
 import settings from "../../../settings";
-
 
 // Local notification state is based on AppNotification props to avoid duplicating types
 type InlineNotificationState = Pick<
@@ -89,57 +90,26 @@ export default function Skeleton(): JSX.Element {
     // 2) PRICE VALIDITY
     const priceNotValidStatus: InlineNotificationState | null =
         React.useMemo(() => {
-            const data = contractProtocolStatus.data;
+            const invalid = hasInvalidProtocolPrice(
+                contractProtocolStatus.data,
+                {
+                    CA: settings.tokens.CA.length,
+                    TP: settings.tokens.TP.length,
+                },
+                { isRetryingPeeks: contractProtocolStatus.isRetryingPeeks }
+            );
+            if (!invalid) return null;
 
-            if (!data || !data.PP_COINBASE) {
-                return null;
-            }
-
-            let valid = true;
-
-            for (let ca = 0; ca < settings.tokens.CA.length; ca++) {
-                if (
-                    !data[ca] ||
-                    !data[ca].PP_CA ||
-                    !data[ca].PP_FeeToken ||
-                    !data[ca].PP_TP
-                ) {
-                    return null;
-                }
-
-                if (!data[ca].PP_CA[1]) {
-                    valid = false;
-                    break;
-                }
-                if (!data[ca].PP_FeeToken[1]) {
-                    valid = false;
-                    break;
-                }
-                for (let tp = 0; tp < settings.tokens.TP.length; tp++) {
-                    if (!data[ca].PP_TP[tp][1]) {
-                        valid = false;
-                        break;
-                    }
-                }
-                if (!valid) break;
-            }
-
-            // check PP_COINBASE
-            if (!data.PP_COINBASE?.[1]) {
-                valid = false;
-            }
-
-            if (!valid) {
-                return {
-                    type: "warning",
-                    title: "Warning, price is invalid or a bit old",
-                    content:
-                        "Price is invalid or a bit old, operate at your own risk",
-                };
-            }
-
-            return null;
-        }, [contractProtocolStatus.data]);
+            return {
+                type: "error",
+                title: t("notification.priceInvalid.title"),
+                content: t("notification.priceInvalid.text"),
+            };
+        }, [
+            contractProtocolStatus.data,
+            contractProtocolStatus.isRetryingPeeks,
+            t,
+        ]);
 
     // 3) VETO WITHDRAW
     const vetoNotification: InlineNotificationState | null =
@@ -207,9 +177,16 @@ export default function Skeleton(): JSX.Element {
         }
     }, [userBalance.data]);
 
+    const legacyRifProAvailable = React.useMemo(() => {
+        const legacyRifProBalance = userBalance.data?.rifProLegacy?.balance;
+
+        return legacyRifProBalance !== undefined && legacyRifProBalance > 0n;
+    }, [userBalance.data]);
+
     return (
         <NotificationProvider>
             <Layout>
+                <MenuBar />
                 <SectionHeader />
 
                 {/* Global notification center, always rendered below the header */}
@@ -257,6 +234,7 @@ export default function Skeleton(): JSX.Element {
                     )}
                     {/* Token migration modal */}
                     {legacyTpAvailable && <ModalTokenMigration />}
+                    {legacyRifProAvailable && <RifProMigration />}
                     {isConnected && !isWrongNetwork ? (
                         <Outlet />
                     ) : (

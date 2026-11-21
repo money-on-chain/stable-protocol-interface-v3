@@ -5,6 +5,10 @@
     "invalidValueDescription": "No value to display",
     "invalidValuePlaceholder": "--",
     "notification": {
+        "priceInvalid": {
+            "title": "Attention: price is invalid or outdated",
+            "text": "You cannot mint or redeem until a valid price is available."
+        },
         "dismiss": "Dismiss",
         "update": {
             "title": "New version available",
@@ -95,6 +99,7 @@
         }
     },
     "feedback": {
+        "clipboardAction": "Copy address",
         "clipboardCopy": "Copied",
         "clipboardTo": "to the clipboard"
     },
@@ -223,6 +228,7 @@
         "errors": {
             "notOperational": "Not Operational due to low Global Coverage ratio",
             "cantOperate": "Cannot operate with the current status",
+            "priceInvalid": "You cannot operate: the price is invalid or outdated",
             "requestTimeout": "Request timeout",
             "connectYourWallet": "Please connect your wallet",
             "amountTooLow": "Amount must be greater than zero",
@@ -243,7 +249,16 @@
             "balance": "Balance",
             "usdBalance": "Balance in USD",
             "priceInUSD": "Price in USD",
-            "tokensPerUSD": "Tokens per USD"
+            "tokensPerUSD": "Tokens per USD",
+            "readyToClaim": "Ready to claim"
+        },
+        "dashboard": {
+            "readyToClaim": "FLIP ready to claim",
+            "earnedToday": "FLIP earned today",
+            "balance": "FLIP balance",
+            "staked": "FLIP staked",
+            "unstaking": "FLIP unstaking",
+            "readyToWithdraw": "FLIP withdrawable"
         },
         "sectionTitle": "Portfolio",
         "totalCurrency": "USD",
@@ -276,6 +291,9 @@
             "statusTitlePaused": "Paused",
             "statusDescriptionPaused": "The contract is paused. No operations allowed",
 
+            "statusTitlePriceInvalid": "Invalid Price",
+            "statusDescriptionPriceInvalid": "Operations are disabled until a valid price is available.",
+
             "statusTitleUnavailable": "Cannot operate",
             "statusDescreiptionUnavailable": "One or more contracts are temporarily unavailable. Please try again later.",
 
@@ -288,7 +306,8 @@
                 "fullyOperational": "Fully Operational",
                 "partiallyOperational": "Partially Operational",
                 "protectedMode": "Protected Mode",
-                "liquidated": "Liquidated"
+                "liquidated": "Liquidated",
+                "priceInvalid": "Invalid Price"
             },
             "headerOperations": {
                 "token": "Token",
@@ -320,7 +339,7 @@
         },
 
         "collateral": {
-            "cardTitle": "Collateral",
+            "cardTitle": "Collateral Asset",
             "distributionTitle": "Collateral distribution ({{ticker}})",
             "totalIn": "Total collateral in USD",
             "globalCoverage": "Global coverage"
@@ -422,7 +441,7 @@
             "authorize": "Authorize"
         },
         "feedback": {
-            "submit": "",
+            "submit": "Wait for transaction confirmation",
             "sign": "Please, sign the allowance authorization transaction using your wallet.",
             "waiting": "Please, wait while the allowance authorization is mined in the blockchain. Once it´s done, the transaction will be sent to your wallet.",
             "error": "Operation Failed!",
@@ -436,6 +455,7 @@
     "fees": {
         "labelFee": "Fee",
         "labelExecutionFee": "Execution Fee",
+        "feeTokenPriceInvalid": "Unavailable: the {{token}} price is invalid or outdated",
         "disclaimer1": "This fee will be deducted from the amount to be transferred.",
         "disclaimer2": "Amounts may change at the transaction confirmation"
     },
@@ -456,8 +476,8 @@
 
     "language": {
         "languageCTA": "Select Language:",
-        "en": "🇬🇧 English",
-        "es": "🇪🇸 Español"
+        "en": "English",
+        "es": "Español"
     },
 
     "defaultCTA": {
@@ -505,7 +525,7 @@
             "balance": "Balance",
             "staked": "Flip Staked",
             "unstaking": "Unstaking",
-            "ready": "Ready to Withdraw",
+            "ready": "FLIP withdrawable",
             "lockedVoting": "Locked while Voting"
         },
         "staking": {
@@ -563,20 +583,34 @@
                 "expiration": "Expiration",
                 "amount": "Amount",
                 "status": "Status",
-                "actions": "Options"
+                "actions": "Available actions"
             }
         },
         "history": {
-            "title": "Staking Last Operations",
-            "columnDate": "Date",
-            "columnAmount": "Amount",
-            "columnOperation": "Operation",
-            "operatons": {
+            "title": "Staking Activity",
+            "description": "Your latest stake, unstake, restake and withdraw operations.",
+            "columns": {
+                "date": "Date",
+                "operation": "Operation",
+                "amount": "Amount",
+                "status": "Status",
+                "transaction": "Transaction"
+            },
+            "types": {
                 "stake": "Stake",
                 "unstake": "Unstake",
                 "restake": "Restake",
                 "withdraw": "Withdraw"
-            }
+            },
+            "status": {
+                "confirmed": "Confirmed",
+                "pending": "Unlocks {{date}}",
+                "available": "Ready to withdraw",
+                "withdrawn": "Withdrawn",
+                "restaked": "Restaked"
+            },
+            "empty": "No staking operations to display.",
+            "error": "Staking activity could not be loaded. Please try again later."
         },
         "tokens": {
             "TG": {
@@ -725,6 +759,22 @@
         }
     },
     "voting": {
+        "preVoteStatus": {
+            "showExpired": "Show expired ({{count}})",
+            "hideExpired": "Hide expired",
+            "open": {
+                "label": "Open",
+                "text": "Pre-voting open until {{date}}."
+            },
+            "selected": {
+                "label": "Selected for voting",
+                "text": "Pre-voting ended on {{date}} and this proposal won. Push it to the next step to start the vote."
+            },
+            "expired": {
+                "label": "Expired",
+                "text": "Pre-voting ended on {{date}} without this proposal winning. It can no longer receive pre-votes, and its slot is reused when a new proposal is submitted."
+            }
+        },
         "cardTitle": {
             "section": "Voting",
             "proposalsList": "Proposals",
@@ -784,6 +834,8 @@
             "btnPushNextStep": "Push to Next Step",
             "infoApplyChanges": "Please run 'accepted step' to finish & apply the changes to contracts",
             "btnApplyChangesToContracts": "Change Contracts",
+            "acceptedStepPriorityLocked": "Only the proposal submitter ({{proposer}}) can apply the changes until {{deadline}}. After that, anyone can.",
+            "acceptedStepPriorityOwner": "You submitted this proposal: only you can apply the changes until {{deadline}}. After that, anyone can.",
             "addNewProposal": " Add New Proposal",
             "cancel": "Cancel",
             "addProposal": "Add Proposal"
@@ -834,7 +886,43 @@
         "noEnoughBalance": "Not enough balance in your wallet.",
         "labelBalance": "Balance"
     },
-    "lendingBorrowing": { "backLink": "Back to Lending & Borrowing" },
+    "lendingBorrowing": {
+        "backLink": "Back to Lending & Borrowing",
+        "operations": {
+            "title": "Activity",
+            "description": "Your latest lending and borrowing transactions.",
+            "filterLabel": "Filter activity",
+            "empty": "No transactions to display.",
+            "filters": {
+                "all": "All",
+                "lending": "Lending",
+                "borrowing": "Borrowing"
+            },
+            "columns": {
+                "date": "Date",
+                "operation": "Operation",
+                "market": "Market",
+                "movement": "Movement",
+                "status": "Status",
+                "transaction": "Transaction"
+            },
+            "status": {
+                "pending": "Pending",
+                "confirmed": "Confirmed",
+                "failed": "Failed"
+            },
+            "types": {
+                "deposit": "Deposit",
+                "withdraw": "Withdraw",
+                "borrow": "Borrow",
+                "repay": "Repay",
+                "repay-with-collateral": "Repay with collateral",
+                "deposit-collateral": "Deposit collateral",
+                "withdraw-collateral": "Withdraw collateral",
+                "liquidation": "Liquidation"
+            }
+        }
+    },
     "lending": {
         "cardTitle": "Lend",
         "labelInterest": "Variable Supply APY",
@@ -934,6 +1022,19 @@
             }
         },
         "operationProgress": {
+            "titles": {
+                "lend": "Lend {{token}}",
+                "lendWithdraw": "Withdraw {{token}}",
+                "borrow": "Borrow {{token}}",
+                "repay": "Repay {{token}}",
+                "repayWithCollateral": "Repay {{token}} with Collateral",
+                "depositCollateral": "Deposit {{token}} as Collateral",
+                "withdrawCollateral": "Withdraw {{token}} Collateral"
+            },
+            "actions": {
+                "cancel": "Cancel",
+                "close": "Close"
+            },
             "approveTP": "Approve Token",
             "approveCA": "Approve Collateral",
             "depositLend": "Deposit",
@@ -942,7 +1043,22 @@
             "repay": "Repay",
             "repayWithCollateral": "Repay with Collateral",
             "depositCollateral": "Deposit Collateral",
-            "withdrawCollateral": "Withdraw Collateral"
+            "withdrawCollateral": "Withdraw Collateral",
+            "descriptions": {
+                "pending": "This step will start after the previous transaction is confirmed.",
+                "processing": "Wait while the transaction is confirmed on the blockchain.",
+                "completed": "This step was completed successfully. No further action is required.",
+                "failed": "The transaction could not be completed. Check your wallet and try again.",
+                "approveTP": "Confirm the allowance transaction in your wallet so the protocol can use the required loan token amount.",
+                "approveCA": "Confirm the allowance transaction in your wallet so the protocol can use the required collateral amount.",
+                "depositLend": "Confirm the deposit transaction in your wallet to start earning.",
+                "withdrawLend": "Confirm the withdrawal transaction in your wallet to return the funds to your balance.",
+                "borrow": "Confirm the borrow transaction in your wallet to receive the loan tokens.",
+                "repay": "Confirm the repayment transaction in your wallet to reduce or settle your debt.",
+                "repayWithCollateral": "Confirm the transaction in your wallet to repay the debt using your deposited collateral.",
+                "depositCollateral": "Confirm the transaction in your wallet to add collateral to your position.",
+                "withdrawCollateral": "Confirm the transaction in your wallet to withdraw the available collateral from your position."
+            }
         },
         "sectionRepay": {
             "cardTitle": "Repay",
@@ -1036,6 +1152,22 @@
             "operationCompleted": {
                 "title": "Operation completed"
             }
+        }
+    },
+    "common": {
+        "dataTable": {
+            "loading": "Loading records…",
+            "pagination": "Table pages",
+            "previous": "Previous",
+            "next": "Next",
+            "page": "Page {{page}}",
+            "range": "Showing {{first}}–{{last}} of {{total}}",
+            "summary": "{{page}} of {{total}}",
+            "search": "Search",
+            "searchTransaction": "Search by transaction hash",
+            "all": "All",
+            "pending": "Awaiting unlock",
+            "noResults": "No records match your search and filters."
         }
     }
 }

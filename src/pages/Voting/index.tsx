@@ -5,7 +5,9 @@ import React, { Fragment, useMemo } from "react";
 
 import VestingStatusAlert from "../../components/Notification/VestingStatusAlert";
 import Voting from "../../components/Voting";
+import ProposalsHistory from "../../components/Voting/ProposalsHistory";
 import { useWalletContext } from "../../context/Wallet";
+import { mipsEnabled } from "../../hooks/useMips";
 import settings from "../../settings";
 
 export default function SectionVoting(): React.ReactElement {
@@ -27,13 +29,14 @@ export default function SectionVoting(): React.ReactElement {
 
     return (
         <Fragment>
-            <div className="section-container">
+            <div className="section-container voting-page">
                 <div className="content-page">
-                    {(settings.project === "moc" ||
+                    {(settings.project === "moc-v1" ||
                         settings.project === "voting" ||
                         settings.project === "roc") && <VestingStatusAlert />}
                 </div>
                 {ready ? <Voting /> : <Skeleton active />}
+                {mipsEnabled && <ProposalsHistory />}
             </div>
         </Fragment>
     );

@@ -1,4 +1,5 @@
 // Generic interface context consumed by backend helpers
+import type { TransactionReceipt } from "viem";
 import type { usePublicClient } from "wagmi";
 import type { useWalletClient } from "wagmi";
 import type { useConnect } from "wagmi";
@@ -7,11 +8,18 @@ import type { useContractLendingStatus } from "../hooks/useContractLendingStatus
 import type { useContractOmocStatus } from "../hooks/useContractOmocStatus";
 import type { useContractProtocolStatus } from "../hooks/useContractProtocolStatus";
 import type { useIncentiveV2 } from "../hooks/useIncentiveV2";
+import type { useOracleCoinPairs } from "../hooks/useOracleCoinPairs";
 import type { UsePriceProviderResult } from "../hooks/usePriceProvider";
+import type { useRegisteredOracles } from "../hooks/useRegisteredOracles";
 // import type { useProposalCount } from "../hooks/useProposalCount";
 import type { useUserVeto } from "../hooks/useUserVeto";
 import type { UseBaseCoinBalanceResult } from "../types/status";
 import type { DContracts } from "./hooks";
+import type {
+    ContractProtocolStatusV1Result,
+    DContractsV1,
+    UserBalanceV1Result,
+} from "./hooks-v1";
 import type {
     ContractProtocolStatusResult,
     UserBalanceResult,
@@ -60,7 +68,55 @@ export type WalletContextType = {
     userBalance: UserBalanceResult;
     userOmocBalance: UserOmocBalanceResult;
     userBaseCoinBalance: UseBaseCoinBalanceResult;
+
+    // moc-v1 (legacy) — populated only when
+    // REACT_APP_ENVIRONMENT_APP_PROJECT === "moc-v1"; see feedback memory
+    // "shared wallet context": these live alongside the v3 fields above rather
+    // than replacing them, so v3 components keep their existing types untouched.
+    contractsAddressV1: DContractsV1 | null;
+    contractProtocolStatusV1: ContractProtocolStatusV1Result;
+    userBalanceV1: UserBalanceV1Result;
+    interfaceMintBProV1: (
+        btcAmount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceMintDocV1: (
+        btcAmount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceRedeemBProV1: (
+        bproAmount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceRedeemFreeDocV1: (
+        docAmount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceAllowanceMocV1: (
+        amount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceTransferTokenV1: (
+        currencyYouExchange: string,
+        amount: bigint,
+        destinationAddress: string,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
+    interfaceTransferCoinbaseV1: (
+        amount: bigint,
+        destinationAddress: string,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt
+    ) => Promise<TransactionReceipt | undefined>;
     userVesting: UserVestingResult;
+    oracleCoinPairs: ReturnType<typeof useOracleCoinPairs>;
+    registeredOracles: ReturnType<typeof useRegisteredOracles>;
     userIncentiveV2: ReturnType<typeof useIncentiveV2>;
     userVeto: ReturnType<typeof useUserVeto>;
 
@@ -125,6 +181,20 @@ export type WalletContextType = {
         onError: OnError
     ) => Promise<unknown>;
 
+    interfaceAllowUseRifProMigrator: (
+        amount: bigint,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceMigrateRifPro: (
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+
     interfaceStakingApprove: (
         amount: bigint,
         onTransaction: OnTransaction,
@@ -135,6 +205,55 @@ export type WalletContextType = {
     interfaceStakingAddStake: (
         amount: bigint,
         address: Address,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleSubscribeCoinPair: (
+        coinPair: Address,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleUnsubscribeCoinPair: (
+        coinPair: Address,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleRegister: (
+        oracleAddr: Address,
+        url: string,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleRemove: (
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleSetName: (
+        url: string,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleSetAddress: (
+        oracleAddr: Address,
+        onTransaction: OnTransaction,
+        onReceipt: OnReceipt,
+        onError: OnError
+    ) => Promise<unknown>;
+
+    interfaceOracleSwitchRound: (
+        coinPairPriceAddress: Address,
         onTransaction: OnTransaction,
         onReceipt: OnReceipt,
         onError: OnError
@@ -218,7 +337,10 @@ export type WalletContextType = {
     interfaceVotingAcceptedStep: (
         onTransaction: OnTransaction,
         onReceipt: OnReceipt,
-        onError: OnError
+        onError: OnError,
+        // Send through the VestingMachine (its proposer during MIP#263501's
+        // accepted-step priority window)
+        viaVesting?: boolean
     ) => Promise<unknown>;
 
     interfaceVotingUnRegister: (

@@ -2,11 +2,13 @@ import { useMemo } from "react";
 import { checksumAddress } from "viem";
 
 import { normalizeToBigInt } from "../helpers/precision";
+import { isPriceValidationEnabled } from "../helpers/priceValidation";
 import settings from "../settings";
 import type {
     ContractInfo,
     DContracts,
     ExternalData,
+    ExternalPrice,
     MultiCallErrorResult,
     MultiCallInput,
     ParsedPrices,
@@ -20,6 +22,15 @@ const onErrorGetPTCac = (): MultiCallErrorResult => {
 
 const onErrorGetZeroUint256 = (): MultiCallErrorResult => {
     return { value: 0n };
+};
+
+// peek() calls revert outright when a price provider rejects the caller
+// (e.g. an access-controlled feed that only whitelists the real Moc bucket
+// contract) — that's a permanent revert, not a transient error, so every
+// consumer must still get the [price, valid] tuple shape it expects rather
+// than the generic `null` fallback for non-scalar resultTypes.
+const onErrorGetInvalidPeek = (): MultiCallErrorResult => {
+    return { value: [0n, false] };
 };
 
 const mocQueuePriceUpdatesCostAbi = [
@@ -71,16 +82,23 @@ export function useContractProtocolStatus(
 
         if (isEmptyParsedPrices(parsedPrices)) return {};
 
+        // Off-chain prices always come flagged as valid. With price validation
+        // enabled, only override the price and keep the on-chain peek() valid
+        // flag so the invalid-price alert can still fire.
+        const validate = isPriceValidationEnabled();
+        const toExternal = (price: [bigint, boolean]): ExternalPrice =>
+            validate && price ? { 0: price[0] } : price;
+
         const data: ExternalData = {};
         if (parsedPrices && !isEmptyParsedPrices(parsedPrices)) {
             for (let ca = 0; ca < settings.tokens.CA.length; ca++) {
                 data[ca] = {
-                    PP_CA: parsedPrices[ca]?.CA,
+                    PP_CA: toExternal(parsedPrices[ca]?.CA),
                     PP_TP: {},
-                    PP_FeeToken: parsedPrices[ca]?.TF,
+                    PP_FeeToken: toExternal(parsedPrices[ca]?.TF),
                 };
                 for (let tp = 0; tp < settings.tokens.TP.length; tp++) {
-                    data[ca].PP_TP[tp] = parsedPrices[ca]?.TP[tp];
+                    data[ca].PP_TP[tp] = toExternal(parsedPrices[ca]?.TP[tp]);
                 }
             }
         }
@@ -144,6 +162,7 @@ export function useContractProtocolStatus(
                     const tuple = result as [bigint, boolean];
                     return [normalizeToBigInt(tuple[0]), tuple[1]];
                 },
+                onError: onErrorGetInvalidPeek,
             });
         }
 
@@ -404,6 +423,7 @@ export function useContractProtocolStatus(
                     const tuple = result as [bigint, boolean];
                     return [normalizeToBigInt(tuple[0]), tuple[1]];
                 },
+                onError: onErrorGetInvalidPeek,
             });
 
             callRequest.push({
@@ -566,6 +586,7 @@ export function useContractProtocolStatus(
                         const tuple = result as [bigint, boolean];
                         return [normalizeToBigInt(tuple[0]), tuple[1]];
                     },
+                    onError: onErrorGetInvalidPeek,
                 });
 
                 callRequest.push({
@@ -742,6 +763,7 @@ export function useContractProtocolStatus(
                     const tuple = result as [bigint, boolean];
                     return [normalizeToBigInt(tuple[0]), tuple[1]];
                 },
+                onError: onErrorGetInvalidPeek,
             });
         }
 

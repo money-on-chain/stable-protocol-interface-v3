@@ -12,6 +12,7 @@ import {
 import { useProjectTranslation } from "../../helpers/translations";
 import settings from "../../settings";
 import DappVersion from "../DappVersion";
+import LanguageLabel from "../LanguageLabel";
 import ThemeMode from "../ThemeMode";
 import TokenPriceStrip from "../TokenPriceStrip";
 import Brand from "./Brand";
@@ -30,6 +31,12 @@ interface MenuOption {
 interface LanguageOption {
     name: string;
     code: string;
+}
+
+interface ProjectSettingsWithHeader {
+    header?: {
+        centerVariant?: string;
+    };
 }
 
 const truncateAddress = (address: string): string => {
@@ -58,6 +65,10 @@ export default function SectionHeader(): JSX.Element {
     const [lang, setLang] = useState<string>("en");
 
     const MAX_MAIN_MENU_ITEMS: number = 5;
+    const showDashboard =
+        (settings as unknown as ProjectSettingsWithHeader).header
+            ?.centerVariant === "lendBorrowBanner";
+    const hasTokenPriceStrip = Boolean(settings.tokenPriceStrip?.tokens.length);
 
     // Filter options based on project and language changes
     const [displayOptions, setDisplayOptions] = useState<MenuOption[]>([]);
@@ -83,23 +94,6 @@ export default function SectionHeader(): JSX.Element {
     const handleOptionClick = (path: string): void => {
         setShowMoreDropdown(false);
         navigate(path);
-        // Swap selected "More" option to main menu if it's in the "More" list
-        const indexInMoreMenu: number = moreMenuOptions.findIndex(
-            (opt: MenuOption) => opt.path === path
-        );
-        if (indexInMoreMenu > -1) {
-            const newDisplayOptions: MenuOption[] = [...displayOptions];
-            const selectedOption: MenuOption = newDisplayOptions.splice(
-                MAX_MAIN_MENU_ITEMS + indexInMoreMenu,
-                1
-            )[0];
-            newDisplayOptions.splice(
-                MAX_MAIN_MENU_ITEMS - 1,
-                0,
-                selectedOption
-            );
-            setDisplayOptions(newDisplayOptions);
-        }
     };
 
     const toggleLanguageMenu = (): void => {
@@ -128,10 +122,16 @@ export default function SectionHeader(): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    if (!showDashboard && !hasTokenPriceStrip) return <></>;
+
     return (
-        <Header className="app-header">
+        <Header
+            className={`app-header app-header--supporting${showDashboard ? " app-header--dashboard" : ""}${!hasTokenPriceStrip ? " app-header--without-price-strip" : ""}`}
+        >
             <TokenPriceStrip />
-            <div className="header-container">
+            <div
+                className={`header-container${showDashboard ? " header-container--dashboard-only" : " header-container--legacy-hidden"}`}
+            >
                 <Brand />
                 <HeaderCenter
                     currentPath={location.pathname}
@@ -150,12 +150,18 @@ export default function SectionHeader(): JSX.Element {
                         onClick={toggleLanguageMenu}
                     >
                         <a className="translation-selector">
-                            {
-                                languageOptions.find(
+                            {languageOptions
+                                .filter(
                                     (option: LanguageOption) =>
                                         option.code === lang
-                                )?.name
-                            }
+                                )
+                                .map((option: LanguageOption) => (
+                                    <LanguageLabel
+                                        code={option.code}
+                                        key={option.code}
+                                        name={option.name}
+                                    />
+                                ))}
                         </a>
                         <div className="logo-translation"></div>
                     </div>
@@ -188,7 +194,10 @@ export default function SectionHeader(): JSX.Element {
                                                 }
                                                 key={option.code}
                                             >
-                                                <span>{option.name}</span>
+                                                <LanguageLabel
+                                                    code={option.code}
+                                                    name={option.name}
+                                                />
                                                 {lang === option.code && (
                                                     <div className="icon-checked"></div>
                                                 )}
@@ -246,10 +255,22 @@ export default function SectionHeader(): JSX.Element {
                                                 {t("language.languageCTA")}{" "}
                                             </div>
                                         ) : (
-                                            languageOptions.find(
-                                                (option: LanguageOption) =>
-                                                    option.code === lang
-                                            )?.name
+                                            languageOptions
+                                                .filter(
+                                                    (option: LanguageOption) =>
+                                                        option.code === lang
+                                                )
+                                                .map(
+                                                    (
+                                                        option: LanguageOption
+                                                    ) => (
+                                                        <LanguageLabel
+                                                            code={option.code}
+                                                            key={option.code}
+                                                            name={option.name}
+                                                        />
+                                                    )
+                                                )
                                         )}
                                         {/* Language Menu for Mobile */}
                                         {showLanguageSubmenu && (
@@ -269,7 +290,14 @@ export default function SectionHeader(): JSX.Element {
                                                             }
                                                         >
                                                             <div>
-                                                                {option.name}
+                                                                <LanguageLabel
+                                                                    code={
+                                                                        option.code
+                                                                    }
+                                                                    name={
+                                                                        option.name
+                                                                    }
+                                                                />
                                                                 <span> •</span>
                                                             </div>
                                                         </div>

@@ -5,6 +5,10 @@
     "invalidValueDescription": "No hay ningún valor para mostrar",
     "invalidValuePlaceholder": "--",
     "notification": {
+        "priceInvalid": {
+            "title": "Atención: el precio es inválido o está desactualizado",
+            "text": "No es posible acuñar ni redimir hasta que haya un precio válido."
+        },
         "dismiss": "Descartar",
         "update": {
             "title": "Nueva versión disponible",
@@ -95,6 +99,7 @@
         }
     },
     "feedback": {
+        "clipboardAction": "Copiar dirección",
         "clipboardCopy": "Copiado",
         "clipboardTo": "al portapapeles"
     },
@@ -223,6 +228,7 @@
         "errors": {
             "notOperational": "No operacional debido a bajo Global Coverage ratio",
             "cantOperate": "No se puede operar con el estado actual",
+            "priceInvalid": "No es posible operar: el precio es inválido o está desactualizado",
             "requestTimeout": "Mucho tiempo procesando",
             "connectYourWallet": "Please connect your wallet Por favor conectar wallet",
             "amountTooLow": "La cantidad debe ser mayor a cero",
@@ -243,7 +249,16 @@
             "balance": "Balance",
             "usdBalance": "Balance en USD",
             "priceInUSD": "Precio en USD",
-            "tokensPerUSD": "Tokens por USD"
+            "tokensPerUSD": "Tokens por USD",
+            "readyToClaim": "Listo para Claim"
+        },
+        "dashboard": {
+            "readyToClaim": "FLIP listo para claim",
+            "earnedToday": "FLIP ganado hoy",
+            "balance": "FLIP balance",
+            "staked": "FLIP en staking",
+            "unstaking": "FLIP en proceso de unstaking",
+            "readyToWithdraw": "FLIP para retirar"
         },
         "sectionTitle": "Portafolio",
         "totalCurrency": "USD",
@@ -276,6 +291,9 @@
             "statusTitlePaused": "Pausado",
             "statusDescriptionPaused": "El contrato está pausado. No hay operaciones permitidas",
 
+            "statusTitlePriceInvalid": "Precio Inválido",
+            "statusDescriptionPriceInvalid": "Las operaciones están deshabilitadas hasta que haya un precio válido.",
+
             "statusTitleUnavailable": "No puede operar",
             "statusDescreiptionUnavailable": "Uno o más contratos se encuentran temporalmente no disponibles. Intenta nuevamente más tarde.",
 
@@ -288,7 +306,8 @@
                 "fullyOperational": "Totalmente Operativo",
                 "partiallyOperational": "Parcialmente Operativo",
                 "protectedMode": "Modo Protegido",
-                "liquidated": "Liquidado"
+                "liquidated": "Liquidado",
+                "priceInvalid": "Precio Inválido"
             },
             "headerOperations": {
                 "token": "Token",
@@ -320,7 +339,7 @@
         },
 
         "collateral": {
-            "cardTitle": "Colateral",
+            "cardTitle": "Activo Colateral",
             "distributionTitle": "Distribución del colateral ({{ticker}})",
             "totalIn": "Colateral total en USD",
             "globalCoverage": "Cobertura Global"
@@ -422,7 +441,7 @@
             "authorize": "Autorizar"
         },
         "feedback": {
-            "submit": "",
+            "submit": "Espera a la confirmación de la transacción",
             "sign": "Por favor, firma la transacción de autorización utilizando tu wallet.",
             "waiting": "Por favor, espera mientras se mina la autorización. Una vez que esté minada, se enviará la transacción a tu wallet.",
             "error": "¡Transacción fallada!",
@@ -436,6 +455,7 @@
     "fees": {
         "labelFee": "Tasa",
         "labelExecutionFee": "Tasa de ejecución",
+        "feeTokenPriceInvalid": "No disponible: el precio de {{token}} es inválido o está desactualizado",
         "disclaimer1": "Esta tasa será restada del monto a ser transferido.",
         "disclaimer2": "Los montos pueden variar al momento de la confirmación de la transacción."
     },
@@ -456,8 +476,8 @@
 
     "language": {
         "languageCTA": "Seleccione Idioma:",
-        "en": "🇬🇧 English",
-        "es": "🇪🇸 Español"
+        "en": "English",
+        "es": "Español"
     },
 
     "defaultCTA": {
@@ -505,7 +525,7 @@
             "balance": "Balance",
             "staked": "Flip en Stake",
             "unstaking": "Sacando de Stake",
-            "ready": "Listos para retirar",
+            "ready": "FLIP para retirar",
             "lockedVoting": "Bloqueados por voto"
         },
         "staking": {
@@ -567,16 +587,30 @@
             }
         },
         "history": {
-            "title": "Staking - Últimas Operaciones",
-            "columnDate": "Fecha",
-            "columnAmount": "Cantidad",
-            "columnOperation": "Operación",
-            "operatons": {
+            "title": "Actividad de Staking",
+            "description": "Tus últimas operaciones de stake, unstake, restake y retiro.",
+            "columns": {
+                "date": "Fecha",
+                "operation": "Operación",
+                "amount": "Cantidad",
+                "status": "Estado",
+                "transaction": "Transacción"
+            },
+            "types": {
                 "stake": "Stake",
                 "unstake": "Unstake",
                 "restake": "Restake",
-                "withdraw": "Withdraw"
-            }
+                "withdraw": "Retiro"
+            },
+            "status": {
+                "confirmed": "Confirmada",
+                "pending": "Se libera el {{date}}",
+                "available": "Listo para retirar",
+                "withdrawn": "Retirado",
+                "restaked": "Devuelto a Stake"
+            },
+            "empty": "No hay operaciones de staking para mostrar.",
+            "error": "No se pudo cargar la actividad de staking. Intenta nuevamente más tarde."
         },
         "tokens": {
             "TG": {
@@ -605,6 +639,7 @@
             },
             "StakingOptionsModal_SetAllowance": "Autorizar Allowance",
             "StakingOptionsModal_Authorize": "Autorizar",
+            "StakingOptionsModal_ReviewYourWallet": "Billetera",
             "StakingOptionsModal_ReviewYourWalletDescription": "Por favor revise su wallet",
             "StakingOptionsModal_AllowanceDescription": "Antes de continuar con el staking deberás permitir el \"allowance\" para que el sistema pueda acceder a los tokens. Esto solo debe hacerse la primera vez y no bloquea ningún token de tu wallet.",
             "StakingOptionsModal_ProcessingAllowance": "Procesando Allowance, por favor espera",
@@ -698,6 +733,7 @@
         "cardTitle": "Vesting Machine",
         "status": {
             "verified": "Vesting Machine verificada",
+            "verifyCTA": "¡Verificar ahora!",
             "notVerified": "Esta Vesting Machine aún no fue verificada",
             "notFromThisUser": "Esta Vesting Machine no pertenece a esta cuenta"
         },
@@ -723,6 +759,22 @@
         }
     },
     "voting": {
+        "preVoteStatus": {
+            "showExpired": "Ver expiradas ({{count}})",
+            "hideExpired": "Ocultar expiradas",
+            "open": {
+                "label": "Abierta",
+                "text": "Pre-votación abierta hasta el {{date}}."
+            },
+            "selected": {
+                "label": "Seleccionada para votación",
+                "text": "La pre-votación terminó el {{date}} y esta propuesta ganó. Pásela a la siguiente etapa para iniciar la votación."
+            },
+            "expired": {
+                "label": "Expirada",
+                "text": "La pre-votación terminó el {{date}} sin que esta propuesta ganara. Ya no puede recibir pre-votos y su lugar se reutiliza cuando se presenta una nueva propuesta."
+            }
+        },
         "cardTitle": {
             "section": "Votación",
             "proposalsList": "Propuestas",
@@ -784,6 +836,8 @@
             "btnPushNextStep": "Avanzar Etapa",
             "infoApplyChanges": "Por favor, ejecuta el 'paso aceptado' para finalizar y aplicar los cambios en los contratos",
             "btnApplyChangesToContracts": "Cambiar Contratos",
+            "acceptedStepPriorityLocked": "Solo quien presentó la propuesta ({{proposer}}) puede aplicar los cambios hasta el {{deadline}}. Después, cualquiera puede hacerlo.",
+            "acceptedStepPriorityOwner": "Presentaste esta propuesta: solo tú puedes aplicar los cambios hasta el {{deadline}}. Después, cualquiera puede hacerlo.",
             "addNewProposal": "Agregar Nueva Propuesta",
             "cancel": "Cancelar",
             "addProposal": "Agregar Propuesta"
@@ -834,7 +888,43 @@
         "noEnoughBalance": "No hay balance suficiente en tu wallet.",
         "labelBalance": "Balance"
     },
-    "lendingBorrowing": { "backLink": "Volver a Lending & Borrowing" },
+    "lendingBorrowing": {
+        "backLink": "Volver a Lending & Borrowing",
+        "operations": {
+            "title": "Actividad",
+            "description": "Tus transacciones recientes de lending y borrowing.",
+            "filterLabel": "Filtrar actividad",
+            "empty": "No hay transacciones para mostrar.",
+            "filters": {
+                "all": "Todas",
+                "lending": "Lending",
+                "borrowing": "Borrowing"
+            },
+            "columns": {
+                "date": "Fecha",
+                "operation": "Operación",
+                "market": "Mercado",
+                "movement": "Movimiento",
+                "status": "Estado",
+                "transaction": "Transacción"
+            },
+            "status": {
+                "pending": "Pendiente",
+                "confirmed": "Confirmada",
+                "failed": "Fallida"
+            },
+            "types": {
+                "deposit": "Depositar",
+                "withdraw": "Retirar",
+                "borrow": "Pedir prestado",
+                "repay": "Repagar",
+                "repay-with-collateral": "Repagar con colateral",
+                "deposit-collateral": "Depositar colateral",
+                "withdraw-collateral": "Retirar colateral",
+                "liquidation": "Liquidación"
+            }
+        }
+    },
     "lending": {
         "cardTitle": "Prestar",
         "labelInterest": "APY variable de suministro",
@@ -934,6 +1024,19 @@
             }
         },
         "operationProgress": {
+            "titles": {
+                "lend": "Prestar {{token}}",
+                "lendWithdraw": "Retirar {{token}}",
+                "borrow": "Pedir prestado {{token}}",
+                "repay": "Repagar {{token}}",
+                "repayWithCollateral": "Repagar {{token}} con colateral",
+                "depositCollateral": "Depositar {{token}} como colateral",
+                "withdrawCollateral": "Retirar colateral {{token}}"
+            },
+            "actions": {
+                "cancel": "Cancelar",
+                "close": "Cerrar"
+            },
             "approveTP": "Aprobar Token",
             "approveCA": "Aprobar Colateral",
             "depositLend": "Depositar",
@@ -942,7 +1045,22 @@
             "repay": "Repagar",
             "repayWithCollateral": "Repagar con Colateral",
             "depositCollateral": "Depositar Colateral",
-            "withdrawCollateral": "Retirar Colateral"
+            "withdrawCollateral": "Retirar Colateral",
+            "descriptions": {
+                "pending": "Este paso comenzará cuando se confirme la transacción anterior.",
+                "processing": "Espera mientras la transacción se confirma en la blockchain.",
+                "completed": "Este paso se completó correctamente. No necesitas realizar ninguna otra acción.",
+                "failed": "No se pudo completar la transacción. Revisa tu billetera e inténtalo nuevamente.",
+                "approveTP": "Confirma en tu billetera la transacción de allowance para que el protocolo pueda utilizar el monto requerido del token de préstamo.",
+                "approveCA": "Confirma en tu billetera la transacción de allowance para que el protocolo pueda utilizar el monto de colateral requerido.",
+                "depositLend": "Confirma en tu billetera la transacción de depósito para comenzar a generar rendimiento.",
+                "withdrawLend": "Confirma en tu billetera la transacción de retiro para devolver los fondos a tu balance.",
+                "borrow": "Confirma en tu billetera la transacción de préstamo para recibir los tokens.",
+                "repay": "Confirma en tu billetera la transacción de repago para reducir o cancelar tu deuda.",
+                "repayWithCollateral": "Confirma en tu billetera la transacción para repagar la deuda usando el colateral depositado.",
+                "depositCollateral": "Confirma en tu billetera la transacción para agregar colateral a tu posición.",
+                "withdrawCollateral": "Confirma en tu billetera la transacción para retirar el colateral disponible de tu posición."
+            }
         },
         "sectionRepay": {
             "cardTitle": "Repagar",
@@ -1036,6 +1154,22 @@
             "operationCompleted": {
                 "title": "Operación completada"
             }
+        }
+    },
+    "common": {
+        "dataTable": {
+            "loading": "Cargando registros…",
+            "pagination": "Páginas de la tabla",
+            "previous": "Anterior",
+            "next": "Siguiente",
+            "page": "Página {{page}}",
+            "range": "Mostrando {{first}}–{{last}} de {{total}}",
+            "summary": "{{page}} de {{total}}",
+            "search": "Buscar",
+            "searchTransaction": "Buscar por hash de transacción",
+            "all": "Todos",
+            "pending": "Pendiente de desbloqueo",
+            "noResults": "No hay registros que coincidan con la búsqueda y los filtros."
         }
     }
 }

@@ -9,11 +9,12 @@ import {
     removeACfromVault,
     repay,
     repayWithAC,
+    triggerTPInjection,
     withdraw,
 } from "../../backend/lending/manager";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
-import settings from "../../settings/settings.json";
+import settings from "../../settings";
 import type { LendingPoolStatus } from "../../types/status";
 import type { InterfaceContext } from "../../types/wallets";
 import type { SettingsTokens } from "../../types/hooks";
@@ -39,9 +40,10 @@ function parseBorrowCardIndices(id: string): { tp: number; ca: number } {
 function makeStep(
     id: string,
     title: string,
+    description: string,
     status: OperationStepStatus = "pending"
 ): OperationProgressStep {
-    return { id, title, status };
+    return { id, title, description, status };
 }
 
 export interface OperationProgressState {
@@ -59,6 +61,7 @@ interface LendingBorrowingActions {
     confirmBorrowWithdrawCollateral: (card: BorrowCardData, collateralAmount: string, onSuccess?: () => void) => void;
     confirmLendEarn: (token: LendCardData, amount: string, onSuccess?: () => void) => void;
     confirmLendWithdraw: (token: LendCardData, amount: string, onSuccess?: () => void) => void;
+    confirmTriggerInjection: (token: LendCardData, onSuccess?: () => void) => void;
     operationProgress: OperationProgressState;
 }
 
@@ -153,13 +156,31 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
             const steps: OperationProgressStep[] = [
                 ...(needsApproval
-                    ? [makeStep("approve-tp", t("borrowing.operationProgress.approveTP"), "waiting")]
+                    ? [
+                          makeStep(
+                              "approve-tp",
+                              t("borrowing.operationProgress.approveTP"),
+                              t("borrowing.operationProgress.descriptions.approveTP"),
+                              "waiting"
+                          ),
+                      ]
                     : []),
-                makeStep("deposit-lend", t("borrowing.operationProgress.depositLend"), needsApproval ? "pending" : "waiting"),
+                makeStep(
+                    "deposit-lend",
+                    t("borrowing.operationProgress.depositLend"),
+                    t("borrowing.operationProgress.descriptions.depositLend"),
+                    needsApproval ? "pending" : "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: token.tokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.lend", {
+                        token: token.tokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
 
@@ -200,11 +221,22 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             if (tpAmount <= 0n) return;
 
             const steps: OperationProgressStep[] = [
-                makeStep("withdraw-lend", t("borrowing.operationProgress.withdrawLend"), "waiting"),
+                makeStep(
+                    "withdraw-lend",
+                    t("borrowing.operationProgress.withdrawLend"),
+                    t("borrowing.operationProgress.descriptions.withdrawLend"),
+                    "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: token.tokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.lendWithdraw", {
+                        token: token.tokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
                     const priceDepositUnit = pools?.[tpIndex]?.getPriceDepositUnit ?? WAD;
@@ -228,6 +260,49 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
         [address, buildCtx, contractsAddress, markActiveFailed, pools, setStepStatus, t, userBalance, userLending]
     );
 
+    const confirmTriggerInjection = React.useCallback(
+        (token: LendCardData, onSuccess?: () => void) => {
+            if (!address || !contractsAddress?.LendingManager) return;
+            const tpIndex = parseTpIndex(token.tokenCode);
+            const tpContract = contractsAddress.TP?.[tpIndex];
+            if (!tpContract) return;
+
+            const steps: OperationProgressStep[] = [
+                makeStep(
+                    "inject-tp",
+                    t("borrowing.operationProgress.injectTP"),
+                    t("borrowing.operationProgress.descriptions.injectTP"),
+                    "waiting"
+                ),
+            ];
+
+            const run = async () => {
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.injectTP", {
+                        token: token.tokenTicker,
+                    }),
+                    steps,
+                });
+                try {
+                    const ctx = buildCtx();
+                    let injectHash = "";
+                    await triggerTPInjection(ctx, tpContract.address,
+                        (hash) => { injectHash = hash; setStepStatus("inject-tp", "processing", hash); },
+                        () => { setStepStatus("inject-tp", "completed", injectHash); onSuccess?.(); }
+                    );
+
+                    void contractLendingStatus.refetch?.();
+                } catch (error) {
+                    console.error("[lending] transaction failed:", error);
+                    markActiveFailed();
+                }
+            };
+            void run();
+        },
+        [address, buildCtx, contractLendingStatus, contractsAddress, markActiveFailed, setStepStatus, t]
+    );
+
     // Internal helper: runs approve-CA (if ERC20) then addACtoVault.
     // Callers set up the step statuses; this helper drives them via callbacks.
     const depositCollateral = React.useCallback(
@@ -240,16 +315,20 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             approveStepId: string | null,
             depositStepId: string,
         ) => {
-            const caContract = contractsAddress?.CA?.[caIndex];
-            if (!caContract) return;
-
             const erc20 = isErc20CA(caIndex);
-            if (erc20 && approveStepId) {
-                let approveHash = "";
-                await approveTP(ctx, caContract, acAmount,
-                    (hash) => { approveHash = hash; setStepStatus(approveStepId, "processing", hash); },
-                    () => { setStepStatus(approveStepId, "completed", approveHash); setStepStatus(depositStepId, "waiting"); }
-                );
+
+            // Coinbase collateral (e.g. RBTC) has no ERC-20 contract to approve —
+            // it's sent as native `value` on the addACtoVault call below instead.
+            if (erc20) {
+                const caContract = contractsAddress?.CA?.[caIndex];
+                if (!caContract) return;
+                if (approveStepId) {
+                    let approveHash = "";
+                    await approveTP(ctx, caContract, acAmount,
+                        (hash) => { approveHash = hash; setStepStatus(approveStepId, "processing", hash); },
+                        () => { setStepStatus(approveStepId, "completed", approveHash); setStepStatus(depositStepId, "waiting"); }
+                    );
+                }
             }
 
             const value = erc20 ? 0n : acAmount;
@@ -279,13 +358,46 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             const erc20 = hasCollateral && isErc20CA(ca);
 
             const steps: OperationProgressStep[] = [
-                ...(erc20 ? [makeStep("approve-ca", t("borrowing.operationProgress.approveCA"), "waiting")] : []),
-                ...(hasCollateral ? [makeStep("deposit-collateral", t("borrowing.operationProgress.depositCollateral"), erc20 ? "pending" : "waiting")] : []),
-                ...(hasBorrow ? [makeStep("borrow", t("borrowing.operationProgress.borrow"), hasCollateral ? "pending" : "waiting")] : []),
+                ...(erc20
+                    ? [
+                          makeStep(
+                              "approve-ca",
+                              t("borrowing.operationProgress.approveCA"),
+                              t("borrowing.operationProgress.descriptions.approveCA"),
+                              "waiting"
+                          ),
+                      ]
+                    : []),
+                ...(hasCollateral
+                    ? [
+                          makeStep(
+                              "deposit-collateral",
+                              t("borrowing.operationProgress.depositCollateral"),
+                              t("borrowing.operationProgress.descriptions.depositCollateral"),
+                              erc20 ? "pending" : "waiting"
+                          ),
+                      ]
+                    : []),
+                ...(hasBorrow
+                    ? [
+                          makeStep(
+                              "borrow",
+                              t("borrowing.operationProgress.borrow"),
+                              t("borrowing.operationProgress.descriptions.borrow"),
+                              hasCollateral ? "pending" : "waiting"
+                          ),
+                      ]
+                    : []),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: card.borrowTokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.borrow", {
+                        token: card.borrowTokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
 
@@ -340,13 +452,31 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
             const steps: OperationProgressStep[] = [
                 ...(needsApproval
-                    ? [makeStep("approve-tp", t("borrowing.operationProgress.approveTP"), "waiting")]
+                    ? [
+                          makeStep(
+                              "approve-tp",
+                              t("borrowing.operationProgress.approveTP"),
+                              t("borrowing.operationProgress.descriptions.approveTP"),
+                              "waiting"
+                          ),
+                      ]
                     : []),
-                makeStep("repay", t("borrowing.operationProgress.repay"), needsApproval ? "pending" : "waiting"),
+                makeStep(
+                    "repay",
+                    t("borrowing.operationProgress.repay"),
+                    t("borrowing.operationProgress.descriptions.repay"),
+                    needsApproval ? "pending" : "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: card.borrowTokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.repay", {
+                        token: card.borrowTokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
 
@@ -397,11 +527,22 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             if (creditUnits <= 0n) return;
 
             const steps: OperationProgressStep[] = [
-                makeStep("repay-collateral", t("borrowing.operationProgress.repayWithCollateral"), "waiting"),
+                makeStep(
+                    "repay-collateral",
+                    t("borrowing.operationProgress.repayWithCollateral"),
+                    t("borrowing.operationProgress.descriptions.repayWithCollateral"),
+                    "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: card.borrowTokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.repayWithCollateral", {
+                        token: card.borrowTokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
                     const execFee = getExecutionFee();
@@ -437,12 +578,32 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
             const erc20 = isErc20CA(ca);
             const steps: OperationProgressStep[] = [
-                ...(erc20 ? [makeStep("approve-ca", t("borrowing.operationProgress.approveCA"), "waiting")] : []),
-                makeStep("deposit-collateral", t("borrowing.operationProgress.depositCollateral"), erc20 ? "pending" : "waiting"),
+                ...(erc20
+                    ? [
+                          makeStep(
+                              "approve-ca",
+                              t("borrowing.operationProgress.approveCA"),
+                              t("borrowing.operationProgress.descriptions.approveCA"),
+                              "waiting"
+                          ),
+                      ]
+                    : []),
+                makeStep(
+                    "deposit-collateral",
+                    t("borrowing.operationProgress.depositCollateral"),
+                    t("borrowing.operationProgress.descriptions.depositCollateral"),
+                    erc20 ? "pending" : "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: card.collateralTokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.depositCollateral", {
+                        token: card.collateralTokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
                     await depositCollateral(
@@ -476,11 +637,22 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             if (acAmount <= 0n) return;
 
             const steps: OperationProgressStep[] = [
-                makeStep("withdraw-collateral", t("borrowing.operationProgress.withdrawCollateral"), "waiting"),
+                makeStep(
+                    "withdraw-collateral",
+                    t("borrowing.operationProgress.withdrawCollateral"),
+                    t("borrowing.operationProgress.descriptions.withdrawCollateral"),
+                    "waiting"
+                ),
             ];
 
             const run = async () => {
-                setProgressState({ isVisible: true, title: card.collateralTokenTicker, steps });
+                setProgressState({
+                    isVisible: true,
+                    title: t("borrowing.operationProgress.titles.withdrawCollateral", {
+                        token: card.collateralTokenTicker,
+                    }),
+                    steps,
+                });
                 try {
                     const ctx = buildCtx();
                     const execFee = getExecutionFee();
@@ -535,6 +707,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
         confirmBorrowWithdrawCollateral,
         confirmLendEarn,
         confirmLendWithdraw,
+        confirmTriggerInjection,
         operationProgress,
     };
 }

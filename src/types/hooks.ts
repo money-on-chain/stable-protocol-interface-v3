@@ -21,6 +21,7 @@ export type DContracts = {
     IncentiveV2?: ContractInfo;
     IRegistry?: ContractInfo;
     VestingMachine?: ContractInfo;
+    OracleManager?: ContractInfo;
 
     // Protocol contracts
     MocMultiCollateralGuard?: ContractInfo;
@@ -56,6 +57,8 @@ export type DContracts = {
     // Extras contracts
     tp_legacy?: ContractInfo;
     token_migrator?: ContractInfo;
+    legacy_rifpro?: ContractInfo;
+    rifpro_migrator?: ContractInfo;
 
     [k: string]:
         | ContractInfo
@@ -206,6 +209,8 @@ export interface UseStorageResult<T> {
     error: Error | null;
     queryKey?: string[];
     scopeKey?: string;
+    // Failed peek() calls still waiting for their direct retry (useMultiCall)
+    isRetryingPeeks?: boolean;
 }
 
 // Interface for parsed prices structure from offchain API
@@ -216,14 +221,18 @@ export interface ParsedPrices {
     COINBASE: [bigint, boolean];
 }
 
+// External price merged over the on-chain peek() result: either the full
+// [price, valid] tuple, or only the price so the on-chain valid flag is kept
+export type ExternalPrice = [bigint, boolean] | { 0: bigint };
+
 // Interface for external data structure used in multicall
 export interface ExternalData {
     [ca: number]: {
-        PP_CA: [bigint, boolean];
+        PP_CA: ExternalPrice;
         PP_TP: {
-            [tp: number]: [bigint, boolean];
+            [tp: number]: ExternalPrice;
         };
-        PP_FeeToken: [bigint, boolean];
+        PP_FeeToken: ExternalPrice;
     };
     [key: string]: unknown;
 }

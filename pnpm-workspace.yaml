@@ -1,6 +1,30 @@
 packages:
   - .
 
+overrides:
+  "ws@>=8.0.0 <8.21.0": "8.21.0"
+  "axios@>=1.0.0 <1.20.0": "1.20.0"
+  "fast-uri@>=3.0.0 <3.1.9": "3.1.9"
+  "browserslist@<4.28.7": "4.28.7"
+  "postcss@<=8.5.22": "8.5.23"
+  "brace-expansion@<1.1.21": "1.1.21"
+  "brace-expansion@>=2.0.0 <2.1.7": "2.1.7"
+  "brace-expansion@>=4.0.0 <5.0.12": "5.0.12"
+  "socket.io-parser@>=4.0.0 <4.2.7": "4.2.7"
+  "js-yaml@>=4.0.0 <4.3.2": "4.3.2"
+  "nanoid@<3.3.18": "3.3.18"
+  "uuid@<11.1.1": "11.1.1"
+  "hono@<4.13.16": "4.13.18"
+  "decode-uri-component@<0.5.1": "0.5.1"
+  "source-map-js@<1.2.2": "1.2.2"
+  "moment@>=2.29.2 <2.31.0": "2.31.0"
+  "follow-redirects@<1.16.2": "1.16.2"
+  "vite@>=6.0.0 <6.4.6": "6.4.6"
+  "zod@<4.6.6": "4.6.7"
+  "serialize-javascript@<7.1.3": "7.1.3"
+  "glob@>=9.0.0 <14.0.2": "14.0.3"
+  "minimatch@>=7.0.0 <11.0.1": "11.0.3"
+
 allowBuilds:
   "@parcel/watcher": true
   "@swc/core": true
@@ -9,3 +33,13 @@ allowBuilds:
   keccak: true
   unrs-resolver: true
   utf-8-validate: true
+
+auditConfig:
+  ignoreGhsas:
+    # picomatch ReDoS via repeated extglobs (<= 4.0.7). No patched release
+    # exists yet (latest is 4.0.7). Only reachable with attacker-supplied
+    # glob patterns; here picomatch only gets hard-coded patterns from build
+    # tooling (vite, tinyglobby/fdir, @parcel/watcher) and from
+    # @walletconnect's unstorage > anymatch. When 4.0.8 ships, remove this
+    # and add a "picomatch@<4.0.8" override instead.
+    - GHSA-fc5q-39xc-vjpf

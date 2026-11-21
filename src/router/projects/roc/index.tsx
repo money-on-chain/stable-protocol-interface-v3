@@ -23,6 +23,12 @@ const LiquidityMining = React.lazy(
 );
 const Vesting = React.lazy(() => import("../../../pages/Vesting/index"));
 const Voting = React.lazy(() => import("../../../pages/Voting/index"));
+const VotingMip = React.lazy(
+    () => import("../../../pages/Voting/Mip/index")
+);
+const OraclesCoinPair = React.lazy(
+    () => import("../../../pages/Oracles/CoinPair/index")
+);
 const LendingBorrowing = React.lazy(
     () => import("../../../pages/LendingBorrowing/index")
 );
@@ -67,6 +73,14 @@ export default function Router(): React.ReactElement | null {
                 {
                     path: "voting",
                     element: <Voting />,
+                },
+                {
+                    path: "voting/mip/:mip",
+                    element: <VotingMip />,
+                },
+                {
+                    path: "oracles",
+                    element: <OraclesCoinPair />,
                 },
                 {
                     path: "veto",

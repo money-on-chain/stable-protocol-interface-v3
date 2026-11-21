@@ -3,10 +3,7 @@ import "./Styles.scss";
 import { Modal } from "antd";
 import React from "react";
 
-import {
-    getCurrenciesDetail,
-    TokenSettings,
-} from "../../helpers/currencies";
+import { getCurrenciesDetail, TokenSettings } from "../../helpers/currencies";
 import { useProjectTranslation } from "../../helpers/translations";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 
@@ -48,6 +45,7 @@ interface TokenAmountInputProps {
     showApproxSymbol?: boolean;
     showMaxShortcut?: boolean;
     setAddTotalAvailable?: () => void;
+    selectorTestId?: string;
     testId?: string;
     title?: string;
     tokenIconClassName?: string;
@@ -110,6 +108,7 @@ export default function TokenAmountInput({
     readOnly = false,
     preserveSpaceWhenNoFeedback = false,
     setAddTotalAvailable,
+    selectorTestId,
     selectedTokenValue,
     showApproxSymbol = true,
     showMaxShortcut = true,
@@ -136,19 +135,23 @@ export default function TokenAmountInput({
             return [];
         }
 
-        const currencies = getCurrenciesDetail().map((currency) => ({
-            abbreviation: String(
-                t(`${action}.tokens.${currency.value}.abbr`, { ns })
-            ),
-            label: String(t(`${action}.tokens.${currency.value}.abbr`, { ns })),
-            displayLabel: String(
-                t(`${action}.tokens.${currency.value}.label`, {
-                    ns,
-                })
-            ),
-            icon: currency.image,
-            value: currency.value,
-        }));
+        const currencies = getCurrenciesDetail()
+            .filter((currency) => currencyOptions.includes(currency.value))
+            .map((currency) => ({
+                abbreviation: String(
+                    t(`${action}.tokens.${currency.value}.abbr`, { ns })
+                ),
+                label: String(
+                    t(`${action}.tokens.${currency.value}.abbr`, { ns })
+                ),
+                displayLabel: String(
+                    t(`${action}.tokens.${currency.value}.label`, {
+                        ns,
+                    })
+                ),
+                icon: currency.image,
+                value: currency.value,
+            }));
 
         const alreadyAdded: string[] = [];
 
@@ -157,11 +160,8 @@ export default function TokenAmountInput({
                 return false;
             }
 
-            if (!(action === "exchange" && currency.value === "COINBASE")) {
-                alreadyAdded.push(currency.abbreviation);
-            }
-
-            return currencyOptions.includes(currency.value);
+            alreadyAdded.push(currency.abbreviation);
+            return true;
         });
     }, [action, currencyOptions, ns, t]);
     const resolvedTokenOptions = tokenOptions.length
@@ -170,19 +170,16 @@ export default function TokenAmountInput({
     const resolvedToken =
         resolvedTokenOptions.find(
             (option) => option.value === resolvedSelectedTokenValue
-        ) ||
-        null;
+        ) || null;
     const resolvedTokenIconClassName =
         resolvedToken?.iconClassName || tokenIconClassName;
     const resolvedTokenLabel = resolvedToken?.label || tokenLabel;
     const hasTokenSelector =
-        (tokenSelectable || !!currencyOptions.length) &&
+        tokenSelectable &&
         resolvedTokenOptions.length > 0 &&
         !!resolvedOnTokenSelect;
     const hasInteractiveToken =
-        !disabled &&
-        (tokenSelectable || !!currencyOptions.length) &&
-        (hasTokenSelector || !!onTokenClick);
+        !disabled && tokenSelectable && (hasTokenSelector || !!onTokenClick);
     const resolvedFeedbackState =
         feedbackState || (validateError ? "negative" : "default");
     const shouldRenderFeedback =
@@ -261,7 +258,7 @@ export default function TokenAmountInput({
             <div
                 className={[
                     "tokenAmountInput__token-selectSlot",
-                    !(tokenSelectable || !!currencyOptions.length) &&
+                    !tokenSelectable &&
                         "tokenAmountInput__token-selectSlot--hidden",
                 ]
                     .filter(Boolean)
@@ -296,8 +293,7 @@ export default function TokenAmountInput({
                 displayOnly && "tokenAmountInput--displayOnly",
                 validateError && "tokenAmountInput--error",
                 isNonEditable && "tokenAmountInput--readonly",
-                (tokenSelectable || !!currencyOptions.length) &&
-                    "tokenAmountInput--token-selectable",
+                tokenSelectable && "tokenAmountInput--token-selectable",
             ]
                 .filter(Boolean)
                 .join(" ")}
@@ -424,8 +420,7 @@ export default function TokenAmountInput({
                             ) : null}
                         </div>
 
-                        {(resolvedBalanceLabel ||
-                            resolvedBalanceValue) && (
+                        {(resolvedBalanceLabel || resolvedBalanceValue) && (
                             <div className="tokenAmountInput__balance">
                                 {resolvedBalanceLabel
                                     ? `${resolvedBalanceLabel}: `
@@ -456,10 +451,15 @@ export default function TokenAmountInput({
                 <Modal
                     centered
                     className="tokenAmountInput__selectorModal"
+                    data-testid={selectorTestId}
                     footer={null}
                     onCancel={() => setIsSelectorOpen(false)}
                     open={isSelectorOpen}
-                    title={title && title.trim() !== "" ? title : "Select a token"}
+                    title={
+                        title && title.trim() !== ""
+                            ? title
+                            : t("tokenAmountInput.selectTokenTitle")
+                    }
                 >
                     <div className="tokenAmountInput__optionList">
                         {resolvedTokenOptions.map((option) => (
@@ -472,6 +472,7 @@ export default function TokenAmountInput({
                                 ]
                                     .filter(Boolean)
                                     .join(" ")}
+                                data-testid={`token-list-select-${option.label}`}
                                 key={option.value}
                                 onClick={() => {
                                     resolvedOnTokenSelect(option.value);

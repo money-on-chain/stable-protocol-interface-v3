@@ -146,6 +146,8 @@ export default function OperationProgressList({
                     <li
                         key={step.id}
                         className={`operation-progress-list__step operation-progress-list__step--${step.status}`}
+                        data-status={step.status}
+                        data-testid={`operation-progress-step-${step.id}`}
                     >
                         <span
                             className="operation-progress-list__marker"
@@ -158,7 +160,14 @@ export default function OperationProgressList({
                             ></span>
                         </span>
 
-                        <div className="operation-progress-list__content">
+                        <div
+                            className={[
+                                "operation-progress-list__content",
+                                step.description && "operation-progress-list__content--with-description",
+                            ]
+                                .filter(Boolean)
+                                .join(" ")}
+                        >
                             <div className="operation-progress-list__header">
                                 <span className="operation-progress-list__title">
                                     {step.title}

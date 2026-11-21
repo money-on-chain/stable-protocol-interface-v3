@@ -5,6 +5,10 @@
     "invalidValueDescription": "No hay ningún valor para mostrar",
     "invalidValuePlaceholder": "--",
     "notification": {
+        "priceInvalid": {
+            "title": "Atención: el precio es inválido o está desactualizado",
+            "text": "No es posible acuñar ni redimir hasta que haya un precio válido."
+        },
         "dismiss": "Descartar",
         "update": {
             "title": "Nueva versión disponible",
@@ -38,11 +42,11 @@
             "buttonClose": "Cerrar"
         },
         "tooltip": {
-            "text": "Only list >= 1 block confirmation.\nConfirming: Transaction with at least one confirmation and less than 10.\nConfirmed: Transaction with more than 10 confirmations.\nOpen: Transaction confirmed, transaction successfully queued to processed on next settlement.\nSettled: Transaction executed on last settlement."
+            "text": "Solo se muestran operaciones con al menos 1 confirmación de bloque.\nConfirmando: transacción con al menos una confirmación y menos de 10.\nConfirmada: transacción con más de 10 confirmaciones.\nAbierta: transacción confirmada y encolada correctamente para procesarse en la próxima liquidación.\nLiquidada: transacción ejecutada en la última liquidación."
         },
-        "empty": "No operations",
+        "empty": "Sin operaciones",
         "headers": {
-            "amountReserve": "This amount include platform commission + gas fee + interest if its applied"
+            "amountReserve": "Este monto incluye la comisión de la plataforma, la tarifa de gas y los intereses, si corresponden"
         },
         "actions": {
             "transfer": "Transferencia",
@@ -84,7 +88,7 @@
             "qACBelow1": "La variación de precio para",
             "qACBelow2": "resultó en un monto recibido inferior al mínimo requerido.",
             "insufficientQAC1": "La variación de precio para",
-            "insufficientQAC2": "excedió el Slippage Tolerance. Intenta aumentar la tolerancia o reintentar.",
+            "insufficientQAC2": "excedió la tolerancia de deslizamiento. Intenta aumentar la tolerancia o reintentar.",
             "lowCoverage": "La operación falló debido a baja cobertura del sistema.",
             "fluxCapacitor": "Operación rechazada: se alcanzó el límite del sistema.",
             "noMessage": "La transacción falló.",
@@ -95,6 +99,7 @@
         }
     },
     "feedback": {
+        "clipboardAction": "Copiar dirección",
         "clipboardCopy": "Copiado",
         "clipboardTo": "al portapapeles"
     },
@@ -113,15 +118,15 @@
             "close": "Cerrar"
         },
         "vestingFeedback": {
-            "empty": "You must specify a Vesting Machine address",
-            "notValid": "Vesting Machine Address not valid",
-            "alreadyLoaded": "Vesting Machine already loaded",
-            "incorrect": "Vesting Machine Address format appears to be incorrect"
+            "empty": "Debes especificar una dirección de Vesting Machine",
+            "notValid": "La dirección de la Vesting Machine no es válida",
+            "alreadyLoaded": "La Vesting Machine ya está cargada",
+            "incorrect": "El formato de la dirección de la Vesting Machine parece incorrecto"
         }
     },
     "walletProviders": {
-        "connectWalletButton": "Connectar Wallet",
-        "connectYourWallet": "Connecta tu Wallet",
+        "connectWalletButton": "Conectar wallet",
+        "connectYourWallet": "Conecta tu wallet",
         "noBrowserWallets": "Sin wallets de navegador detectadas",
         "providers": {
             "injected": "Browser Wallet / MetaMask",
@@ -214,14 +219,16 @@
         "buttonConfirm": "Confirmar",
         "buttonClose": "Cerrar",
         "infoNoBalance": "Saldo insuficiente",
+        "infoNoNegativeValues": "El monto no puede ser negativo",
         "infoAddressEmpty": "Falta la dirección de destino",
         "infoAddressInvalid": "Dirección de destino inválida",
-        "infoAddressChecksumInvalid": "Esta dirección usa un formato diferente al de la red actual. Debería funcionar igual; solo asegurate de que se haya copiado correctamente.",
         "errors": {
             "notOperational": "No operacional debido a bajo Global Coverage ratio",
+            "coverageNotMet": "La operación no está disponible porque no se alcanza el ratio de cobertura requerido",
             "cantOperate": "No se puede operar con el estado actual",
+            "priceInvalid": "No es posible operar: el precio es inválido o está desactualizado",
             "requestTimeout": "Mucho tiempo procesando",
-            "connectYourWallet": "Please connect your wallet Por favor conectar wallet",
+            "connectYourWallet": "Por favor, conecta tu wallet",
             "amountTooLow": "La cantidad debe ser mayor a cero",
             "amountInvalid": "La cantidad debe ser válida",
             "notBalance": "No hay balance suficiente en tu wallet",
@@ -240,7 +247,16 @@
             "balance": "Balance",
             "usdBalance": "Balance en USD",
             "priceInUSD": "Precio en USD",
-            "tokensPerUSD": "Tokens por USD"
+            "tokensPerUSD": "Tokens por USD",
+            "readyToClaim": "Listo para Claim"
+        },
+        "dashboard": {
+            "readyToClaim": "MoC listo para claim",
+            "earnedToday": "MoC ganado hoy",
+            "balance": "Saldo de MoC",
+            "staked": "MoC en staking",
+            "unstaking": "MoC en proceso de unstaking",
+            "readyToWithdraw": "MoC para retirar"
         },
         "sectionTitle": "Portafolio",
         "totalCurrency": "USD",
@@ -273,6 +289,9 @@
             "statusTitlePaused": "Pausado",
             "statusDescriptionPaused": "El contrato está pausado. No hay operaciones permitidas",
 
+            "statusTitlePriceInvalid": "Precio Inválido",
+            "statusDescriptionPriceInvalid": "Las operaciones están deshabilitadas hasta que haya un precio válido.",
+
             "statusTitleUnavailable": "No puede operar",
             "statusDescreiptionUnavailable": "Uno o más contratos se encuentran temporalmente no disponibles. Intenta nuevamente más tarde.",
 
@@ -285,7 +304,8 @@
                 "fullyOperational": "Totalmente Operativo",
                 "partiallyOperational": "Parcialmente Operativo",
                 "protectedMode": "Modo Protegido",
-                "liquidated": "Liquidado"
+                "liquidated": "Liquidado",
+                "priceInvalid": "Precio Inválido"
             },
             "headerOperations": {
                 "token": "Token",
@@ -317,7 +337,7 @@
         },
 
         "collateral": {
-            "cardTitle": "Colateral",
+            "cardTitle": "Activo Colateral",
             "distributionTitle": "Distribución del colateral ({{ticker}})",
             "totalIn": "Colateral total en USD",
             "globalCoverage": "Cobertura Global"
@@ -342,6 +362,7 @@
     },
 
     "send": {
+        "infoAddressChecksumInvalid": "Esta dirección usa un formato diferente al de la red actual. Debería funcionar igual; solo asegurate de que se haya copiado correctamente.",
         "tokens": {
             "CA_0": {
                 "label": "RIF",
@@ -413,7 +434,7 @@
             "authorize": "Autorizar"
         },
         "feedback": {
-            "submit": "",
+            "submit": "Espera a la confirmación de la transacción",
             "sign": "Por favor, firma la transacción de autorización utilizando tu wallet.",
             "waiting": "Por favor, espera mientras se mina la autorización. Una vez que esté minada, se enviará la transacción a tu wallet.",
             "error": "¡Transacción fallada!",
@@ -427,6 +448,7 @@
     "fees": {
         "labelFee": "Tasa",
         "labelExecutionFee": "Tasa de ejecución",
+        "feeTokenPriceInvalid": "No disponible: el precio de {{token}} es inválido o está desactualizado",
         "disclaimer1": "Esta tasa será restada del monto a ser transferido.",
         "disclaimer2": "Los montos pueden variar al momento de la confirmación de la transacción."
     },
@@ -435,19 +457,25 @@
         "portfolio": "Portafolio",
         "send": "Enviar",
         "exchange": "Cambiar",
+        "earn": "Earn",
         "performance": "Métricas",
         "staking": "Staking",
         "liquidityMining": "Liquidity Mining",
         "vesting": "Bloqueo",
         "voting": "Votación",
+        "oracles": "Oráculos",
         "more": "Más",
-        "combinedOperations": "Op. Combinadas"
+        "combinedOperations": "Op. Combinadas",
+        "lendingBorrowing": "Lend & Borrow",
+        "navigation": "Navegación principal",
+        "openNavigation": "Abrir navegación",
+        "closeNavigation": "Cerrar navegación"
     },
 
     "language": {
         "languageCTA": "Seleccione Idioma:",
-        "en": "🇬🇧 English",
-        "es": "🇪🇸 Español"
+        "en": "English",
+        "es": "Español"
     },
 
     "defaultCTA": {
@@ -464,7 +492,7 @@
     },
 
     "swapModal": {
-        "text1": "RIF Dollar (RDOC) ha cambiado a RIF US Dollar (USDRIF). Necesitas cambiar tus RIF Dollars para usar la nueva dApp. No vas a poder ver tu balance de RDOC en la dApp. Házlo usando el ",
+        "text1": "RIF Dollar (RDOC) ha cambiado a RIF US Dollar (USDRIF). Necesitas cambiar tus RIF Dollars para usar la nueva dApp. No vas a poder ver tu balance de RDOC en la dApp. Hazlo usando el ",
         "text2": "botón 'Cambiar Ahora'",
         "button": "Cambiar Ahora",
         "modalTitle1": "AVISO IMPORTANTE",
@@ -495,7 +523,7 @@
             "balance": "Balance",
             "staked": "MOC en Stake",
             "unstaking": "Sacando de Stake",
-            "ready": "Listos para retirar",
+            "ready": "MoC para retirar",
             "lockedVoting": "Bloqueados por voto"
         },
         "staking": {
@@ -534,7 +562,7 @@
                 "description": "Desempeño anual del MOC",
                 "base": "MoC",
                 "sign": "+",
-                "staking": "Stacking"
+                "staking": "Staking"
             }
         },
         "withdraw": {
@@ -557,16 +585,30 @@
             }
         },
         "history": {
-            "title": "Staking - Últimas Operaciones",
-            "columnDate": "Fecha",
-            "columnAmount": "Cantidad",
-            "columnOperation": "Operación",
-            "operatons": {
+            "title": "Actividad de Staking",
+            "description": "Tus últimas operaciones de stake, unstake, restake y retiro.",
+            "columns": {
+                "date": "Fecha",
+                "operation": "Operación",
+                "amount": "Cantidad",
+                "status": "Estado",
+                "transaction": "Transacción"
+            },
+            "types": {
                 "stake": "Stake",
                 "unstake": "Unstake",
                 "restake": "Restake",
-                "withdraw": "Withdraw"
-            }
+                "withdraw": "Retiro"
+            },
+            "status": {
+                "confirmed": "Confirmada",
+                "pending": "Se libera el {{date}}",
+                "available": "Listo para retirar",
+                "withdrawn": "Retirado",
+                "restaked": "Devuelto a Stake"
+            },
+            "empty": "No hay operaciones de staking para mostrar.",
+            "error": "No se pudo cargar la actividad de staking. Intenta nuevamente más tarde."
         },
         "tokens": {
             "TG": {
@@ -595,6 +637,7 @@
             },
             "StakingOptionsModal_SetAllowance": "Autorizar Allowance",
             "StakingOptionsModal_Authorize": "Autorizar",
+            "StakingOptionsModal_ReviewYourWallet": "Billetera",
             "StakingOptionsModal_ReviewYourWalletDescription": "Por favor revise su wallet",
             "StakingOptionsModal_AllowanceDescription": "Antes de continuar con el staking deberás permitir el \"allowance\" para que el sistema pueda acceder a los tokens. Esto solo debe hacerse la primera vez y no bloquea ningún token de tu wallet.",
             "StakingOptionsModal_ProcessingAllowance": "Procesando Allowance, por favor espera",
@@ -616,15 +659,15 @@
             "StakingOptionsModal_AmountToRestake": "Monto para Restake",
             "StakingOptionsModal_RestakeDescription": "Luego de hacer el Restaking de tus tokens comenzarás a recibir recompensas del Programa de Staking Rewards de MoC. ",
 
-            "StatusModal_Modal_Title": "Operation details",
-            "StatusModal_Modal_Close": "Close",
-            "StatusModal_Modal_TxStatus_sign": "Sign the transaction in your wallet",
-            "StatusModal_Modal_TxStatus_success": "Transaction successful",
-            "StatusModal_Modal_TxStatus_failed": "Transaction failed!",
-            "StatusModal_Modal_TxStatus_pending": "Wait for transaction confirmation",
-            "StatusModal_Modal_TxStatus_error": "Transaction error!"
+            "StatusModal_Modal_Title": "Detalles de la operación",
+            "StatusModal_Modal_Close": "Cerrar",
+            "StatusModal_Modal_TxStatus_sign": "Firma la transacción en tu wallet",
+            "StatusModal_Modal_TxStatus_success": "Transacción exitosa",
+            "StatusModal_Modal_TxStatus_failed": "¡La transacción falló!",
+            "StatusModal_Modal_TxStatus_pending": "Espera la confirmación de la transacción",
+            "StatusModal_Modal_TxStatus_error": "¡Error en la transacción!"
         },
-        "confirmation": { "cardTitle": "Confirm Stake" },
+        "confirmation": { "cardTitle": "Confirmar staking" },
         "Error_numericField": "Este campo debe ser numérico",
         "Error_separateDecimals": "Usa el punto para separar decimales",
         "Error_numberTooSmall": "El valor es muy pequeño",
@@ -656,7 +699,7 @@
                 "amountLabel": "Cantidad de tokens para el claim",
                 "ownerLabel": "Puede cargar cualquier dirección de Vesting Machine (VM) existente o crear una nueva si tienes un Claim Code.",
                 "transactionId": "ID de transacción",
-                "ctaInfo": "Los tokens serán bloqueados en la Vesting Machine vinculada a la wallet a la que estás conectado en este momento. Por favor, verifica la información de arriba antes de confirmar. Una vez que la transaccíon haya sido firmada no será posible revertirla",
+                "ctaInfo": "Los tokens serán bloqueados en la Vesting Machine vinculada a la wallet a la que estás conectado en este momento. Por favor, verifica la información de arriba antes de confirmar. Una vez que la transacción haya sido firmada no será posible revertirla",
                 "ctaSecondary": "Atrás",
                 "ctaPrimary": "Confirmar",
                 "modalTitle": "Confirmar Vesting Machine"
@@ -688,6 +731,7 @@
         "cardTitle": "Vesting Machine",
         "status": {
             "verified": "Vesting Machine verificada",
+            "verifyCTA": "¡Verificar ahora!",
             "notVerified": "Esta Vesting Machine aún no fue verificada",
             "notFromThisUser": "Esta Vesting Machine no pertenece a esta cuenta"
         },
@@ -698,7 +742,7 @@
             "released": "MOC Bloqueados",
             "staked": "MOC en Staking",
             "unstaking": "MOC en progreso de unstaking",
-            "daysToRelease": "Days to next release"
+            "daysToRelease": "Días hasta la próxima liberación"
         },
         "releaseSchedule": {
             "cardTitle": "Calendario de liberación",
@@ -712,7 +756,260 @@
             "status": "Estado"
         }
     },
+    "oracles": {
+        "oracleSetup": {
+            "cardTitle": "Configuración del Oráculo",
+            "modalTitle": "Configuración del Oráculo",
+            "statusRegistered": "Registrado",
+            "statusNotRegistered": "No registrado",
+            "labelOracleAddress": "Dirección del Oráculo",
+            "labelOracleUrl": "URL del Oráculo",
+            "placeholderAddress": "0x...",
+            "placeholderUrl": "https://...",
+            "invalidAddress": "Dirección inválida",
+            "addressUnchanged": "Esta ya es tu dirección de oráculo registrada.",
+            "requirementsTitle": "Requisitos",
+            "requirementUniqueAddress": "Una dirección y URL de oráculo únicas, que no estén registradas por otro propietario.",
+            "requirementStake": "Al menos {{minStake}} MOC en stake, para poder suscribirte a Coin Pairs luego de registrarte.",
+            "currentStakeLabel": "Tu stake actual: {{amount}} MOC",
+            "currentStakeMetricLabel": "Stake Actual",
+            "oracleStatusMetricLabel": "Estado del Oráculo",
+            "insufficientStakeWarning": "Stake insuficiente. Necesitas al menos {{minStake}} MOC en stake para registrar tu oráculo.",
+            "cannotRemoveWarning": "Tu oráculo todavía no puede ser eliminado. Puede seguir suscripto a Coin Pairs o tener rondas pendientes.",
+            "cannotRemoveInRound": "No se puede eliminar: tu oráculo está seleccionado actualmente en la ronda de {{pairs}}. Intenta nuevamente cuando termine esta ronda.",
+            "registerButton": "Registrar Oráculo",
+            "removeButton": "Eliminar Oráculo",
+            "updateAddressButton": "Actualizar Dirección",
+            "updateUrlButton": "Actualizar URL",
+            "docsLink": "Documentación"
+        },
+        "registeredOracles": {
+            "cardTitle": "Oráculos Registrados",
+            "totalStakeLabel": "Stake Total en Oráculos",
+            "table": {
+                "owner": "Propietario",
+                "oracleAddress": "Dirección del Oráculo",
+                "url": "URL",
+                "stake": "Stake (MOC)",
+                "gas": "Gas (RBTC)",
+                "lowGasWarning": "Saldo de RBTC bajo — este oráculo podría no poder pagar las transacciones de publicación de precio.",
+                "subscribedPairs": "Coin Pairs Registrados",
+                "noPairs": "Sin suscripciones",
+                "empty": "No hay oráculos registrados"
+            }
+        },
+        "coinpair": {
+            "cardTitle": "Suscripciones a Coin Pairs",
+            "totalPairsLabel": "Total de Pares",
+            "expiredPricesLabel": "Datos de Precio Expirados",
+            "modalTitle": "Suscripción a Coin Pair",
+            "notRegisteredWarning": "Tu oráculo no está registrado. Debes registrar tu oráculo antes de poder suscribirte o cancelar la suscripción a Coin Pairs.",
+            "insufficientStakeWarning": "Stake insuficiente. Necesitas al menos {{minStake}} MOC en stake para suscribirte a un Coin Pair.",
+            "pairMask": {
+                "BTCUSD": "BTC/USD",
+                "RIFBTC": "RIF/BTC",
+                "RIFUSD": "RIF/USD"
+            },
+            "table": {
+                "pair": "Coin Pair",
+                "price": "Precio",
+                "priceStale": "El precio está desactualizado (no es válido actualmente)",
+                "priceNotAvailable": "N/D",
+                "notPriceFeed": "No es un feed de precio — esta entrada no tiene datos de ronda ni de precio",
+                "priceNotApplicable": "—",
+                "capacity": "Suscriptos",
+                "status": "Estado",
+                "subscribed": "Suscripto",
+                "notSubscribed": "No suscripto",
+                "action": "Acción",
+                "subscribeButton": "Suscribirse",
+                "unsubscribeButton": "Cancelar suscripción",
+                "explore": "Explorar",
+                "exploreButton": "Explorar",
+                "empty": "No se encontraron Coin Pairs"
+            },
+            "explore": {
+                "title": "{{pair}} — Oráculos Suscriptos",
+                "owner": "Propietario",
+                "oracleAddress": "Dirección del Oráculo",
+                "stake": "Stake (MOC)",
+                "points": "Puntos",
+                "inRound": "En Ronda",
+                "inRoundYes": "Sí",
+                "inRoundNo": "No",
+                "missedRounds": "Rondas Perdidas",
+                "autoUnsubscribeDisabled": "Cancelación automática deshabilitada",
+                "roundLabel": "Ronda #",
+                "endsInLabel": "Termina en",
+                "statusLabel": "Estado",
+                "selectedLabel": "Seleccionados / Ronda",
+                "totalPointsLabel": "Puntos Totales",
+                "availableRewardFeesLabel": "Recompensa Disponible",
+                "availableRewardMocValue": "{{moc}} MOC",
+                "availableRewardMocUsdValue": "{{moc}} MOC (≈ ${{usd}})",
+                "lastPublishedLabel": "Última Publicación",
+                "expiresLabel": "Vencimiento del Precio",
+                "agoValue": "hace {{time}}",
+                "expiresInValue": "en {{time}}",
+                "expiredAgoValue": "Venció hace {{time}}",
+                "neverPublishedValue": "Nunca",
+                "roundNotStartedValue": "No iniciada",
+                "roundReadyValue": "Lista para cambiar",
+                "switchRoundButton": "Cambiar ronda",
+                "switchRoundNotReady": "Disponible cuando finalice el período de bloqueo de la ronda actual",
+                "loadingDetails": "Obteniendo datos de los oráculos…",
+                "roundNotStarted": "La ronda todavía no ha comenzado",
+                "roundReadyToSwitch": "Ronda #{{round}} — lista para cambiar",
+                "roundEndsIn": "Ronda #{{round}} — termina en {{time}}",
+                "empty": "No hay oráculos suscriptos a este Coin Pair"
+            }
+        }
+    },
     "voting": {
+        "preVoteStatus": {
+            "showExpired": "Ver expiradas ({{count}})",
+            "hideExpired": "Ocultar expiradas",
+            "open": {
+                "label": "Abierta",
+                "text": "Pre-votación abierta hasta el {{date}}."
+            },
+            "selected": {
+                "label": "Seleccionada para votación",
+                "text": "La pre-votación terminó el {{date}} y esta propuesta ganó. Pásela a la siguiente etapa para iniciar la votación."
+            },
+            "expired": {
+                "label": "Expirada",
+                "text": "La pre-votación terminó el {{date}} sin que esta propuesta ganara. Ya no puede recibir pre-votos y su lugar se reutiliza cuando se presenta una nueva propuesta."
+            }
+        },
+        "mips": {
+            "openExplorer": "Abrir en el explorador",
+            "presentation": {
+                "documentState": {
+                    "Published": "Publicado",
+                    "Draft": "Borrador",
+                    "Withdrawn": "Retirado"
+                },
+                "publicationTitle": "Estado del documento",
+                "areasTitle": "Áreas afectadas",
+                "executionTitle": "Ejecución registrada en la red",
+                "executionOn": "Contrato ejecutado el {{date}}",
+                "executionConfirmed": "Ejecución del contrato registrada",
+                "separateExecution": "Este registro de ejecución es independiente del resultado de la última ronda de votación.",
+                "publication": {
+                    "Published": "El documento está publicado. Esto no significa que la propuesta haya sido aprobada.",
+                    "Draft": "El documento todavía es un borrador.",
+                    "Withdrawn": "El documento fue retirado de publicación."
+                },
+                "round": {
+                    "PreVoting": "Esta ronda está reuniendo apoyo para avanzar a votación.",
+                    "Expired": "Esta ronda terminó sin avanzar a votación.",
+                    "NotSelected": "Esta propuesta no fue seleccionada para avanzar a votación.",
+                    "Unregistered": "Esta propuesta ya no está registrada en esta ronda.",
+                    "Voting": "La votación está abierta en esta ronda.",
+                    "VotingEnded": "La votación terminó; el resultado todavía no fue registrado.",
+                    "Accepted": "La propuesta fue aprobada en esta ronda; falta ejecutar el contrato.",
+                    "NoQuorum": "Esta ronda terminó sin alcanzar el quórum necesario.",
+                    "Vetoed": "Esta ronda terminó con la propuesta rechazada.",
+                    "Executed": "El contrato se ejecutó tras la aprobación en esta ronda.",
+                    "ExecutionFailed": "La propuesta fue aprobada, pero la ejecución del contrato falló."
+                }
+            },
+            "progress": {
+                "label": "Etapas de votación",
+                "preVoting": "Pre-votación",
+                "voting": "Votación",
+                "decision": "Decisión",
+                "execution": "Ejecución",
+                "current": "Etapa actual",
+                "final": "Resultado final"
+            },
+            "proposalIdentifier": "Propuesta",
+            "publicationStatus": "Publicación",
+            "latestRound": "Última ronda de votación",
+            "executionStatus": "Historial de ejecución",
+            "detail": "Detalle de la propuesta",
+            "collapseDetail": "Cerrar",
+            "date": "Fecha de la propuesta",
+            "projects": "Áreas",
+            "expandDetail": "Leer propuesta",
+            "documentLabel": "Documento de la propuesta",
+            "documentDescription": "Fundamentos y especificaciones",
+            "detailDescription": "Abrí el documento original de la propuesta para leer sus fundamentos y especificaciones.",
+            "title": "Historial de propuestas",
+            "description": "Propuestas de mejora de Money on Chain (MIPs) con un contrato de cambio en esta red.",
+            "empty": "Todavía no hay propuestas para esta red.",
+            "error": "No se pudieron cargar las propuestas. Intentá nuevamente más tarde.",
+            "notFound": "Esta propuesta no existe o no tiene un contrato de cambio en esta red.",
+            "searchPlaceholder": "Buscar por MIP, título o resumen",
+            "columns": {
+                "status": "Estado",
+                "tag": "Proyecto",
+                "votingStatus": "Estado de votación"
+            },
+            "status": {
+                "Published": "Publicada",
+                "Draft": "Borrador",
+                "Withdrawn": "Retirada"
+            },
+            "tags": {
+                "doc": "DOC",
+                "usdrif": "USDRIF",
+                "oracles": "Oráculos",
+                "voting": "Votación",
+                "staking": "Staking"
+            },
+            "back": "Volver a las votaciones",
+            "votingGroups": {
+                "inProgress": "En curso",
+                "executed": "Ejecutadas",
+                "defeated": "Derrotadas",
+                "notAdvanced": "No avanzaron"
+            },
+            "goToVote": "Ir a votar",
+            "executed": "Ejecutada",
+            "executedOn": "Ejecutada el {{date}}",
+            "executedTx": "Transacción de ejecución",
+            "forum": "Discusión en el foro",
+            "source": "Ver documento original en GitHub",
+            "changers": {
+                "address": "Dirección del contrato",
+                "contractName": "Nombre del contrato",
+                "title": "Contratos de cambio",
+                "description": "Contratos de cambio sometidos a votación en esta red. Al aprobarse la propuesta, se ejecuta su código fuente verificado.",
+                "submitter": "Presentado por",
+                "notSubmitted": "Todavía no se presentó a votación en esta red"
+            },
+            "onChain": {
+                "title": "Votación en la red",
+                "transaction": "Transacción de cierre",
+                "none": "No hay votaciones registradas para estos contratos en esta red.",
+                "round": "Ronda {{round}}",
+                "inFavor": "A favor",
+                "against": "En contra",
+                "capacity": {
+                    "participation": "Votó el {{pct}}% del suministro de MOC",
+                    "notVoted": "Sin votos",
+                    "quorum": "Quórum {{pct}}%",
+                    "quorumReached": "Quórum alcanzado",
+                    "quorumNotReached": "Quórum no alcanzado",
+                    "aria": "A favor {{inFavor}}% y en contra {{against}}% del suministro de MOC, quórum en {{quorum}}%"
+                },
+                "status": {
+                    "PreVoting": "En pre-votación",
+                    "Unregistered": "No registrada",
+                    "Expired": "Expirada en pre-votación",
+                    "NotSelected": "No seleccionada",
+                    "Voting": "En votación",
+                    "VotingEnded": "Votación finalizada, pendiente de conteo",
+                    "Accepted": "Aceptada, pendiente de ejecución",
+                    "NoQuorum": "Sin quórum",
+                    "Vetoed": "Rechazada",
+                    "Executed": "Ejecutada",
+                    "ExecutionFailed": "Ejecución fallida"
+                }
+            }
+        },
         "cardTitle": {
             "section": "Votación",
             "proposalsList": "Propuestas",
@@ -747,7 +1044,8 @@
             "ongoing": "• ¡La votación está en progreso!",
             "approved": "• La propuesta fue aprobada",
             "noQuorum": "• ¡No se alcanzó el quórum para esta propuesta!",
-            "rejected": "• ¡La propuesta fue rechazada por votos en contra!"
+            "rejected": "• ¡La propuesta fue rechazada por votos en contra!",
+            "vetoed": "• La propuesta fue vetada"
         },
         "balanceGraph": { "against": "En Contra", "inFavor": "A Favor" },
         "statusGraph": {
@@ -774,6 +1072,8 @@
             "btnPushNextStep": "Avanzar Etapa",
             "infoApplyChanges": "Por favor, ejecuta el 'paso aceptado' para finalizar y aplicar los cambios en los contratos",
             "btnApplyChangesToContracts": "Cambiar Contratos",
+            "acceptedStepPriorityLocked": "Solo quien presentó la propuesta ({{proposer}}) puede aplicar los cambios hasta el {{deadline}}. Después, cualquiera puede hacerlo.",
+            "acceptedStepPriorityOwner": "Presentaste esta propuesta: solo tú puedes aplicar los cambios hasta el {{deadline}}. Después, cualquiera puede hacerlo.",
             "addNewProposal": "Agregar Nueva Propuesta",
             "cancel": "Cancelar",
             "addProposal": "Agregar Propuesta"
@@ -783,6 +1083,27 @@
             "changerAddress": "Dirección del Cambio de Propuesta",
             "votingInFavor": "¡Estás votando a favor!",
             "votingAgainst": "¡Estás votando en contra!"
+        },
+        "veto": {
+            "noVotingStage": "No hay ninguna propuesta en etapa de votación en este momento, por lo que no hay nada que vetar.",
+            "alert": {
+                "title": "Tokens vetados disponibles",
+                "text": "Tenés tokens disponibles para retirar después de vetar.",
+                "cta": "Retirar tokens"
+            },
+            "row": { "ctaVeto": "Vetar con" },
+            "outsideVetoing": {
+                "statsTitle": "Votos de veto sobre la circulación",
+                "statsLabel": "Votos de veto",
+                "cta": "Vetar propuesta"
+            },
+            "vetoWithdraw": {
+                "button": "Retirar",
+                "headerToken": "Token",
+                "headerProposal": "Propuesta",
+                "headerAmount": "Monto",
+                "note": "Retirá los tokens que quedaron bloqueados al vetar."
+            }
         }
     },
     "alert": {
@@ -790,6 +1111,7 @@
     },
     "settings": {
         "protocolName": "Rif On Chain",
+        "configuration": "Configuración",
         "themeMode": {
             "light": "Modo claro",
             "dark": "Modo oscuro"
@@ -805,27 +1127,64 @@
         "stakingCTA": {
             "button": "Ir a Staking",
             "explanation": "Stakea tokens MOC — ¡es rápido y sencillo!"
+        },
+        "claimsTable": {
+            "date": "Fecha",
+            "asset": "Token",
+            "amount": "Cantidad",
+            "event": "Evento",
+            "status": "Estado",
+            "statusReceived": "Recibido",
+            "statusInProgress": "En progreso"
         }
     },
-    "claimsTable": {
-        "date": "Fecha",
-        "asset": "Token",
-        "amount": "Cantidad",
-        "event": "Evento",
-        "status": "Estado",
-        "statusReceived": "Recibido",
-        "statusInProgress": "En progreso"
-    },
-    "slippageTolerance": { "title": "Slippage Tolerance" },
+    "slippageTolerance": { "title": "Tolerancia de deslizamiento" },
     "beforeAfterCard": {
         "before": "Actual",
         "after": "Siguiente"
     },
     "tokenAmountInput": {
         "noEnoughBalance": "No hay balance suficiente en tu wallet.",
-        "labelBalance": "Balance"
+        "labelBalance": "Balance",
+        "selectTokenTitle": "Seleccionar un token"
     },
-    "lendingBorrowing": { "backLink": "Volver a Lending & Borrowing" },
+    "lendingBorrowing": {
+        "backLink": "Volver a Lending & Borrowing",
+        "operations": {
+            "title": "Actividad",
+            "description": "Tus transacciones recientes de lending y borrowing.",
+            "filterLabel": "Filtrar actividad",
+            "empty": "No hay transacciones para mostrar.",
+            "filters": {
+                "all": "Todas",
+                "lending": "Lending",
+                "borrowing": "Borrowing"
+            },
+            "columns": {
+                "date": "Fecha",
+                "operation": "Operación",
+                "market": "Mercado",
+                "movement": "Movimiento",
+                "status": "Estado",
+                "transaction": "Transacción"
+            },
+            "status": {
+                "pending": "Pendiente",
+                "confirmed": "Confirmada",
+                "failed": "Fallida"
+            },
+            "types": {
+                "deposit": "Depositar",
+                "withdraw": "Retirar",
+                "borrow": "Pedir prestado",
+                "repay": "Repagar",
+                "repay-with-collateral": "Repagar con colateral",
+                "deposit-collateral": "Depositar colateral",
+                "withdraw-collateral": "Retirar colateral",
+                "liquidation": "Liquidación"
+            }
+        }
+    },
     "lending": {
         "cardTitle": "Prestar",
         "labelInterest": "APY variable de suministro",
@@ -884,6 +1243,9 @@
         "labelMinRequieredCollateral": "Colateral mínimo requerido",
         "labelAvailableWithCollateral": "Disponible para pedir con colateral",
         "labelBorrowUsage": "Uso del préstamo",
+        "liquidating": {
+            "banner": "Esta posición está siendo liquidada"
+        },
         "liquidated": {
             "title": "Liquidado",
             "ctaDetails": "Detalles",
@@ -925,6 +1287,19 @@
             }
         },
         "operationProgress": {
+            "titles": {
+                "lend": "Prestar {{token}}",
+                "lendWithdraw": "Retirar {{token}}",
+                "borrow": "Pedir prestado {{token}}",
+                "repay": "Repagar {{token}}",
+                "repayWithCollateral": "Repagar {{token}} con colateral",
+                "depositCollateral": "Depositar {{token}} como colateral",
+                "withdrawCollateral": "Retirar colateral {{token}}"
+            },
+            "actions": {
+                "cancel": "Cancelar",
+                "close": "Cerrar"
+            },
             "approveTP": "Aprobar Token",
             "approveCA": "Aprobar Colateral",
             "depositLend": "Depositar",
@@ -933,7 +1308,22 @@
             "repay": "Repagar",
             "repayWithCollateral": "Repagar con Colateral",
             "depositCollateral": "Depositar Colateral",
-            "withdrawCollateral": "Retirar Colateral"
+            "withdrawCollateral": "Retirar Colateral",
+            "descriptions": {
+                "pending": "Este paso comenzará cuando se confirme la transacción anterior.",
+                "processing": "Espera mientras la transacción se confirma en la blockchain.",
+                "completed": "Este paso se completó correctamente. No necesitas realizar ninguna otra acción.",
+                "failed": "No se pudo completar la transacción. Revisa tu billetera e inténtalo nuevamente.",
+                "approveTP": "Confirma en tu billetera la transacción de allowance para que el protocolo pueda utilizar el monto requerido del token de préstamo.",
+                "approveCA": "Confirma en tu billetera la transacción de allowance para que el protocolo pueda utilizar el monto de colateral requerido.",
+                "depositLend": "Confirma en tu billetera la transacción de depósito para comenzar a generar rendimiento.",
+                "withdrawLend": "Confirma en tu billetera la transacción de retiro para devolver los fondos a tu balance.",
+                "borrow": "Confirma en tu billetera la transacción de préstamo para recibir los tokens.",
+                "repay": "Confirma en tu billetera la transacción de repago para reducir o cancelar tu deuda.",
+                "repayWithCollateral": "Confirma en tu billetera la transacción para repagar la deuda usando el colateral depositado.",
+                "depositCollateral": "Confirma en tu billetera la transacción para agregar colateral a tu posición.",
+                "withdrawCollateral": "Confirma en tu billetera la transacción para retirar el colateral disponible de tu posición."
+            }
         },
         "sectionRepay": {
             "cardTitle": "Repagar",
@@ -1027,6 +1417,49 @@
             "operationCompleted": {
                 "title": "Operación completada"
             }
+        }
+    },
+    "rifProMigration": {
+        "text1": "Tu RIFPRO anterior puede migrarse al nuevo token RIFPRO. Usa el botón ",
+        "text2": "'Migrar Ahora'.",
+        "legacyToken": "RIFP (anterior)",
+        "newToken": "RIFPRO",
+        "exchanging": "Migrando",
+        "receiving": "Recibiendo",
+        "button": "Migrar Ahora",
+        "titles": {
+            "details": "MIGRACIÓN DE RIFPRO",
+            "confirm": "Confirmar Migración",
+            "authorizing": "Autorizar Migración",
+            "authorizationPending": "Autorización Pendiente",
+            "migrating": "Confirmar Migración",
+            "migrationPending": "Migración Pendiente",
+            "success": "Migración Completada",
+            "error": "Error en la Migración"
+        },
+        "explanation1": "Migra tu balance anterior de RIFPRO al nuevo token RIFPRO.",
+        "explanation2": "Autoriza la migración y confírmala en tu wallet.",
+        "authorizationSignText": "Confirma la autorización del token en tu wallet.",
+        "authorizationPendingText": "Tu transacción de autorización está siendo procesada.",
+        "migrationSignText": "Confirma la transacción de migración en tu wallet.",
+        "migrationPendingText": "Tu transacción de migración está siendo procesada.",
+        "operationSuccessful": "Migración exitosa.",
+        "operationFailed": "No se pudo completar la migración. Inténtalo nuevamente."
+    },
+    "common": {
+        "dataTable": {
+            "loading": "Cargando registros…",
+            "pagination": "Páginas de la tabla",
+            "previous": "Anterior",
+            "next": "Siguiente",
+            "page": "Página {{page}}",
+            "range": "Mostrando {{first}}–{{last}} de {{total}}",
+            "summary": "{{page}} de {{total}}",
+            "search": "Buscar",
+            "searchTransaction": "Buscar por hash de transacción",
+            "all": "Todos",
+            "pending": "Pendiente de desbloqueo",
+            "noResults": "No hay registros que coincidan con la búsqueda y los filtros."
         }
     }
 }
