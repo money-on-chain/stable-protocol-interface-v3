@@ -33,7 +33,7 @@ export default function ModalAllowanceOperation(
     const afterClose = (): void => {
         const nextStep = pendingStep.current;
         pendingStep.current = undefined;
-        if (nextStep) props.onCallback(nextStep);
+        if (nextStep) void props.onCallback(nextStep);
     };
 
     return (

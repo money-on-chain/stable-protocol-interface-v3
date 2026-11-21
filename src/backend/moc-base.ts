@@ -134,17 +134,12 @@ const AllowUseTokenMigrator = async (
 ): Promise<TransactionReceipt | undefined> => {
     const { address, contracts } = interfaceContext;
 
-    if (!contracts) return;
-    if (!contracts.tp_legacy) return;
-    if (!contracts.token_migrator) return;
+    if (!contracts?.tp_legacy || !contracts.token_migrator) {
+        throw new Error("Token migration approval contracts are not configured");
+    }
 
     const tp_legacy = contracts.tp_legacy;
     const tokenMigrator = contracts.token_migrator;
-
-    if (!contracts.tp_legacy)
-        console.error(
-            "Error: Please set token migrator address in environment vars!"
-        );
 
     const { request } = await simulateContract(config, {
         address: tp_legacy.address,
@@ -160,6 +155,19 @@ const AllowUseTokenMigrator = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForTransactionReceipt(config, { hash: txHash });
+
+    if (receipt.status !== "success") {
+        throw new Error(`Token migration approval ${txHash} reverted`);
+    }
+    const approvedAmount = await readContract(config, {
+        address: tp_legacy.address,
+        abi: tp_legacy.abi,
+        functionName: "allowance",
+        args: [address, tokenMigrator.address],
+    });
+    if (typeof approvedAmount !== "bigint" || approvedAmount < newAllowance) {
+        throw new Error(`Token migration approval ${txHash} did not establish the requested allowance`);
+    }
 
     if (onReceipt) onReceipt(receipt);
 

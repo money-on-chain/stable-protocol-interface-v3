@@ -31,8 +31,16 @@ export default function ModalConfirmOperation(props: ModalConfirmOperationProps)
 
     const { t } = useProjectTranslation();
     const [visible, setVisible] = useState<boolean>(false);
+    const [quote, setQuote] = useState<ModalConfirmOperationProps | null>(null);
 
     const showModal = (): void => {
+        setQuote({
+            ...props,
+            commissionsByKey: Object.fromEntries(
+                Object.entries(props.commissionsByKey).map(([key, value]) => [key, { ...value }])
+            ),
+            amountAnotherToken: { ...props.amountAnotherToken },
+        });
         setVisible(true);
     };
 
@@ -69,7 +77,7 @@ export default function ModalConfirmOperation(props: ModalConfirmOperationProps)
                 maskClosable={false}
                 maskStyle={{}}
             >
-                <ConfirmOperation {...props} onCloseModal={hideModal} />
+                {quote && <ConfirmOperation {...quote} onCloseModal={hideModal} />}
             </Modal>
         </div>
     );

@@ -369,6 +369,7 @@ export function useContractOmocStatus(
 
     // Pass callsRequests into your multicall hook (safe: it's a hook calling a hook)
     const multicallState = useMultiCall(callsRequests, {
+        batchSize: 256,
         refetchInterval: refetchInterval,
         enabled: callsRequests.length > 0,
         scopeKey: ["contractOmocStatus"].join(":"),

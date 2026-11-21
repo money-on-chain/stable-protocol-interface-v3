@@ -77,14 +77,9 @@ export default function AllowanceDialog(
         onCloseModal();
     };
 
-    const nextStep = (
-        steps: readonly AllowanceStep[],
-        current: AllowanceStep
-    ): AllowanceStep | undefined => {
-        const index = steps.indexOf(current);
-        return index >= 0 && index < steps.length - 1
-            ? steps[index + 1]
-            : undefined;
+    const nextStep = (current: AllowanceStep): AllowanceStep | undefined => {
+        const index = ALLOWANCE_STEPS.indexOf(current);
+        return ALLOWANCE_STEPS[index + 1];
     };
 
     const onAuthorize = (): void => {
@@ -114,8 +109,7 @@ export default function AllowanceDialog(
                 if (receipt?.status !== "success") {
                     throw new Error("Allowance transaction did not succeed");
                 }
-                const step = nextStep(ALLOWANCE_STEPS, name as AllowanceStep);
-                onCloseModal(step);
+                onCloseModal(nextStep(name as AllowanceStep));
             })
             .catch((error: unknown) => {
                 console.error("Allowance error:", error);
