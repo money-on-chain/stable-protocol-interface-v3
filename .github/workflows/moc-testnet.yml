@@ -41,7 +41,7 @@ jobs:
             - name: Setup pnpm + Node
               uses: pnpm/setup@c9883cc79df532ad1a7b81bf9ab944ceb090d65c # v2.0.0
               with:
-                  runtime: node@22.23.4
+                  runtime: node@22.23.5
                   install: false
 
             - name: Install setup
@@ -169,6 +169,8 @@ jobs:
                       **Primary Testnet gateway**:
                       - Always last version available: [https://dapp-testnet.moneyonchain.com](https://dapp-testnet.moneyonchain.com)
                       - https://dapp-testnet.moneyonchain.com/ipfs/${{ steps.upload.outputs.hash }}
-                      - https://cloudflare-ipfs.com/ipfs/${{ steps.upload.outputs.hash }}
+
+                      **Your own IPFS node / IPFS Desktop / Brave**:
+                      - `ipfs://${{ steps.convert_cidv0.outputs.cidv1 }}`
 
                       ${{ needs.bump_version.outputs.changelog }}
