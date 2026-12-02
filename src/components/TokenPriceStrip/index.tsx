@@ -12,6 +12,7 @@ import { useProjectTranslation } from "../../helpers/translations";
 import settings from "../../settings";
 import type { TokenConfig } from "../../types/hooks";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import BproForecast from "./BproForecast";
 
 interface TokenPriceItem {
     key: string;
@@ -358,44 +359,57 @@ function TokenPriceStripContent({
                 ref={viewportRef}
                 onScroll={updateScrollState}
             >
-                {items.map((item) => (
-                    <div className="token-price-strip__item" key={item.key}>
-                        <div
-                            className={`${item.iconClassName} token-price-strip__icon`}
-                            aria-hidden="true"
-                        />
-                        <span className="token-price-strip__ticker">
-                            {item.token.name}
-                        </span>
-                        <span className="token-price-strip__price">
-                            <span className="token-price-strip__price-value">
-                                {item.pricePrefix}
-                                {item.price > 0n ? (
-                                    <PrecisionNumbers
-                                        amount={item.price}
-                                        token={{
-                                            name: "",
-                                            decimals: 18,
-                                            visibleDecimals:
+                {items.map((item) => {
+                    const content = (
+                        <>
+                            <span
+                                className={`${item.iconClassName} token-price-strip__icon`}
+                                aria-hidden="true"
+                            />
+                            <span className="token-price-strip__ticker">
+                                {item.token.name}
+                            </span>
+                            <span className="token-price-strip__price">
+                                <span className="token-price-strip__price-value">
+                                    {item.pricePrefix}
+                                    {item.price > 0n ? (
+                                        <PrecisionNumbers
+                                            amount={item.price}
+                                            token={{
+                                                name: "",
+                                                decimals: 18,
+                                                visibleDecimals:
+                                                    item.token
+                                                        .visiblePriceDecimals ??
+                                                    2,
+                                            }}
+                                            decimals={
                                                 item.token
-                                                    .visiblePriceDecimals ?? 2,
-                                        }}
-                                        decimals={
-                                            item.token.visiblePriceDecimals ?? 2
-                                        }
-                                        i18n={i18n}
-                                        compact={true}
-                                    />
-                                ) : (
-                                    "--"
-                                )}
+                                                    .visiblePriceDecimals ?? 2
+                                            }
+                                            i18n={i18n}
+                                            compact={true}
+                                        />
+                                    ) : (
+                                        "--"
+                                    )}
+                                </span>
+                                <span className="token-price-strip__price-currency">
+                                    {item.priceCurrency}
+                                </span>
                             </span>
-                            <span className="token-price-strip__price-currency">
-                                {item.priceCurrency}
-                            </span>
-                        </span>
-                    </div>
-                ))}
+                        </>
+                    );
+                    return (
+                        <div className="token-price-strip__item" key={item.key}>
+                            {IS_MOC_V1 && item.key === "TC_0" ? (
+                                <BproForecast>{content}</BproForecast>
+                            ) : (
+                                content
+                            )}
+                        </div>
+                    );
+                })}
             </div>
             {scrollState.hasOverflow && (
                 <button
