@@ -2,13 +2,16 @@ import "../CardHeaderMetrics/Styles.scss";
 
 import React, { useEffect, useRef, useState } from "react";
 
+import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
 import {
     BPRO_CURRENCIES,
     BPRO_SCENARIOS,
     type Forecast,
 } from "../../hooks/useBproForecast";
+import { PrecisionNumbers } from "../PrecisionNumbers";
 import BproHistory from "./BproHistory";
+import MetricHelp from "./MetricHelp";
 
 interface Props {
     anchor: HTMLElement;
@@ -49,10 +52,22 @@ export default function BproPanel({
         setEntered(false);
     };
     const { t, i18n } = useProjectTranslation();
+    const { contractProtocolStatusV1 } = useWalletContext();
     const label = (key: string, fallback: string) =>
         t(`bproForecast.${key}`, { defaultValue: fallback });
     const currency = BPRO_CURRENCIES[Math.floor(index / 3)];
     const scenario = BPRO_SCENARIOS[index % 3];
+    const currentBproPrice =
+        currency === "btc"
+            ? contractProtocolStatusV1.data?.bproTecPrice
+            : contractProtocolStatusV1.data?.bproUsdPrice;
+    const projectedReturn = returns[currency][scenario];
+    const predictionTone =
+        projectedReturn == null || projectedReturn === 0
+            ? "neutral"
+            : projectedReturn > 0
+              ? "positive"
+              : "negative";
     const locale = i18n.resolvedLanguage || i18n.language;
     const percent = (value: number | null | undefined) =>
         value == null
@@ -92,11 +107,14 @@ export default function BproPanel({
             const width = Math.min(1440, window.innerWidth - margin * 2);
             const height = window.innerHeight - margin * 2;
             const left = (window.innerWidth - width) / 2;
-            dialog.style.top = `${margin}px`;
             dialog.style.left = `${left}px`;
             dialog.style.width = `${width}px`;
-            dialog.style.height = `${height}px`;
             dialog.style.maxHeight = `${height}px`;
+            const top = Math.max(
+                margin,
+                (window.innerHeight - dialog.offsetHeight) / 2
+            );
+            dialog.style.top = `${top}px`;
             const sourceX = origin?.x ?? rect.left + rect.width / 2;
             const sourceY = origin?.y ?? rect.top + rect.height / 2;
             dialog.style.setProperty(
@@ -105,11 +123,12 @@ export default function BproPanel({
             );
             dialog.style.setProperty(
                 "--prediction-origin-y",
-                `${sourceY - margin}px`
+                `${sourceY - top}px`
             );
         };
         position();
         dialog.showModal();
+        position();
         // Explicit focus after showModal avoids the help trigger receiving initial focus.
         dialog
             .querySelector<HTMLButtonElement>("[data-drawer-close]")
@@ -125,6 +144,7 @@ export default function BproPanel({
         window.addEventListener("resize", position);
         const observer = new ResizeObserver(position);
         observer.observe(anchor);
+        observer.observe(dialog);
         return () => {
             window.cancelAnimationFrame(firstFrame);
             window.cancelAnimationFrame(secondFrame);
@@ -172,7 +192,10 @@ export default function BproPanel({
                         <div>
                             <div className="bpro-panel__title-row">
                                 <h2 id="bpro-panel-title">
-                                    {label("panelTitle", "BPRO outlook")}
+                                    {label(
+                                        "panelTitle",
+                                        "BPRO four-year projection"
+                                    )}
                                 </h2>
                             </div>
                             {!isDummy && (
@@ -244,7 +267,7 @@ export default function BproPanel({
                                     <p>
                                         {label(
                                             "method",
-                                            "EMA120 uses Bitcoin’s four-year historical return, with cooling factors of 0, 0.6 and 1 for the pessimistic, neutral and optimistic scenarios. Returns are cumulative over four years and include model costs. Estimates are not guaranteed."
+                                            "EMA120 uses Bitcoin’s four-year historical return, with cooling factors of 0, 0.6 and 1 for the pessimistic, base case and optimistic scenarios. Returns are cumulative over four years and include model costs. Estimates are not guaranteed."
                                         )}
                                     </p>
                                     <p>
@@ -339,7 +362,7 @@ export default function BproPanel({
                                                     ? "Pessimistic"
                                                     : item === "optimistic"
                                                       ? "Optimistic"
-                                                      : "Neutral"
+                                                      : "Base Case"
                                             )}
                                         </button>
                                     ))}
@@ -369,22 +392,48 @@ export default function BproPanel({
                             </fieldset>
                         </div>
                         <dl className="bpro-panel__metrics">
-                            <div className="layout-card">
+                            <div
+                                className="layout-card"
+                                data-tone={predictionTone}
+                            >
                                 <dt className="cardHeaderMetrics__label">
                                     {label(
                                         "estimatedReturn",
                                         "Estimated return · 4 years"
                                     )}{" "}
                                     ({currency.toUpperCase()})
+                                    <MetricHelp
+                                        label={label(
+                                            "metricHelp",
+                                            "Explain this metric"
+                                        )}
+                                        text={label(
+                                            "returnHelp",
+                                            "Cumulative BPRO return over four years for the selected scenario, in USD or BTC. This is not an annual rate; costs are included in the API estimate."
+                                        )}
+                                    />
                                 </dt>
                                 <dd className="cardHeaderMetrics__value">
                                     {percent(returns[currency][scenario])}
                                 </dd>
                             </div>
-                            <div className="layout-card">
+                            <div
+                                className="layout-card"
+                                data-tone={predictionTone}
+                            >
                                 <dt className="cardHeaderMetrics__label">
                                     {label("estimatedPrice", "Estimated price")}{" "}
                                     ({currency.toUpperCase()})
+                                    <MetricHelp
+                                        label={label(
+                                            "metricHelp",
+                                            "Explain this metric"
+                                        )}
+                                        text={label(
+                                            "priceHelp",
+                                            "Estimated price of one BPRO after four years for the selected scenario and currency. Calculated by the API from its dated snapshot, which may differ from the current price."
+                                        )}
+                                    />
                                 </dt>
                                 <dd className="cardHeaderMetrics__value">
                                     {price == null
@@ -395,30 +444,52 @@ export default function BproPanel({
                                           }).format(price)}
                                 </dd>
                             </div>
-                            <div className="layout-card">
+                            <div className="layout-card" data-tone="neutral">
                                 <dt className="cardHeaderMetrics__label">
-                                    {label("currentPrice", "Snapshot price")}{" "}
-                                    (USD)
+                                    {label("livePrice", "Current BPRO price")} (
+                                    {currency.toUpperCase()})
+                                    <MetricHelp
+                                        label={label(
+                                            "metricHelp",
+                                            "Explain this metric"
+                                        )}
+                                        text={label(
+                                            currency === "btc"
+                                                ? "livePriceBtcHelp"
+                                                : "livePriceHelp",
+                                            currency === "btc"
+                                                ? "Current technical price of one BPRO in BTC, read directly from the protocol. This is a live reference, not a forecast or the older model snapshot."
+                                                : "Current technical price of one BPRO in USD, from the same protocol data used by the price strip. This is a live reference, not a forecast or the older model snapshot."
+                                        )}
+                                    />
                                 </dt>
                                 <dd className="cardHeaderMetrics__value">
-                                    {number(
-                                        isDummy ? 102942.04 : data?.currentUsd
+                                    {currentBproPrice != null &&
+                                    currentBproPrice > 0n ? (
+                                        <PrecisionNumbers
+                                            amount={currentBproPrice}
+                                            token={{
+                                                name: currency.toUpperCase(),
+                                                decimals: 18,
+                                                visibleDecimals:
+                                                    currency === "btc" ? 6 : 2,
+                                            }}
+                                            decimals={
+                                                currency === "btc" ? 6 : 2
+                                            }
+                                            i18n={i18n}
+                                            isUSD
+                                        />
+                                    ) : (
+                                        "—"
                                     )}
                                 </dd>
                             </div>
                         </dl>
                     </div>
 
-                    <BproHistory isDummy={isDummy} />
+                    <BproHistory scenario={scenario} currency={currency} />
                 </div>
-                <button
-                    type="button"
-                    className="bpro-panel__handle"
-                    onClick={close}
-                    aria-label={label("close", "Close")}
-                >
-                    <span aria-hidden="true" />
-                </button>
             </div>
         </dialog>
     );

@@ -1429,7 +1429,7 @@
     },
     "bproForecast": {
         "pessimistic": "Pesimista",
-        "neutral": "Neutral",
+        "neutral": "Caso Base",
         "optimistic": "Optimista",
         "loading": "Cargando estimación",
         "unavailable": "Estimación no disponible",
@@ -1439,7 +1439,7 @@
         "dummy": "Datos demo",
         "horizonBtc": "4a BTC est.",
         "descriptionBtc": "Rendimiento estimado en BTC a 4 años · EMA120",
-        "panelTitle": "Proyección de BPRO",
+        "panelTitle": "Proyección de BPRO a 4 años",
         "demoNote": "Vista previa con estimaciones de ejemplo. El gráfico muestra datos históricos reales.",
         "snapshot": "Snapshot",
         "stale": "No se pudo actualizar. Mostramos el último snapshot disponible.",
@@ -1450,7 +1450,7 @@
         "estimatedPrice": "Precio estimado",
         "currentPrice": "Precio del snapshot",
         "assumptions": "Supuestos del modelo",
-        "method": "EMA120 utiliza el rendimiento histórico de Bitcoin a cuatro años, con factores de enfriamiento de 0, 0,6 y 1 para los escenarios pesimista, neutral y optimista. Los rendimientos son acumulados a cuatro años e incluyen los costos del modelo. Las estimaciones no están garantizadas.",
+        "method": "EMA120 utiliza el rendimiento histórico de Bitcoin a cuatro años, con factores de enfriamiento de 0, 0,6 y 1 para los escenarios pesimista, caso base y optimista. Los rendimientos son acumulados a cuatro años e incluyen los costos del modelo. Las estimaciones no están garantizadas.",
         "coverage": "Cobertura",
         "leverage": "Apalancamiento",
         "cost": "Costo a cuatro años en BTC",
@@ -1463,6 +1463,17 @@
         "chartDemoNote": "Datos históricos reales con una serie comparativa simulada. No es una predicción del modelo.",
         "riskNote": "Los escenarios describen supuestos, no probabilidades. El pesimista supone que BTC no crece y no representa el peor resultado posible. BPRO puede perder valor.",
         "unitsNote": "USD mide el cambio proyectado del valor en dólares; BTC mide el cambio del valor de BPRO en Bitcoin. Ambos rendimientos corresponden a cuatro años, no a un año.",
-        "chartExplanation": "Diferencia porcentual entre el precio de un BPRO y el de un BTC: (precio BPRO / precio BTC − 1) × 100."
+        "chartExplanation": "Diferencia porcentual entre el precio de un BPRO y el de un BTC: (precio BPRO / precio BTC − 1) × 100.",
+        "metricHelp": "Explicar esta métrica",
+        "livePrice": "Precio actual de BPRO",
+        "returnHelp": "Rendimiento acumulado de BPRO a cuatro años para el escenario elegido, en USD o BTC. No es una tasa anual; la estimación de la API incluye los costos del modelo.",
+        "priceHelp": "Precio estimado de un BPRO dentro de cuatro años para el escenario y la moneda elegidos. La API lo calcula a partir de su snapshot fechado, que puede diferir del precio actual.",
+        "livePriceHelp": "Precio técnico actual de un BPRO en USD, obtenido de los mismos datos del protocolo que usa el strip. Es una referencia actual, no una predicción ni el precio del snapshot del modelo.",
+        "realHistoryExplanation": "Diferencia BPRO/BTC observada y su proyección a cuatro años, superpuestas por fecha de snapshot.",
+        "livePriceBtcHelp": "Precio técnico actual de un BPRO en BTC, leído directamente del protocolo. Es una referencia actual, no una predicción ni el precio del snapshot del modelo.",
+        "priceChartTitle": "Precio de BPRO · {{currency}}",
+        "priceHistoryExplanation": "Precio observado de un BPRO en {{currency}} y su proyección a cuatro años, superpuestos por fecha de snapshot.",
+        "returnChartTitle": "Rendimiento de BPRO · {{currency}} (%)",
+        "percentHistoryExplanation": "Valor observado y proyectado de BPRO a cuatro años en {{currency}}, expresado como variación porcentual respecto del primer precio observado del histórico. Ambas curvas comparten la base y las fechas de snapshot."
     }
 }

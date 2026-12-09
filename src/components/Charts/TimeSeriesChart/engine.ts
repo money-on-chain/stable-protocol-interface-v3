@@ -4,6 +4,7 @@ import {
     downloadChart,
     standaloneChartSvg,
 } from "./chartExport";
+import { parseWarehouseHistory } from "./warehouseHistory";
 export interface ChartPoint {
     time: number;
     value: number | null;
@@ -103,26 +104,6 @@ export function roundAxisTicks(min: number, max: number): number[] {
         result.push(Number((index * step).toPrecision(12)));
     return result;
 }
-// Visual demo only: a smooth offset with one brief excursion (two crossings).
-// This deliberately authored shape does not represent model accuracy.
-export function demoChartPoints(source: ChartPoint[]): ChartPoint[] {
-    const first = source[0]?.time ?? 0;
-    const span = (source[source.length - 1]?.time ?? first) - first || 1;
-    return source.map((point) => {
-        const progress = (point.time - first) / span;
-        const baseline = 0.18 + 0.025 * Math.sin(progress * Math.PI * 2);
-        const excursion =
-            0.36 * Math.exp(-0.5 * ((progress - 0.58) / 0.018) ** 2);
-        return {
-            ...point,
-            value:
-                point.value === null
-                    ? null
-                    : point.value - baseline + excursion,
-        };
-    });
-}
-
 // Split exactly at the interpolated crossing, keeping one continuous historical curve.
 export function splitComparison(source: ChartPoint[], reference: ChartPoint[]) {
     const values = new Map(reference.map((point) => [point.time, point.value]));
@@ -180,7 +161,9 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         year: "numeric",
         timeZone: "UTC",
     });
-    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    const number = new Intl.NumberFormat(locale, {
+        maximumFractionDigits: root.dataset.unit === "BTC" ? 6 : 2,
+    });
     const $ = <T extends Element = HTMLElement>(selector: string) =>
         root.querySelector<T>(selector)!;
     const plot = $(".plot"),
@@ -197,7 +180,7 @@ export function mountTimeSeriesChart(root: HTMLElement) {
     const miniTemplate = $("[data-mini]");
     const configs = JSON.parse(root.dataset.series!) as {
         trace: string;
-        demo?: boolean;
+        prediction?: boolean;
         compare?: boolean;
         belowLabel?: string;
         aboveLabel?: string;
@@ -211,8 +194,8 @@ export function mountTimeSeriesChart(root: HTMLElement) {
     const format = (value: number, unit = root.dataset.unit ?? "%") =>
         `${number.format(value)}${unit ? " " + unit : ""}`;
     const compact = new Intl.NumberFormat(locale, {
-        notation: "compact",
-        maximumFractionDigits: 1,
+        notation: root.dataset.unit === "BTC" ? "standard" : "compact",
+        maximumFractionDigits: root.dataset.unit === "BTC" ? 4 : 1,
     });
     const dualAxis = configs.some((config) => config.axis === "right");
     let chartWidth = Math.max(1, plot.clientWidth);
@@ -418,10 +401,11 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         occupied.push(top);
         layer.badge.textContent = `${format(point.value, layer.config.unit ?? root.dataset.unit)}${layers.length > 1 && layer.config.label !== (layer.config.unit ?? root.dataset.unit) ? " · " + layer.config.label : ""}`;
         layer.badge.style.top = `${top}px`;
-        layer.badge.style.right = hover
+        const anchorAtPoint = hover || point.time < end;
+        layer.badge.style.right = anchorAtPoint
             ? "auto"
             : `${((chartWidth - right) / chartWidth) * 100}%`;
-        if (hover) {
+        if (anchorAtPoint) {
             layer.badge.style.left = "0";
             layer.badge.style.left = `${Math.max(0, Math.min(plot.clientWidth - layer.badge.offsetWidth, px(point.time) + 12))}px`;
         } else layer.badge.style.left = "auto";
@@ -649,7 +633,9 @@ export function mountTimeSeriesChart(root: HTMLElement) {
             });
             flush();
             if (layer.belowArea) {
-                const reference = layers.find((member) => member.config.demo);
+                const reference = layers.find(
+                    (member) => member.config.prediction
+                );
                 const polygons = splitComparison(
                     visible,
                     reference?.points ?? []
@@ -839,6 +825,15 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         const occupied: number[] = [];
         let selectedTime: number | undefined;
         layers.forEach((layer) => {
+            if (
+                !layer.points.length ||
+                time < layer.points[0].time ||
+                time > layer.points[layer.points.length - 1].time
+            ) {
+                layer.dot.setAttribute("visibility", "hidden");
+                layer.badge.hidden = true;
+                return;
+            }
             const point = layer.points.reduce((best, p) =>
                 Math.abs(p.time - time) < Math.abs(best.time - time) ? p : best
             );
@@ -1226,21 +1221,32 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         retry.hidden = true;
         status.textContent = copy.loading;
         try {
-            const response = await fetch(root.dataset.endpoint!, {
-                credentials: "omit",
-                signal: AbortSignal.any([
-                    lifecycle.signal,
-                    AbortSignal.timeout(10000),
-                ]),
-            });
+            const response = await fetch(
+                root.dataset.historyEndpoint || root.dataset.endpoint!,
+                {
+                    credentials: "omit",
+                    signal: AbortSignal.any([
+                        lifecycle.signal,
+                        AbortSignal.timeout(10000),
+                    ]),
+                }
+            );
             if (!response.ok) throw new Error("Chart request failed");
             const raw: unknown = await response.json();
             if (lifecycle.signal.aborted) return;
+            const history = root.dataset.historyEndpoint
+                ? parseWarehouseHistory(
+                      raw,
+                      root.dataset.scenario ?? "neutral",
+                      root.dataset.currency ?? "btc"
+                  )
+                : null;
             layers.forEach((layer) => {
-                const source = parseChartTrace(raw, layer.config.trace);
-                layer.points = layer.config.demo
-                    ? demoChartPoints(source)
-                    : source;
+                layer.points = history
+                    ? layer.config.prediction
+                        ? history.predicted
+                        : history.observed
+                    : parseChartTrace(raw, layer.config.trace);
             });
             points = layers
                 .flatMap((layer) => layer.points)

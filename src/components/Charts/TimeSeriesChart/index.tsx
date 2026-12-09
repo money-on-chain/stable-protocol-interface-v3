@@ -11,7 +11,10 @@ interface Props {
     locale: string;
     endpoint: string;
     trace?: string;
-    demo?: boolean;
+    historyEndpoint?: string;
+    scenario?: string;
+    unit?: string;
+    currency?: string;
 }
 
 // React shell for the website's native SVG chart and interaction engine.
@@ -21,41 +24,49 @@ export default function TimeSeriesChart({
     locale,
     endpoint,
     trace = "Difference",
-    demo = false,
+    historyEndpoint,
+    scenario = "neutral",
+    unit = "%",
+    currency = "btc",
 }: Props): JSX.Element {
     const ref = useRef<HTMLDivElement>(null);
     const id = `chart-${useId().replace(/:/g, "")}`;
     const es = locale.startsWith("es");
     const copy = chartCopy(es);
+    const hasPrediction = Boolean(historyEndpoint);
     const color = "var(--chart-history-color)";
     useEffect(() => {
         if (ref.current) return mountTimeSeriesChart(ref.current);
-    }, [locale, title, endpoint, trace, demo]);
+    }, [
+        locale,
+        title,
+        endpoint,
+        trace,
+        historyEndpoint,
+        scenario,
+        unit,
+        currency,
+    ]);
     return (
         <div
             className="bpro-history"
-            key={`${locale}-${title}-${endpoint}-${trace}-${demo}`}
+            key={`${locale}-${title}-${endpoint}-${trace}-${historyEndpoint}-${scenario}-${unit}-${currency}`}
         >
             <div
                 ref={ref}
                 className="time-chart"
-                title={
-                    demo
-                        ? es
-                            ? "La serie predicha usa datos de demostración."
-                            : "The predicted series uses demonstration data."
-                        : undefined
-                }
                 data-loading="true"
                 aria-busy="true"
                 data-time-chart
                 data-endpoint={endpoint}
                 data-trace={trace}
+                data-history-endpoint={historyEndpoint}
+                data-scenario={scenario}
                 data-series={JSON.stringify([
                     {
                         trace,
-                        label: es ? "BPRO/BTC observado" : "Observed BPRO/BTC",
-                        compare: demo,
+                        label: es ? "BPRO observado" : "Observed BPRO",
+                        compare: hasPrediction,
                         aboveLabel: es
                             ? "Área: BPRO por encima"
                             : "Area: BPRO above prediction",
@@ -66,22 +77,23 @@ export default function TimeSeriesChart({
                         lineWidth: 2.75,
                         fillOpacity: 0.32,
                     },
-                    ...(demo
+                    ...(hasPrediction
                         ? [
                               {
                                   trace,
                                   label: es
-                                      ? "BPRO/BTC predicho"
-                                      : "Predicted BPRO/BTC",
+                                      ? "BPRO predicho · 4 años"
+                                      : "Predicted BPRO · 4 years",
                                   color: "var(--chart-simulation-color)",
                                   lineWidth: 2.5,
                                   fillOpacity: 0,
-                                  demo: true,
+                                  prediction: true,
                               },
                           ]
                         : []),
                 ])}
-                data-unit="%"
+                data-unit={unit}
+                data-currency={currency}
                 data-annotations="[]"
                 data-locale={es ? "es" : "en"}
                 data-copy={JSON.stringify(copy)}

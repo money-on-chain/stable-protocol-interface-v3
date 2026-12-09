@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 export const BPRO_SCENARIOS = ["pessimistic", "neutral", "optimistic"] as const;
 export type BproScenario = (typeof BPRO_SCENARIOS)[number];
 
-export const BPRO_CURRENCIES = ["usd", "btc"] as const;
+export const BPRO_CURRENCIES = ["btc", "usd"] as const;
 export type BproCurrency = (typeof BPRO_CURRENCIES)[number];
 export type Forecast = {
     date: string;

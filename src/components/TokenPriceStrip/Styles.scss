@@ -262,6 +262,8 @@ $token-price-strip-fade-size: 64px;
 
 .bpro-panel {
     position: fixed;
+    bottom: auto;
+    right: auto;
     margin: 0;
     box-sizing: border-box;
     max-width: none;
@@ -377,7 +379,7 @@ $token-price-strip-fade-size: 64px;
     display: flex;
     flex-direction: column;
     max-height: inherit;
-    height: 100%;
+    height: auto;
     transform-origin: var(--prediction-origin-x) var(--prediction-origin-y);
     transform: scale(0.02);
     opacity: 0;
@@ -397,27 +399,6 @@ $token-price-strip-fade-size: 64px;
     overflow-y: auto;
     min-height: 0;
     padding: 24px 24px 0;
-}
-.bpro-panel button.bpro-panel__handle {
-    display: flex;
-    flex: 0 0 40px;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    min-height: 40px;
-    border: 0;
-    border-radius: 0;
-    background: var(--surface-color-1);
-    cursor: pointer;
-}
-.bpro-panel__handle span {
-    width: 48px;
-    height: 4px;
-    border-radius: 4px;
-    background: var(--color-txt-secondary);
-}
-.bpro-panel__handle:hover span {
-    background: var(--color-txt-primary);
 }
 @media (max-width: 600px) {
     .bpro-panel__scroll {
@@ -654,10 +635,6 @@ $token-price-strip-fade-size: 64px;
 .bpro-panel__overview .bpro-panel__metrics dd {
     font-size: 18px;
 }
-.bpro-panel button.bpro-panel__handle {
-    flex-basis: 28px;
-    min-height: 28px;
-}
 @media (max-width: 1000px) {
     .bpro-panel__overview {
         grid-template-columns: 1fr;
@@ -719,4 +696,77 @@ $token-price-strip-fade-size: 64px;
     .bpro-panel .bpro-history {
         --chart-height: clamp(260px, 40vh, 400px);
     }
+}
+
+.bpro-panel__metrics [data-tone="positive"] .cardHeaderMetrics__value {
+    color: var(--color-semantic-positive);
+}
+.bpro-panel__metrics [data-tone="negative"] .cardHeaderMetrics__value {
+    color: var(--color-semantic-negative);
+}
+.bpro-panel__metrics [data-tone="neutral"] .cardHeaderMetrics__value {
+    color: var(--color-semantic-neutral);
+}
+
+.bpro-panel__metrics dt {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+.bpro-metric-help {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.bpro-panel .bpro-metric-help button {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-txt-secondary);
+    font: 13px/1 var(--main-font);
+}
+.bpro-metric-help > [role="tooltip"] {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 20;
+    width: min(280px, calc(100vw - 64px));
+    padding: 12px;
+    background: var(--surface-color-3);
+    border: 1px solid var(--dividers);
+    border-radius: var(--card-border-radius);
+    box-shadow: var(--surface-shadow-1);
+    color: var(--color-txt-primary);
+    font: 400 12px/1.5 var(--main-font);
+    text-align: left;
+    white-space: normal;
+}
+.bpro-metric-help > [hidden] {
+    display: none;
+}
+@media (max-width: 600px) {
+    .bpro-panel__metrics dt {
+        display: block;
+    }
+    .bpro-metric-help {
+        margin-left: 4px;
+    }
+    .bpro-panel__metrics
+        > div:first-child
+        .bpro-metric-help
+        > [role="tooltip"] {
+        right: auto;
+        left: 0;
+    }
+}
+
+.bpro-panel__scroll {
+    padding-bottom: 12px;
 }

@@ -1,11 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
-import {
-    BPRO_CURRENCIES,
-    BPRO_SCENARIOS,
-    useBproForecast,
-} from "../../hooks/useBproForecast";
+import { useBproForecast } from "../../hooks/useBproForecast";
 import BproPanel from "./BproPanel";
 
 // Temporary preview fallback; live API values always take precedence.
@@ -13,9 +9,6 @@ const DUMMY_RETURNS = {
     usd: { pessimistic: -0.0343846, neutral: 1.5936364, optimistic: 2.6789837 },
     btc: { pessimistic: -0.0343846, neutral: 0.0524618, optimistic: 0.0692896 },
 };
-const OPTIONS = BPRO_CURRENCIES.flatMap((currency) =>
-    BPRO_SCENARIOS.map((scenario) => ({ currency, scenario }))
-);
 const DUMMY_ENABLED = import.meta.env.REACT_APP_BPRO_FORECAST_DUMMY !== "false";
 
 export default function BproForecast({
@@ -29,23 +22,9 @@ export default function BproForecast({
     const [origin, setOrigin] = useState<
         { x: number; y: number } | undefined
     >();
-    const [paused, setPaused] = useState(false);
-    const [visible, setVisible] = useState(!document.hidden);
-    useEffect(() => {
-        const update = () => setVisible(!document.hidden);
-        document.addEventListener("visibilitychange", update);
-        return () => document.removeEventListener("visibilitychange", update);
-    }, []);
-    useEffect(() => {
-        if (anchor || paused || !visible) return;
-        const timer = window.setInterval(
-            () => setIndex((current) => (current + 1) % OPTIONS.length),
-            5000
-        );
-        return () => window.clearInterval(timer);
-    }, [anchor, paused, visible]);
     const { data, isPending, isError } = useBproForecast();
-    const { scenario, currency } = OPTIONS[index];
+    const scenario = "neutral";
+    const currency = "btc";
 
     const isDummy = DUMMY_ENABLED && !data;
     const value = isDummy
@@ -53,15 +32,10 @@ export default function BproForecast({
         : data?.returns[currency][scenario];
     const label = (key: string, fallback: string) =>
         t(`bproForecast.${key}`, { defaultValue: fallback });
-    const names = {
-        pessimistic: label("pessimistic", "Pessimistic"),
-        neutral: label("neutral", "Neutral"),
-        optimistic: label("optimistic", "Optimistic"),
-    };
     const status = isPending
         ? label("loading", "Loading estimate")
         : label("unavailable", "Estimate unavailable");
-    const title = `${isDummy ? `${label("dummy", "Demo data")} · ` : ""}${label(currency === "usd" ? "description" : "descriptionBtc", currency === "usd" ? "Estimated USD return over 4 years · EMA120" : "Estimated BTC return over 4 years · EMA120")}${data && !isError ? ` · ${data.date}` : ` · ${status}`}`;
+    const title = `${isDummy ? `${label("dummy", "Demo data")} · ` : ""}${label("descriptionBtc", "Estimated BTC return over 4 years · EMA120")}${data && !isError ? ` · ${data.date}` : ` · ${status}`}`;
 
     return (
         <>
@@ -84,10 +58,6 @@ export default function BproForecast({
                 }}
                 className="token-price-strip__bpro-button"
                 title={title}
-                onMouseEnter={() => setPaused(true)}
-                onMouseLeave={() => setPaused(false)}
-                onFocus={() => setPaused(true)}
-                onBlur={() => setPaused(false)}
             >
                 {children}
                 <span className="token-price-strip__forecast">
@@ -134,15 +104,7 @@ export default function BproForecast({
                                 </svg>
                             </strong>
                             <span>
-                                {names[scenario]} ·{" "}
-                                {label(
-                                    currency === "usd"
-                                        ? "horizon"
-                                        : "horizonBtc",
-                                    currency === "usd"
-                                        ? "4y USD est."
-                                        : "4y BTC est."
-                                )}
+                                Forecast · {label("horizonBtc", "4y BTC est.")}
                             </span>
                         </span>
                     </span>
@@ -154,7 +116,10 @@ export default function BproForecast({
                     origin={origin}
                     index={index}
                     onSelect={setIndex}
-                    onClose={() => setAnchor(null)}
+                    onClose={() => {
+                        setAnchor(null);
+                        setIndex(1);
+                    }}
                     data={data}
                     returns={
                         isDummy
