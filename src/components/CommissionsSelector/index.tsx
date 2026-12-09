@@ -1,5 +1,3 @@
-import type { RadioChangeEvent } from "antd";
-import { Radio, Space } from "antd";
 import React from "react";
 
 import { TokenSettings } from "../../helpers/currencies";
@@ -7,6 +5,8 @@ import { useProjectTranslation } from "../../helpers/translations";
 import settings from "../../settings";
 import type { CommissionsState } from "../../types/status";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import type { RadioChangeEvent } from "../Radio";
+import Radio from "../Radio";
 
 interface CommissionsSelectorProps {
     onChangeFee: (e: RadioChangeEvent) => void;
@@ -47,7 +47,7 @@ export default function CommissionsSelector(
         <>
             <div className={"radioButton"}>
                 <Radio.Group onChange={onChangeFee} value={selectedFeeCurrency}>
-                    <Space direction="vertical">
+                    <div style={{ display: "inline-flex", flexDirection: "column", gap: 8 }}>
                         <Radio
                             value={"TF"}
                             disabled={
@@ -180,7 +180,7 @@ export default function CommissionsSelector(
                                 <span className={""}>) </span>
                             </Radio>
                         ))}
-                    </Space>
+                    </div>
                 </Radio.Group>
             </div>
         </>

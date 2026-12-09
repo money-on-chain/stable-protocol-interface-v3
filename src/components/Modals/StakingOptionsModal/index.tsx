@@ -1,10 +1,11 @@
-import { Button, Checkbox, Modal, notification } from "antd";
+import { Button, Modal, notification } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
+import Checkbox from "../../Checkbox";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
 interface StakingOptionsModalProps {

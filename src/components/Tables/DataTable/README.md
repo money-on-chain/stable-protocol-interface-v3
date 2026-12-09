@@ -7,7 +7,7 @@ Pagination, search, filters, and height reservation are independent opt-in featu
 ## Files and styling
 
 - `index.tsx`: public types, search/filter composition, rendering, local pagination, and measured height reservation.
-- `FilterSelect.tsx`: internal themed single-select dropdown.
+- `../../Select`: shared themed single-select dropdown.
 - `Styles.scss`: shared surfaces, typography, controls, pagination, and responsive layout.
 
 Keep section-specific column layouts, status styling, links, and mobile row content in the consumer stylesheet. Use `className` and `headerClassName` as integration hooks. Shared styles use existing theme variables for fonts, text/link colors, surfaces, dividers, and card radii; they work in light and dark themes.

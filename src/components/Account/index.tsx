@@ -1,4 +1,4 @@
-import { Input, Select } from "antd";
+import { Input } from "antd";
 import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { readContract } from "viem/actions";
@@ -14,9 +14,8 @@ import {
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
 import CopyAddress from "../CopyAddress";
+import Select from "../Select";
 import Switch from "../Switch";
-
-const { Option } = Select;
 
 // Type definitions
 interface AccountDialogProps {
@@ -340,20 +339,17 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                     <div className="wallet__vesting__address__dropdown">
                         <Select
                             className="wallet__vesting__address__selector"
+                            label={t("wallet.inputLabel")}
+                            hideLabel
                             onChange={(value) =>
                                 void onChangeSelectVesting(value)
                             }
                             value={vestingAddressDefault}
-                        >
-                            {vestingAddresses.map((possibleOption: string) => (
-                                <Option
-                                    key={possibleOption}
-                                    value={possibleOption}
-                                >
-                                    {possibleOption}
-                                </Option>
-                            ))}
-                        </Select>
+                            options={vestingAddresses.map((value) => ({
+                                value,
+                                label: value,
+                            }))}
+                        />
                         {vestingAddressDefault ? (
                             <CopyAddress
                                 address={vestingAddressDefault}

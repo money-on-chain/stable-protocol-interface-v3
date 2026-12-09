@@ -8,7 +8,7 @@ import React, {
     useState,
 } from "react";
 
-import FilterSelect from "./FilterSelect";
+import Select from "../../Select";
 
 export interface DataTableColumn<T> {
     id: string;
@@ -312,7 +312,8 @@ export default function DataTable<T>({
                 >
                     <div className="data-table__filters">
                         {filters.map((filter) => (
-                            <FilterSelect
+                            <Select
+                                className="data-table__control"
                                 key={filter.id}
                                 id={`${controlsId}-${filter.id}`}
                                 label={filter.label}

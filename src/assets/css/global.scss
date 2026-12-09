@@ -72,47 +72,6 @@ w3m-modal {
 .input-amount-container {
 }
 
-.SelectCurrency {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    .ant-select {
-        width: 100%;
-    }
-
-    .ant-select-selection-item {
-        display: flex;
-        height: 100%;
-    }
-    .ant-select-selector {
-        border-radius: 0 !important;
-        padding-left: 0px !important;
-        height: 48px !important;
-    }
-    &.disabled {
-        cursor: not-allowed;
-        .ant-select-selection-item {
-            position: absolute;
-            right: 10px;
-            padding-right: 0;
-        }
-        .ant-select-arrow {
-            display: none;
-        }
-    }
-    .ant-select-arrow {
-        color: var(--color-controls-foreground-on) !important;
-        font-weight: 700;
-    }
-}
-
-.ant-select-selector {
-    border: none !important;
-    background-color: transparent !important;
-    padding: 0;
-    color: var(--color-txt-primary) !important;
-}
-
 .tokens-list-table {
     .ant-table-tbody > tr > td {
         border-bottom: none !important;
@@ -190,9 +149,6 @@ w3m-modal {
         color: var(--color-txt-primary);
         .wallet__vesting__address__label {
         }
-        .ant-select-arrow {
-            color: var(--color-controls-foreground-on);
-        }
         .wallet__vesting__address__dropdown {
             display: flex;
             flex-direction: row;
@@ -201,15 +157,6 @@ w3m-modal {
             gap: 16px;
             width: 100%;
             color: var(--color-dropdown-txt-default) !important;
-
-            .ant-select-selector {
-                display: flex;
-                flex-direction: row;
-                justify-content: space-between;
-                align-items: center;
-                height: 100%;
-                color: var(--color-dropdown-txt-default) !important;
-            }
         }
 
         .wallet__vesting__address__input,
@@ -224,9 +171,45 @@ w3m-modal {
             box-shadow: none;
         }
         .wallet__vesting__address__selector {
-            background-color: var(--color-controls-background);
-            width: 100%;
+            flex: 1;
+            min-width: 0;
             height: 46px;
+            font-size: 14px;
+
+            .app-select__field {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .app-select__field > button {
+                justify-content: space-between;
+                width: 100%;
+                height: 46px;
+                background: var(--color-controls-background);
+                color: var(--color-dropdown-txt-default);
+            }
+
+            .app-select__menu {
+                width: 100%;
+                max-width: 100%;
+                background: var(--color-controls-background);
+                font-size: 14px;
+
+                [role="option"] {
+                    overflow-wrap: anywhere;
+                    color: var(--color-dropdown-txt-default);
+                }
+
+                .app-select__option--active {
+                    background: var(--color-dropdown-background-hover);
+                    color: var(--color-dropdown-txt-hover);
+                }
+
+                [aria-selected="true"] {
+                    background: var(--color-dropdown-background-active);
+                    color: var(--color-dropdown-txt-active);
+                }
+            }
         }
     }
     .wallet__vesting__options__cta {
@@ -418,54 +401,7 @@ h2 {
     box-shadow: 8px 8px 7px -3px rgba(0, 0, 0, 0.3);
 }
 
-// Dropdown menus
-.ant-select-dropdown {
-    background-color: var(--color-controls-background);
-    color: var(--color-controls-foreground-on);
-
-    .ant-select-item-option {
-        // default color
-        background-color: var(--color-dropdown-backround-default);
-        color: var(--color-dropdown-txt-default);
-    }
-    .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-        // Hover
-        background-color: var(--color-dropdown-background-hover);
-        color: var(--color-dropdown-txt-hover);
-    }
-    .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-        // Active
-        background-color: var(--color-dropdown-background-active);
-        color: var(--color-dropdown-txt-active);
-    }
-}
-// .ant-select-item-option-active {
-//     background-color: var(--color-btn-primary-background-active) !important;
-// }
-.ant-select-item-option-active > div > div > div:nth-child(2),
-.ant-select-item-option-active > div > div > div:nth-child(3) {
-    // Hover
-    color: var(--color-dropdown-txt-hover) !important;
-}
-// .ant-select-item-option-selected {
-//     background-color: var(
-//         --color-btn-secondary-background-active
-//     ) !important;
-// }
-.ant-select-item-option-selected > div > div > div:nth-child(2),
-.ant-select-item-option-selected > div > div > div:nth-child(3) {
-    // Active text color
-    color: var(--color-dropdown-txt-active) !important;
-}
-
-.ant-select-dropdown .ant-select-item-option-content {
-    display: flex;
-    align-items: center;
-}
 // Radio Buttons
-.ant-radio-inner::after {
-    background-color: var(--color-controls-foreground-on) !important;
-}
 
 /* Fix Scrollbars in Chrome */
 .ant-table-body::-webkit-scrollbar {
@@ -534,13 +470,6 @@ h2 {
 }
 .dashboard-portfolio .ant-table-header {
     margin-left: 7px;
-}
-.ant-radio-checked .ant-radio-inner {
-    border-color: var(--color-controls-foreground-on) !important;
-}
-.ant-radio-disabled .ant-radio-inner {
-    border-color: var(--color-controls-foreground-disabled) !important;
-    background-color: var(--color-controls-disabled) !important;
 }
 .ant-table-thead .ant-table-cell-scrollbar {
     display: none;
@@ -631,36 +560,13 @@ h2 {
             font-size: 14px;
             line-height: 17px;
         }
-        .ant-checkbox-wrapper {
+        .choice-input--checkbox {
             display: flex;
             align-items: center;
         }
-        .ant-checkbox-wrapper > :nth-child(2) {
+        .choice-input--checkbox > .choice-input__label {
             padding-top: 6px;
         }
-    }
-
-    .ant-checkbox-inner {
-        border: 1px solid var(--color-controls-foreground-on);
-        background-color: var(--color-controls-background);
-        // Inner square
-        width: 24px;
-        height: 24px;
-    }
-
-    .ant-checkbox-inner:after {
-        position: absolute;
-        top: -1px;
-        transform: rotateZ(40deg);
-        stroke-linecap: round;
-        margin: 0 auto;
-        margin-top: 2px;
-        margin-left: 3px;
-        border-width: 0 2px 2px 0;
-        // Checkmark
-        border-color: var(--color-controls-foreground-on);
-        width: 6px;
-        height: 16px;
     }
 
     .option-checkbox {
@@ -683,11 +589,11 @@ h2 {
             font-size: 14px;
             line-height: 17px;
         }
-        .ant-checkbox-wrapper {
+        .choice-input--checkbox {
             display: flex;
             align-items: center;
         }
-        .ant-checkbox-wrapper > :nth-child(2) {
+        .choice-input--checkbox > .choice-input__label {
             padding-top: 6px;
         }
     }
@@ -1604,11 +1510,11 @@ h2 {
     margin: 16px 0px;
 }
 .radioButton {
-    .ant-radio-wrapper {
+    .choice-input--radio {
         color: var(--color-txt-primary);
         line-height: 14px;
     }
-    .ant-radio-disabled + span {
+    .choice-input__native:disabled ~ .choice-input__label {
         color: var(--color-controls-disabled);
     }
     // Why an option is disabled (e.g. fee token price invalid)
