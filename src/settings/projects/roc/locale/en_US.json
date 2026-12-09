@@ -1118,6 +1118,8 @@
     "liquidityMining": {
         "cardTitle": "Liquidity Mining",
         "cta": {
+            "requestConfirmed": "Claim request confirmed. Your payout is being processed.",
+            "loadError": "Unable to load reward data. Please try again later.",
             "infoDetail": "Use the button below to claim your tokens from the MOC Liquidity Mining incentive program. You’ll only need to pay the gas fees for this on-chain transaction. Once the tokens are in your balance, you can stake them to earn even more rewards!",
             "infoSummary": "MoC ready to claim",
             "button": "Claim"
@@ -1127,6 +1129,12 @@
             "explanation": "Stake MOC tokens — it’s quick and simple!"
         },
         "claimsTable": {
+            "statusConfirming": "Confirming",
+            "statusFailed": "Failed",
+            "statusUnknown": "Unknown",
+            "claimEvent": "Claim",
+            "connectWallet": "Connect your wallet to view your claims.",
+            "loadError": "Unable to load claims. Please try again later.",
             "date": "Date",
             "asset": "Asset",
             "amount": "Amount",

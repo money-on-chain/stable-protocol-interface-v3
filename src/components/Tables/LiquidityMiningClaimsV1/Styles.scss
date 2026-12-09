@@ -1,25 +1,25 @@
 .liquidityMiningClaimsV1 {
     margin-top: 4px;
 
-    .ant-table {
+    .data-table__results {
         margin-bottom: 20px;
         background: transparent;
         color: var(--color-txt-primary);
     }
 
-    .ant-table table {
+    table {
         table-layout: fixed !important;
         border-spacing: 0 4px;
         width: 100%;
     }
 
-    .ant-table-thead > tr > th {
+    thead > tr > th {
         border: 0 !important;
         background: transparent;
         padding: 16px 0 4px !important;
     }
 
-    .ant-table-tbody > tr.ant-table-row > td {
+    tbody > tr > td {
         border: 0 !important;
         border-radius: var(--card-border-radius);
         background: var(--surface-color-2);
@@ -27,8 +27,7 @@
         vertical-align: middle;
     }
 
-    .ant-table-tbody > tr.ant-table-row:hover > td,
-    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+    tbody > tr:hover > td {
         background: var(--surface-color-2) !important;
     }
 
@@ -47,15 +46,44 @@
         text-align: right;
     }
 
-    .ant-table-expanded-row > td,
-    .ant-table-expanded-row:hover > td {
+    .data-table__expanded-row > td,
+    .data-table__expanded-row:hover > td {
         border-bottom: 0 !important;
         background: transparent !important;
         padding: 0 8px 4px !important;
     }
 
-    .ant-pagination {
+    .data-table__expanded-inner {
+        padding: 0;
+    }
+
+    .data-table__pagination {
         margin: 20px 0 0;
+        gap: 8px;
+
+        button {
+            min-width: 32px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 2px;
+
+            &[aria-current="page"] {
+                background: transparent;
+                color: var(--color-txt-primary);
+                font-weight: 400;
+            }
+        }
+    }
+
+    .data-table__range,
+    .data-table__summary {
+        display: none;
+    }
+
+    .data-table__pages {
+        display: flex;
+        gap: 8px;
     }
 }
 
@@ -178,7 +206,7 @@
     }
 
     .liquidityMiningClaimsV1 {
-        .ant-table {
+        .data-table__results {
             min-width: 560px;
         }
     }
@@ -189,5 +217,18 @@
 
     .claimDetailV1 {
         grid-template-columns: 1fr;
+    }
+}
+
+.liquidityMiningClaimsV1__expandButton {
+    display: inline-flex;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-txt-link);
+        outline-offset: 4px;
     }
 }

@@ -328,3 +328,18 @@
         animation: none;
     }
 }
+
+.data-table {
+    .data-table__expanded-row > td {
+        padding: 0;
+    }
+
+    &__expanded-content {
+        overflow: hidden;
+    }
+
+    &__expanded-inner {
+        padding: 16px;
+        display: flow-root;
+    }
+}

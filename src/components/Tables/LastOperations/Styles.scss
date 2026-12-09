@@ -1,6 +1,6 @@
 :root {
     // For table heights use '' -> '200px' 'auto', etc.
-    --lastOperationsHeight: "auto";
+    --lastOperationsHeight: none;
 }
 
 /* #region LAST OPERATIONS TABLE */
@@ -908,4 +908,73 @@
             padding: 0 !important;
         }
     }
+}
+
+// Preserve LastOperations presentation independently of the legacy Ant table.
+.last-operations-table {
+    .data-table__results {
+        max-height: var(--lastOperationsHeight);
+        overflow: auto;
+    }
+
+    table {
+        border-spacing: 0 4px;
+    }
+
+    tbody > tr > td {
+        position: relative;
+        padding: 16px;
+        border-radius: var(--card-border-radius);
+    }
+
+    tbody > tr:not(.data-table__expanded-row):hover > td {
+        background: var(--surface-color-2);
+    }
+
+    .data-table__pagination {
+        margin: 16px 0;
+        gap: 8px;
+
+        button {
+            min-width: 32px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 2px;
+
+            &[aria-current="page"] {
+                background: transparent;
+                color: var(--color-txt-primary);
+                font-weight: 400;
+            }
+        }
+    }
+
+    .data-table__range,
+    .data-table__summary {
+        display: none;
+    }
+
+    .data-table__pages {
+        display: flex;
+        gap: 8px;
+    }
+}
+
+.last-operations__expand {
+    display: inline-flex;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    line-height: 1;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-txt-link);
+        outline-offset: 4px;
+    }
+}
+
+.last-operations-table tbody > tr.data-table__expanded-row > td {
+    padding: 0;
 }

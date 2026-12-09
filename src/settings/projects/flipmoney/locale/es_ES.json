@@ -862,6 +862,8 @@
     "liquidityMining": {
         "cardTitle": "Liquidity Mining",
         "cta": {
+            "requestConfirmed": "Solicitud confirmada. Tu pago se está procesando.",
+            "loadError": "No se pudieron cargar los datos de recompensas. Intentá de nuevo más tarde.",
             "infoDetail": "Usa el botón de abajo para reclamar tus tokens del programa de incentivos de Liquidity Mining de MOC. Solo necesitarás pagar las tarifas de gas para esta transacción en cadena. Una vez que los tokens estén en tu balance, puedes apostarlos para ganar aún más recompensas.",
             "infoSummary": "MoC listos para reclamar",
             "button": "Reclamar"
@@ -871,6 +873,12 @@
             "explanation": "Stakea tokens MOC — ¡es rápido y sencillo!"
         },
         "claimsTable": {
+            "statusConfirming": "Confirmando",
+            "statusFailed": "Fallido",
+            "statusUnknown": "Desconocido",
+            "claimEvent": "Reclamo",
+            "connectWallet": "Conectá tu wallet para ver tus reclamos.",
+            "loadError": "No se pudieron cargar los reclamos. Intentá de nuevo más tarde.",
             "date": "Fecha",
             "asset": "Token",
             "amount": "Cantidad",

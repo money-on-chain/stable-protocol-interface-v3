@@ -1,7 +1,6 @@
 import "./Styles.scss";
 
-import { Table, Tooltip } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { Tooltip } from "antd";
 import React, { useMemo } from "react";
 import { formatUnits, parseUnits } from "viem";
 
@@ -10,6 +9,7 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import type { RegisteredOracleInfo } from "../../../hooks/useRegisteredOracles";
 import CardHeaderMetrics from "../../CardHeaderMetrics";
 import CopyAddress from "../../CopyAddress";
+import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
 
 // Not derived from any contract value — RBTC gas cost isn't an on-chain
 // parameter. This is a conservative "you're basically out of gas to publish
@@ -40,48 +40,42 @@ export default function RegisteredOracles(): React.ReactElement {
         maximumFractionDigits: 2,
     });
 
-    const columns: ColumnsType<RegisteredOracleInfo> = [
+    const columns: DataTableColumn<RegisteredOracleInfo>[] = [
         {
-            title: "#",
-            key: "rank",
+            header: "#",
+            id: "rank",
             width: 40,
-            render: (_value, _record, index) => index + 1,
+            render: (row) => sortedOracles.indexOf(row) + 1,
         },
         {
-            title: t("oracles.registeredOracles.table.owner"),
-            dataIndex: "owner",
-            key: "owner",
-            render: (owner: string) => <CopyAddress address={owner} />,
+            header: t("oracles.registeredOracles.table.owner"),
+            id: "owner",
+            render: ({ owner }) => <CopyAddress address={owner} />,
         },
         {
-            title: t("oracles.registeredOracles.table.oracleAddress"),
-            dataIndex: "oracleAddr",
-            key: "oracleAddr",
-            render: (oracleAddr: string) => (
-                <CopyAddress address={oracleAddr} />
-            ),
+            header: t("oracles.registeredOracles.table.oracleAddress"),
+            id: "oracleAddr",
+            render: ({ oracleAddr }) => <CopyAddress address={oracleAddr} />,
         },
         {
-            title: t("oracles.registeredOracles.table.url"),
-            dataIndex: "url",
-            key: "url",
+            header: t("oracles.registeredOracles.table.url"),
+            id: "url",
+            render: (row) => row.url,
         },
         {
-            title: t("oracles.registeredOracles.table.stake"),
-            dataIndex: "stake",
-            key: "stake",
+            header: t("oracles.registeredOracles.table.stake"),
+            id: "stake",
             align: "right",
-            render: (stake: bigint) =>
+            render: ({ stake }) =>
                 Number(formatUnits(stake, 18)).toLocaleString(undefined, {
                     maximumFractionDigits: 4,
                 }),
         },
         {
-            title: t("oracles.registeredOracles.table.gas"),
-            dataIndex: "gas",
-            key: "gas",
+            header: t("oracles.registeredOracles.table.gas"),
+            id: "gas",
             align: "right",
-            render: (gas: bigint) => {
+            render: ({ gas }) => {
                 const formattedGas = Number(
                     formatUnits(gas, 18)
                 ).toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -104,10 +98,9 @@ export default function RegisteredOracles(): React.ReactElement {
             },
         },
         {
-            title: t("oracles.registeredOracles.table.subscribedPairs"),
-            dataIndex: "subscribedPairs",
-            key: "subscribedPairs",
-            render: (pairs: string[]) =>
+            header: t("oracles.registeredOracles.table.subscribedPairs"),
+            id: "subscribedPairs",
+            render: ({ subscribedPairs: pairs }) =>
                 pairs.length > 0 ? (
                     <div className="registeredOracles__pairs">
                         {pairs.map((pairName) => (
@@ -146,23 +139,23 @@ export default function RegisteredOracles(): React.ReactElement {
                     ]}
                 />
             </div>
-            <Table<RegisteredOracleInfo>
+            <DataTable<RegisteredOracleInfo>
                 className="registeredOracles__table"
-                rowKey="owner"
+                rowKey={(row) => row.owner}
                 columns={columns}
-                dataSource={sortedOracles}
+                items={sortedOracles}
                 loading={registeredOracles.isLoading}
                 pagination={false}
-                scroll={{ x: 960 }}
+                testId="registered-oracles-table"
+                label={t("oracles.registeredOracles.cardTitle")}
+                loadingText={t("common.dataTable.loading")}
                 rowClassName={(row) =>
                     ownAddress &&
                     row.owner.toLowerCase() === ownAddress.toLowerCase()
                         ? "registeredOracles__row--own"
                         : ""
                 }
-                locale={{
-                    emptyText: t("oracles.registeredOracles.table.empty"),
-                }}
+                emptyText={t("oracles.registeredOracles.table.empty")}
             />
         </div>
     );

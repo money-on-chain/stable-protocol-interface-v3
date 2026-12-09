@@ -2,7 +2,6 @@ import "../LiquidityMiningClaims/Styles.scss";
 import "./Styles.scss";
 
 import { DownCircleOutlined, UpCircleOutlined } from "@ant-design/icons";
-import { Table } from "antd";
 import React, { useState } from "react";
 import Moment from "react-moment";
 
@@ -14,6 +13,7 @@ import { claimStatus, truncateHash } from "../../../helpers/incentives";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { useIncentivesClaims } from "../../../hooks/useIncentives";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import DataTable from "../DataTable";
 
 const STATUS_LABEL_KEY: Record<IncentiveClaimStatus, string> = {
     sent: "liquidityMining.v1.status.sent",
@@ -31,9 +31,7 @@ interface TableRowData {
 
 const PAGE_SIZE = 10;
 
-// v1 port of Tables/LiquidityMiningClaims — that component is a hardcoded
-// mock ("THIS TABLE IS FOR EMULATING DATA ONLY"); this one is backed by the
-// real GET {incentives}claims/{address} endpoint (see hooks/useIncentives).
+// Claims come from GET {incentives}claims/{address} (see hooks/useIncentives).
 export default function LiquidityMiningClaimsV1(): React.ReactElement {
     const { t, i18n } = useProjectTranslation();
     const { address } = useWalletContext();
@@ -60,31 +58,26 @@ export default function LiquidityMiningClaimsV1(): React.ReactElement {
                 : prev.filter((key) => key !== record.key)
         );
 
-    const tableColumns = [
-        {
-            title: (
-                <div className="liquidityMiningClaimsV1__row liquidityMiningClaimsV1__header">
-                    <div
-                        className="liquidityMiningClaimsV1__expand"
-                        aria-hidden="true"
-                    ></div>
-                    <div className="liquidityMiningClaimsV1__date">
-                        {t("liquidityMining.claimsTable.date")}
-                    </div>
-                    <div className="liquidityMiningClaimsV1__amount">
-                        {t("liquidityMining.claimsTable.amount")}
-                    </div>
-                    <div className="liquidityMiningClaimsV1__event">
-                        {t("liquidityMining.claimsTable.event")}
-                    </div>
-                    <div className="liquidityMiningClaimsV1__status">
-                        {t("liquidityMining.claimsTable.status")}
-                    </div>
-                </div>
-            ),
-            dataIndex: "renderRow",
-        },
-    ];
+    const tableHeader = (
+        <div className="liquidityMiningClaimsV1__row liquidityMiningClaimsV1__header">
+            <div
+                className="liquidityMiningClaimsV1__expand"
+                aria-hidden="true"
+            ></div>
+            <div className="liquidityMiningClaimsV1__date">
+                {t("liquidityMining.claimsTable.date")}
+            </div>
+            <div className="liquidityMiningClaimsV1__amount">
+                {t("liquidityMining.claimsTable.amount")}
+            </div>
+            <div className="liquidityMiningClaimsV1__event">
+                {t("liquidityMining.claimsTable.event")}
+            </div>
+            <div className="liquidityMiningClaimsV1__status">
+                {t("liquidityMining.claimsTable.status")}
+            </div>
+        </div>
+    );
 
     const tableData: TableRowData[] = claims.map((claim, index) => {
         const status = claimStatus(claim.state, claim.result);
@@ -103,15 +96,23 @@ export default function LiquidityMiningClaimsV1(): React.ReactElement {
             renderRow: (
                 <div className="liquidityMiningClaimsV1__row">
                     <div className="liquidityMiningClaimsV1__expand">
-                        {expandedKeys.includes(key) ? (
-                            <UpCircleOutlined
-                                onClick={() => handleExpand(false, { key })}
-                            />
-                        ) : (
-                            <DownCircleOutlined
-                                onClick={() => handleExpand(true, { key })}
-                            />
-                        )}
+                        <button
+                            type="button"
+                            className="liquidityMiningClaimsV1__expandButton"
+                            aria-label={t("operationProgressList.openLink")}
+                            aria-expanded={expandedKeys.includes(key)}
+                            onClick={() =>
+                                handleExpand(!expandedKeys.includes(key), {
+                                    key,
+                                })
+                            }
+                        >
+                            {expandedKeys.includes(key) ? (
+                                <UpCircleOutlined />
+                            ) : (
+                                <DownCircleOutlined />
+                            )}
+                        </button>
                     </div>
                     <div className="liquidityMiningClaimsV1__date">
                         <Moment
@@ -210,7 +211,7 @@ export default function LiquidityMiningClaimsV1(): React.ReactElement {
     // from whether this page came back full (see useIncentivesClaims).
     const approximateTotal = hasNextPage
         ? page * PAGE_SIZE + 1
-        : (page - 1) * PAGE_SIZE + claims.length;
+        : (page - 1) * PAGE_SIZE + Math.max(claims.length, page > 1 ? 1 : 0);
 
     return (
         <div className="layout-card">
@@ -218,23 +219,44 @@ export default function LiquidityMiningClaimsV1(): React.ReactElement {
                 <h1>{t("liquidityMining.cardTitle")}</h1>
             </div>
             <div className="liquidityMiningClaimsV1__viewport">
-                <Table
+                <DataTable
                     className="liquidityMiningClaimsV1"
-                    columns={tableColumns}
-                    dataSource={tableData}
+                    testId="liquidity-mining-claims-v1-table"
+                    label={t("liquidityMining.cardTitle")}
+                    emptyText={t("operations.empty")}
+                    header={tableHeader}
+                    items={tableData}
+                    rowKey={(record) => record.key}
+                    renderRow={(record) => record.renderRow}
                     loading={isLoading}
-                    showHeader
+                    loadingText={t("common.dataTable.loading")}
                     pagination={{
-                        current: page,
                         pageSize: PAGE_SIZE,
-                        total: approximateTotal,
-                        onChange: setPage,
+                        remote: {
+                            page,
+                            total: approximateTotal,
+                            onChange: setPage,
+                        },
+                        labels: {
+                            navigation: t("common.dataTable.pagination"),
+                            previous: t("common.dataTable.previous"),
+                            next: t("common.dataTable.next"),
+                            page: (page) =>
+                                t("common.dataTable.page", { page }),
+                            range: (first, last, total) =>
+                                t("common.dataTable.range", {
+                                    first,
+                                    last,
+                                    total,
+                                }),
+                            summary: (page, total) =>
+                                t("common.dataTable.summary", { page, total }),
+                        },
                     }}
-                    expandable={{
-                        expandedRowKeys: expandedKeys,
-                        onExpand: handleExpand,
-                        expandedRowRender: (record) => record.description,
-                        expandIconColumnIndex: -1,
+                    expandedRow={{
+                        isExpanded: (record) =>
+                            expandedKeys.includes(record.key),
+                        render: (record) => record.description,
                     }}
                 />
             </div>

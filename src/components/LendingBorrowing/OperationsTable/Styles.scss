@@ -60,7 +60,7 @@
         }
     }
 
-    .ant-table {
+    .lb-operations-table__data {
         margin-bottom: 0;
         background: transparent;
         color: var(--color-txt-primary);
@@ -70,36 +70,68 @@
         font-family: var(--main-font);
         letter-spacing: 0.61px;
 
-        &-thead > tr > th {
+        table {
+            border-spacing: 0;
+        }
+
+        thead > tr > th {
             border-bottom: 1px solid var(--dividers) !important;
             background: transparent;
             padding: 3px 8px 8px !important;
             color: var(--color-txt-secondary);
             font-weight: 700;
             font-size: 16px;
+            letter-spacing: normal;
+            text-transform: none;
             line-height: 19px;
             font-family: var(--main-font);
         }
 
-        &-tbody > tr > td {
+        tbody > tr > td {
             border-bottom: 1px solid var(--dividers);
             background: transparent;
+            border-radius: 0;
             padding: 14px 8px;
             min-width: 0;
             overflow-wrap: anywhere;
         }
 
-        &-tbody > tr:last-child > td {
+        tbody > tr:last-child > td {
             border-bottom: 0;
         }
 
-        &-tbody > tr.ant-table-row:hover > td {
+        tbody > tr:hover > td {
             background: var(--surface-color-2);
         }
     }
 
-    .ant-pagination {
-        margin-bottom: 0;
+    .data-table__pagination {
+        margin: 16px 0 0;
+        gap: 8px;
+
+        button {
+            min-width: 32px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 2px;
+
+            &[aria-current="page"] {
+                background: transparent;
+                color: var(--color-txt-primary);
+                font-weight: 400;
+            }
+        }
+    }
+
+    .data-table__range,
+    .data-table__summary {
+        display: none;
+    }
+
+    .data-table__pages {
+        display: flex;
+        gap: 8px;
     }
 
     &__operation,

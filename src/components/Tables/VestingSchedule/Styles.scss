@@ -1,0 +1,24 @@
+// Match the previous continuous schedule layout, without Ant table styles.
+.data-table.vesting-schedule-table {
+    margin-bottom: 32px;
+    font-weight: 600;
+    letter-spacing: 0.61px;
+
+    table {
+        border-spacing: 0;
+        table-layout: auto;
+    }
+
+    tbody > tr > td {
+        border-bottom: 1px solid var(--dividers);
+        border-radius: 0;
+        background: transparent;
+        padding: 16px;
+    }
+
+    @media (max-width: 600px) {
+        tbody > tr > td {
+            padding: 0;
+        }
+    }
+}
