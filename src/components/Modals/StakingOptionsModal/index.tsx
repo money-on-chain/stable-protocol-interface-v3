@@ -1,5 +1,4 @@
-import { LoadingOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Modal, notification, Spin } from "antd";
+import { Button, Checkbox, Modal, notification } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
@@ -498,7 +497,10 @@ export default function StakingOptionsModal(
                             )}
                         </h1>
                         <div className="StakingOptionsModal_Content AllowanceLoading">
-                            <Spin indicator={<LoadingOutlined />} />
+                            <div
+                                className="tx-feedback-icon icon-tx-signWallet"
+                                aria-hidden="true"
+                            />
                             <p>
                                 {t(
                                     "staking.modal.StakingOptionsModal_ReviewYourWalletDescription"

@@ -1,4 +1,3 @@
-import { Collapse } from "antd";
 import type { AxiosError } from "axios";
 import axios from "axios";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -18,8 +17,6 @@ import DisplayAmount from "../DisplayAmount";
 import ModalAllowanceOperation from "../Modals/Allowance";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import TXStatus from "./TXStatus";
-
-const { Panel } = Collapse;
 
 interface OperationStatusResponse {
     status: number;

@@ -1,4 +1,4 @@
-import { Input, Select, Switch } from "antd";
+import { Input, Select } from "antd";
 import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { readContract } from "viem/actions";
@@ -14,6 +14,7 @@ import {
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
 import CopyAddress from "../CopyAddress";
+import Switch from "../Switch";
 
 const { Option } = Select;
 
@@ -323,6 +324,7 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                 "undefined" && (
                 <div className="switch switch__vesting">
                     <Switch
+                        label={t("wallet.useVesting")}
                         checked={vestingOn}
                         onChange={onChangeShowVesting}
                     />

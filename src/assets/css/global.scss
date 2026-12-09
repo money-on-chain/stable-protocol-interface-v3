@@ -180,23 +180,6 @@ w3m-modal {
             margin-bottom: 0;
         }
     }
-    .ant-switch-checked {
-        background-color: var(--color-controls-background);
-    }
-    .ant-switch {
-        background-color: var(--color-controls-background);
-        .ant-switch-handle::before {
-            background-color: var(--color-controls-foreground-off);
-        }
-    }
-    .ant-switch-checked {
-        .ant-switch-handle::before {
-            background-color: var(--color-controls-active);
-        }
-    }
-    .ant-switch:focus {
-        box-shadow: none;
-    }
     .wallet__vesting__options {
         display: flex;
         flex-direction: column;
