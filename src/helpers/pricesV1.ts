@@ -21,15 +21,17 @@ export type DisplayPricesV1 = {
  * btcPrice. Recomputing it (instead of scaling the on-chain bproTecPrice by
  * the new BTC price) keeps BPro's leverage. Returns null outside the normal
  * regime (no BPro, or DOC not fully covered), where the contract prices BPro
- * differently — callers fall back to on-chain then.
+ * differently, or when any bucket read failed (null) — callers fall back to
+ * on-chain then.
  */
 const bproUsdPriceAt = (
     status: ContractProtocolStatusV1Data,
     btcUsd: bigint
 ): bigint | null => {
-    const nBTC = status.getBucketNBTC ?? 0n;
-    const nDoc = status.getBucketNDoc ?? 0n;
-    const nBPro = status.getBucketNBPro ?? 0n;
+    const nBTC = status.getBucketNBTC;
+    const nDoc = status.getBucketNDoc;
+    const nBPro = status.getBucketNBPro;
+    if (nBTC == null || nDoc == null || nBPro == null) return null;
     if (btcUsd <= 0n || nBPro <= 0n) return null;
 
     const lockedBtc = (nDoc * WAD) / btcUsd;
@@ -43,8 +45,8 @@ export function getDisplayPricesV1(
     status: ContractProtocolStatusV1Data | undefined,
     offChainPrices: ParsedPrices[] | undefined
 ): DisplayPricesV1 {
-    // multicall leaves reverted scalar calls as null (e.g. getBitcoinPrice
-    // while the oracle has no valid price)
+    // multicall defaults reverted uint256 calls to 0n (e.g. getBitcoinPrice
+    // while the oracle has no valid price); 0n means "no price" below
     const onchain: DisplayPricesV1 = {
         btcUsd: status?.getBitcoinPrice ?? 0n,
         bproUsd: status?.bproUsdPrice ?? 0n,

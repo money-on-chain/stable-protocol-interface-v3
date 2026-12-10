@@ -33,9 +33,10 @@ export type ContractProtocolStatusV1Data = {
     bproTecPrice: bigint;
     bproUsdPrice: bigint;
     mocUsdPrice: bigint;
-    getBucketNBTC: bigint;
-    getBucketNDoc: bigint;
-    getBucketNBPro: bigint;
+    // null when the read failed (see useContractProtocolStatusV1)
+    getBucketNBTC: bigint | null;
+    getBucketNDoc: bigint | null;
+    getBucketNBPro: bigint | null;
     paused: boolean;
     // Protocol-enforced gas price ceiling (wei) — txs sent above this revert
     // on-chain. See backend/v1/moc-v1.ts's capped gas price.
