@@ -8,7 +8,6 @@
         "@tanstack/react-query": "^5.83.0",
         "@vitejs/plugin-react-swc": "^3.10.0",
         "@wagmi/core": "2.22.1",
-        "antd": "^4.24.16",
         "axios": "^1.20.0",
         "env-cmd": "^10.1.0",
         "i18next": "^23.16.8",

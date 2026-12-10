@@ -58,25 +58,11 @@ w3m-modal {
     --- Last Operations Table ---
 */
 
-.last-operations-table {
-    .ant-table-tbody > tr > td {
-        border-bottom: none !important;
-        padding: 10px 0px !important;
-    }
-}
-
 .NotificationMigration {
     border-radius: var(--card-border-radius);
 }
 
 .input-amount-container {
-}
-
-.tokens-list-table {
-    .ant-table-tbody > tr > td {
-        border-bottom: none !important;
-        padding: 10px 0px !important;
-    }
 }
 
 /*
@@ -114,9 +100,9 @@ w3m-modal {
 /* #section ACCOUNT MODAL */
 .ModalAccount {
     width: 625px !important;
-    .ant-modal-content {
+    .app-modal__content {
     }
-    .ant-modal-body {
+    .app-modal__body {
         width: 100%;
     }
     .wallet__columns {
@@ -300,15 +286,15 @@ h2 {
 }
 /* #endregion GENERAL STYLING*/
 
-/* #region ANT DESIGN CUSTOMIZATION */
+/* #region LAYOUT AND MODAL STYLING */
 
-.ant-modal-close-x {
+.app-modal__close-icon {
     color: var(--color-txt-primary) !important;
     font-size: 21px !important;
 }
 
-.ant-modal-title,
-.ant-modal-close {
+.app-modal__title,
+.app-modal__close {
     color: white !important;
     text-align: center;
 }
@@ -326,10 +312,10 @@ h2 {
     padding: 24px 50px;
     font-size: 14px;
 }
-.ant-modal-content {
+.app-modal__content {
     padding: var(--card-padding) !important;
 }
-.ant-modal-header {
+.app-modal__header {
     margin-bottom: 32px;
     border-bottom: 0 !important;
     background-color: transparent !important;
@@ -340,14 +326,14 @@ h2 {
     font-size: 20px;
     line-height: 24px;
 }
-.ant-modal-title {
+.app-modal__title {
     font-weight: 600;
     font-size: 19px;
 }
-.ant-modal-body {
+.app-modal__body {
     padding: 0px;
 }
-.ant-modal-title {
+.app-modal__title {
     color: var(--color-txt-primary) !important;
     font-style: normal;
     font-weight: 700;
@@ -356,19 +342,6 @@ h2 {
     letter-spacing: 0px;
     text-align: left;
 }
-.ant-table-cell-row-hover {
-    // Set default hover for table-cell-row-hover to transparent
-    background-color: transparent !important;
-}
-.ant-pagination {
-    a {
-        color: var(--color-txt-primary) !important;
-    }
-    svg {
-        filter: var(--color-icon-link-secondary-filter);
-        color: black; //Important to force black color for SVG before applying filter
-    }
-}
 
 .ShowModalConfirmOperation {
     width: 100%;
@@ -376,92 +349,30 @@ h2 {
 }
 
 // Modal background backdrop color & blur settings
-.ant-modal-wrap {
+.app-modal__wrap {
     background-color: var(--modals-backdrop-color) !important;
 }
-.ant-modal-mask {
+.app-modal__mask {
     backdrop-filter: blur(var(--modals-backdrop-blur)) !important;
 }
-.ant-modal-content {
+.app-modal__content {
     -webkit-box-shadow: 8px 8px 7px -3px rgba(0, 0, 0, 0.3);
     -moz-box-shadow: 8px 8px 7px -3px rgba(0, 0, 0, 0.3);
     box-shadow: 8px 8px 7px -3px rgba(0, 0, 0, 0.3);
 }
 
-// Radio Buttons
+/* #endregion LAYOUT AND MODAL STYLING */
 
-/* Fix Scrollbars in Chrome */
-.ant-table-body::-webkit-scrollbar {
-    width: 6px;
-}
-.ant-table-body::-webkit-scrollbar-track {
-    background-color: transparent;
-}
-.ant-table-body::-webkit-scrollbar-thumb {
-    border-radius: 3px;
-    background: rgba(201, 214, 255, 0.24);
-}
-/* #endregion ANT DESIGN CUSTOMIZATION */
+/* #region TABLE DETAIL STYLING */
 
-/* #region ANT TABLES GENERAL SETTINGS */
-// Ant Table general settings
-.ant-table {
-    margin-bottom: 32px;
-}
-.ant-table-thead > tr > th {
-    background-color: transparent;
-    padding: 3px 8px !important;
-    font-style: normal;
-    font-weight: 700;
-    font-size: 16px;
-    line-height: 19px;
-    font-family: var(--main-font);
-}
-.ant-table {
-    background-color: transparent;
-    color: var(--color-txt-primary);
-    font-style: normal;
-    font-style: SemiBold;
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 19px;
-    font-family: var(--main-font);
-    letter-spacing: 0.61px;
-}
-.ant-table-thead .ant-table-cell {
-    border-bottom: 1px solid var(--dividers) !important;
-    color: var(--color-txt-secondary);
-    font-style: Bold;
-    font-weight: 700;
-    font-size: 16px;
-}
-.ant-table-container table > thead > tr:first-child th:last-child {
-    border-top-right-radius: 0;
-}
-.ant-table-cell::before {
-    visibility: hidden;
-}
-.ant-table-tbody > tr.ant-table-row:hover > td,
-.ant-table-tbody > tr > td.ant-table-cell-row-hover {
-}
-.custom-table-light .ant-table-expanded-row > td,
-.custom-table-light .ant-table-expanded-row:hover > td {
-    box-shadow: var(--surface-shadow-inset);
-    background: var(--surface-color-inset) !important;
-}
 .table-expanded-row {
     margin: 0px 8px;
     box-shadow: var(--surface-shadow-inset);
     background-color: var(--surface-color-inset);
     padding: var(--card-padding);
 }
-.dashboard-portfolio .ant-table-header {
-    margin-left: 7px;
-}
-.ant-table-thead .ant-table-cell-scrollbar {
-    display: none;
-}
-/* #endregion ANT TABLES GENERAL SETTINGS */
+
+/* #endregion TABLE DETAIL STYLING */
 
 /* #region CARDS */
 .layout-card {
@@ -500,7 +411,7 @@ h2 {
 /* #endregion CARDS */
 
 /* #region MODAL GENERIC CUSTOMIZATION */
-.ant-modal-content,
+.app-modal__content,
 .modal-container {
     border: 0px !important;
     border-radius: var(--modals-border-radius);
@@ -772,89 +683,6 @@ h2 {
     margin-top: 0;
 }
 
-.ant-notification-notice {
-    height: auto !important;
-}
-.ant-notification {
-    margin-right: 56px;
-    width: 332px;
-    max-width: 100%;
-    height: 300px;
-
-    .ant-notification-notice-content {
-        margin-right: 32px;
-        padding: 8px;
-        max-width: 100% !important;
-    }
-    .ant-notification-notice-closable {
-        // padding-right: 60px !important;
-    }
-
-    .notification {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        border: none;
-        border-radius: var(--card-border-radius);
-        padding: 8px 16px;
-        width: 100%;
-        height: 58px;
-        color: var(--notification-permanent-text);
-
-        @media (max-width: $breakpoint-mobile) {
-            .vesting {
-                width: 100%;
-
-                .vesting-content {
-                    width: 100%;
-                    h2 {
-                        width: 100%;
-                    }
-                }
-            }
-        }
-    }
-
-    .type-temporal {
-        background-color: var(--notification-permanent-background);
-    }
-    .type-success {
-        background-color: var(--notification-success-background);
-    }
-    .ant-notification-notice {
-        border-radius: var(--card-border-radius);
-        width: 100%;
-    }
-    .ant-notification-notice-content {
-        max-width: 100%;
-    }
-    .ant-notification-notice-message {
-        color: var(--notification-permanent-text);
-        font-weight: 600;
-        font-size: 16px;
-        line-height: 1;
-        font-family: var(--brand-font);
-    }
-    .ant-notification-notice-description {
-        width: 100%;
-        font-size: 14px;
-        line-height: 1.2;
-        font-family: var(--main-font);
-        text-wrap: wrap;
-        word-break: break-all;
-    }
-    .ant-notification-notice-close {
-        top: 8px;
-        right: 8px;
-        filter: var(--notification-permanent-filter);
-        // margin-right: 16px;
-        background-size: cover;
-        background-repeat: none;
-        width: 24px;
-        height: 24px;
-    }
-}
-
 .alert {
     display: flex;
     justify-content: center;
@@ -865,21 +693,6 @@ h2 {
     width: 100%;
     color: var(--notification-permanent-text);
 
-    .anticon {
-        margin: 16px;
-        width: 24px;
-        height: 24px;
-    }
-    .ant-alert-message {
-        padding-left: 8px;
-        color: var(--notification-permanent-text);
-        font-weight: 600;
-        font-size: 16px;
-        font-family: var(--brand-font);
-    }
-    .ant-alert-content {
-        max-width: 100%;
-    }
     .alert__message {
         display: flex;
         flex-direction: column;
@@ -958,78 +771,21 @@ h2 {
 }
 .alert-success {
     background-color: var(--color-semantic-positive);
-    > .anticon {
-        background-image: url("../icons/NotificationSuccessOutline.svg");
-        svg {
-            display: none;
-        }
-    }
+
 }
 .alert-info {
     background-color: var(--notification-permanent-background);
-    > .anticon {
-        background-image: url("../icons/NotificationInformationOutline.svg");
-        svg {
-            display: none;
-        }
-    }
+
 }
 .alert-warning {
     background-color: var(--color-semantic-neutral);
-    > .anticon {
-        background-image: url("../icons/NotificationWarningOutline.svg");
-        svg {
-            display: none;
-        }
-    }
+
 }
 .alert-error {
     background-color: var(--color-semantic-negative);
-    > .anticon {
-        background-image: url("../icons/NotificationErrorOutline.svg");
-        svg {
-            display: none;
-        }
-    }
+
 }
 
-.ant-btn-custom {
-    border: 1px solid var(--brand-color-overbrand);
-    border-radius: var(--btn-radius-small);
-    background-color: transparent;
-    padding: 2px 16px 3px 16px;
-    height: 32px;
-    color: var(--brand-color-overbrand);
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 100%;
-    font-family: var(--main-font);
-}
-
-.ant-btn-custom:hover {
-    // background-color: orange;
-}
-
-.ant-alert-close-icon {
-    border: none;
-    background-image: url("../icons/CloseOutline.svg");
-    background-size: cover;
-    background-repeat: no-repeat;
-    width: 20px;
-    height: 20px;
-    svg {
-        display: none;
-    }
-    .alert-permanent {
-        background-color: var(--notification-permanent-background);
-        > .anticon {
-            background-image: url("../icons/NotificationWarningOutline.svg");
-            svg {
-                display: none;
-            }
-        }
-    }
-}
 /* #endregion CUSTOM NOTIFICATION BANNERS */
 
 /* #region BUTTONS */
@@ -1190,10 +946,6 @@ h2 {
 /* #region CUSTOMIZE PRICE VARIATION TOLERANCE */
 .customize-tolerance {
     .CollapseTolerance {
-        .ant-collapse-content {
-            border-top: 0px;
-            background-color: var(--surface-color-1);
-        }
 
         .PriceVariationContainer {
             .warningSlider {
@@ -1206,31 +958,6 @@ h2 {
                 text-align: left;
             }
 
-            .ant-slider {
-                height: 8px !important;
-
-                .ant-slider-rail {
-                    background-color: var(--color-controls-background);
-                }
-
-                .ant-slider-handle {
-                    border: solid 2px var(--color-controls-foreground-on);
-                    background-color: var(--color-controls-foreground-on);
-                }
-                .ant-slider-track {
-                    background-color: var(--color-controls-foreground-on);
-                }
-
-                .ant-slider-dot-active {
-                    border-color: var(--color-controls-foreground-on);
-                    background-color: var(--color-controls-foreground-on);
-                }
-
-                .ant-slider-mark-text,
-                .ant-slider-mark-txt-active {
-                    color: var(--color-controls-foreground-on) !important;
-                }
-            }
         }
 
         .PriceVariationSetting {
@@ -1245,13 +972,6 @@ h2 {
         }
     }
 
-    .ant-collapse {
-        border: none;
-        background-color: transparent;
-    }
-    .ant-collapse > .ant-collapse-item {
-        border-bottom: none;
-    }
 }
 /* #endregion CUSTOMIZE PRICE VARIATION TOLERANCE */
 

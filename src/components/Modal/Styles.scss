@@ -1,7 +1,6 @@
-// Compatibility hooks preserve the existing app/theme overrides.
-// Layered defaults also work after the Ant global stylesheet is removed.
+// Layered component defaults let app and project styles retain their precedence.
 @layer app-modal-defaults {
-    .ant-modal {
+    .app-modal {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
@@ -19,7 +18,7 @@
         margin: 0 auto;
         padding-bottom: 24px;
     }
-    .ant-modal-mask {
+    .app-modal__mask {
         position: fixed;
         top: 0;
         right: 0;
@@ -29,10 +28,7 @@
         height: 100%;
         background-color: rgba(0, 0, 0, 0.45);
     }
-    .ant-modal-mask-hidden {
-        display: none;
-    }
-    .ant-modal-wrap {
+    .app-modal__wrap {
         position: fixed;
         top: 0;
         right: 0;
@@ -41,10 +37,10 @@
         overflow: auto;
         outline: 0;
     }
-    .ant-modal-wrap {
+    .app-modal__wrap {
         z-index: 1000;
     }
-    .ant-modal-title {
+    .app-modal__title {
         margin: 0;
         color: rgba(0, 0, 0, 0.85);
         font-weight: 500;
@@ -52,7 +48,7 @@
         line-height: 22px;
         word-wrap: break-word;
     }
-    .ant-modal-content {
+    .app-modal__content {
         position: relative;
         background-color: #fff;
         background-clip: padding-box;
@@ -64,7 +60,7 @@
             0 9px 28px 8px rgba(0, 0, 0, 0.05);
         pointer-events: auto;
     }
-    .ant-modal-close {
+    .app-modal__close {
         position: absolute;
         top: 0;
         right: 0;
@@ -80,7 +76,7 @@
         cursor: pointer;
         transition: color 0.3s;
     }
-    .ant-modal-close-x {
+    .app-modal__close-icon {
         display: block;
         width: 54px;
         height: 54px;
@@ -91,49 +87,43 @@
         text-transform: none;
         text-rendering: auto;
     }
-    .ant-modal-close:focus,
-    .ant-modal-close:hover {
+    .app-modal__close:focus,
+    .app-modal__close:hover {
         color: rgba(0, 0, 0, 0.75);
         text-decoration: none;
     }
-    .ant-modal-header {
+    .app-modal__header {
         padding: 16px 24px;
         color: rgba(0, 0, 0, 0.85);
         background: #fff;
         border-bottom: 1px solid #f0f0f0;
         border-radius: 2px 2px 0 0;
     }
-    .ant-modal-body {
+    .app-modal__body {
         padding: 24px;
         font-size: 14px;
         line-height: 1.5715;
         word-wrap: break-word;
     }
-    .ant-modal-footer {
+    .app-modal__footer {
         padding: 10px 16px;
         text-align: right;
         background: transparent;
         border-top: 1px solid #f0f0f0;
         border-radius: 0 0 2px 2px;
     }
-    .ant-modal-footer .ant-btn + .ant-btn:not(.ant-dropdown-trigger) {
-        margin-bottom: 0;
-        margin-left: 8px;
-    }
-    .ant-modal-open {
-        overflow: hidden;
-    }
-    .ant-modal-centered {
+
+    .app-modal__wrap--centered {
         text-align: center;
     }
-    .ant-modal-centered::before {
+    .app-modal__wrap--centered::before {
         display: inline-block;
         width: 0;
         height: 100%;
         vertical-align: middle;
         content: "";
     }
-    .ant-modal-centered .ant-modal {
+    .app-modal__wrap--centered .app-modal {
         top: 0;
         display: inline-block;
         padding-bottom: 0;
@@ -141,11 +131,11 @@
         vertical-align: middle;
     }
     @media (max-width: 767px) {
-        .ant-modal {
+        .app-modal {
             max-width: calc(100vw - 16px);
             margin: 8px auto;
         }
-        .ant-modal-centered .ant-modal {
+        .app-modal__wrap--centered .app-modal {
             flex: 1;
         }
     }
@@ -171,10 +161,10 @@
     &::backdrop {
         background: transparent;
     }
-    .ant-modal:focus {
+    .app-modal:focus {
         outline: none;
     }
-    .ant-modal-footer {
+    .app-modal__footer {
         display: flex;
         justify-content: flex-end;
         gap: 8px;

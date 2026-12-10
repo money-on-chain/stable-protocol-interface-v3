@@ -595,7 +595,7 @@ export default function StakingOptionsModal(
                 <h1 className="StakingOptionsModal_Title">
                     {t("staking.modal.StakingOptionsModal_WithdrawTitle")}
                 </h1>
-                <div className="ant-modal-body">
+                <div className="app-modal__body">
                     <div className="tx-amount-group">
                         <div className="tx-amount-container">
                             <div className="tx-amount-data">
@@ -663,7 +663,7 @@ export default function StakingOptionsModal(
                 <h1 className="StakingOptionsModal_Title">
                     {t("staking.modal.StakingOptionsModal_RestakeTitle")}
                 </h1>
-                <div className="ant-modal-body">
+                <div className="app-modal__body">
                     <div className="tx-amount-group">
                         <div className="tx-amount-container">
                             <div className="tx-amount-data">

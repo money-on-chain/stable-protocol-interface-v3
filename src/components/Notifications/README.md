@@ -132,7 +132,7 @@ There is one `NotificationProvider`, mounted in `src/index.tsx` above `WalletPro
 
 ROC, Flipmoney, and MOC (also used by MOC V1) each mount one `GlobalNotificationCenter` below the header. Layout-specific protocol/price/veto alerts use stable notification IDs and the shared `AppNotification` center delivery mode. MOC V1 retains its own price-provider validity check. RPC errors use the same inline `RpcErrorAlert` as ROC and Flipmoney.
 
-The center remains an in-page region. Transient errors use the separate floating viewport described below. All Ant `notification` calls have been migrated; Ant modals and layout containers remain separate migrations.
+The center remains an in-page region. Transient errors use the separate floating viewport described below. Notifications, modals, and layout containers now use app-owned components.
 
 ### Floating errors
 

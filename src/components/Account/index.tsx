@@ -289,10 +289,10 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
 
     return (
         <div className="wallet__settings">
-            <div className="ant-modal-header">
+            <div className="app-modal__header">
                 <h1>{t("wallet.modalTitle")}</h1>
             </div>
-            <div className="ant-modal-body tx-amount-group">
+            <div className="app-modal__body tx-amount-group">
                 <div className="address wallet__columns">
                     <div className="tx-id-container">
                         <div className="tx-id-data">

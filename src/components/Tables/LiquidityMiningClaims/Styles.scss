@@ -1,47 +1,10 @@
 .liquidityMiningClaims {
     overflow: hidden;
 
-    .ant-table {
-        margin-bottom: 20px;
-        background: transparent;
-        color: var(--color-txt-primary);
-    }
-
-    .ant-table table {
-        table-layout: fixed !important;
-        border-spacing: 0 4px;
-        width: 100%;
-    }
-
-    .ant-table-tbody > tr.ant-table-row > td {
-        border: 0 !important;
-        border-radius: var(--card-border-radius);
-        background: var(--surface-color-2);
-        padding: 0 !important;
-        vertical-align: middle;
-    }
-
-    .ant-table-tbody > tr.ant-table-row:hover > td,
-    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
-        background: var(--surface-color-2) !important;
-    }
-
     &__viewport {
         max-width: 100%;
         overflow-x: auto;
         overscroll-behavior-inline: contain;
-    }
-
-    .ant-table-wrapper,
-    .ant-spin-nested-loading,
-    .ant-spin-container {
-        min-width: 0;
-        max-width: 100%;
-    }
-
-    .ant-table-cell {
-        border: none !important;
-        padding: 0 !important;
     }
 
     .renderHeader,
@@ -90,16 +53,10 @@
         font-weight: 600;
     }
 
-    .ant-pagination {
-        margin: 20px 0 0;
-    }
 }
 
 @media (max-width: 600px) {
     .liquidityMiningClaims {
-        .ant-table {
-            min-width: 464px;
-        }
 
         .renderHeader,
         .renderRow {
@@ -120,16 +77,6 @@
             padding-left: 8px;
         }
 
-        .ant-table-cell {
-            padding: 4px 0 !important;
-        }
-
-        .ant-pagination {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 4px 0;
-        }
     }
 }
 

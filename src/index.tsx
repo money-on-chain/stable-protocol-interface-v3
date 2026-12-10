@@ -1,4 +1,4 @@
-import "antd/dist/antd.css";
+import "./assets/css/base.scss";
 import "./assets/css/icons.scss";
 import "./assets/css/icons-tokens.scss";
 import "./assets/css/customize1Defaults.scss";

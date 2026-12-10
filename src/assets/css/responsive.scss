@@ -38,7 +38,7 @@ $breakpoint-mobile: 600px;
         margin-top: 0;
         height: 56px;
     }
-    .ant-modal-content {
+    .app-modal__content {
         padding: var(--card-padding) var(--card-padding-mobile)
             var(--card-padding) var(--card-padding-mobile) !important;
     }
@@ -97,9 +97,7 @@ $breakpoint-mobile: 600px;
     }
     .alert {
         flex-direction: column;
-        .ant-alert-description {
-            line-height: 120%;
-        }
+
     }
     .central-menu {
         display: none;
@@ -128,9 +126,7 @@ $breakpoint-mobile: 600px;
     }
     .content-last-operations {
         min-height: 100dvh;
-        .ant-table-pagination {
-            margin-bottom: 54px;
-        }
+
     }
     .central-menu {
         display: none;
@@ -274,11 +270,7 @@ $breakpoint-mobile: 600px;
             flex-direction: column;
         }
     }
-    .card-tps {
-        .ant-table-thead .ant-table-cell {
-            border-bottom: none;
-        }
-    }
+
     .dash__perfPegged {
         height: 100%;
     }
@@ -335,10 +327,6 @@ $breakpoint-mobile: 600px;
         display: none;
     }
 
-    .ant-notification-topRight {
-        right: auto !important;
-    }
-
     .sectionStaking {
     }
     .section__innerCard--big {
@@ -360,7 +348,6 @@ $breakpoint-mobile: 600px;
     }
 }
 
-// .ant-notification-notice {
 //     background-color: var(--notification-info-background);
 //     color: var(--notification-info-tex);
 //     border-radius: var(--card-border-radius); /* Redondear esquinas */

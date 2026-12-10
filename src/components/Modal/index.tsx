@@ -57,11 +57,18 @@ function lockScroll(dialog: HTMLDialogElement) {
             body: body.style.overflow,
             padding: body.style.paddingRight,
         };
-        const gap = window.innerWidth - html.clientWidth;
-        if (gap > 0)
-            body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight) + gap}px`;
+        const initialWidth = body.getBoundingClientRect().width;
+        const initialPadding =
+            parseFloat(getComputedStyle(body).paddingRight) || 0;
         html.style.overflow = "hidden";
         body.style.overflow = "hidden";
+        // A stable scrollbar gutter may already reserve the missing scrollbar.
+        // Compensate only the space actually gained after locking scroll.
+        const gap = Math.max(
+            0,
+            body.getBoundingClientRect().width - initialWidth
+        );
+        if (gap > 0) body.style.paddingRight = `${initialPadding + gap}px`;
         restoreScroll = () => {
             html.style.overflow = old.html;
             body.style.overflow = old.body;
@@ -217,12 +224,12 @@ export default function Modal({
                 <>
                     {mask && (
                         <div
-                            className="ant-modal-mask"
+                            className="app-modal__mask"
                             style={{ ...maskStyle, zIndex }}
                         />
                     )}
                     <div
-                        className={`ant-modal-wrap ${centered ? "ant-modal-centered" : ""} ${wrapClassName}`}
+                        className={`app-modal__wrap ${centered ? "app-modal__wrap--centered" : ""} ${wrapClassName}`}
                         style={{ zIndex }}
                         onPointerDown={(event) => {
                             backdropDown.current =
@@ -242,28 +249,28 @@ export default function Modal({
                     >
                         <div
                             ref={content}
-                            className={`ant-modal ${className}`}
+                            className={`app-modal ${className}`}
                             style={{ width, ...style }}
                             tabIndex={-1}
                             data-testid={attributes["data-testid"]}
                         >
-                            <div className="ant-modal-content">
+                            <div className="app-modal__content">
                                 {closable && (
                                     <button
                                         type="button"
-                                        className="ant-modal-close"
+                                        className="app-modal__close"
                                         aria-label="Close"
                                         onClick={onCancel}
                                     >
-                                        <span className="ant-modal-close-x">
+                                        <span className="app-modal__close-icon">
                                             {closeIcon}
                                         </span>
                                     </button>
                                 )}
                                 {title && (
-                                    <div className="ant-modal-header">
+                                    <div className="app-modal__header">
                                         <div
-                                            className="ant-modal-title"
+                                            className="app-modal__title"
                                             id={`${id}-title`}
                                         >
                                             {title}
@@ -271,13 +278,13 @@ export default function Modal({
                                     </div>
                                 )}
                                 <div
-                                    className="ant-modal-body"
+                                    className="app-modal__body"
                                     style={bodyStyle}
                                 >
                                     {children}
                                 </div>
                                 {footer !== null && (
-                                    <div className="ant-modal-footer">
+                                    <div className="app-modal__footer">
                                         {footer ?? (
                                             <>
                                                 <Button onClick={onCancel}>

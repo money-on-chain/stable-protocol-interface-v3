@@ -38,7 +38,7 @@ const PAGE_SIZE = 10;
 
 // v1 port of the old dapp's ListOperations, rendered with v3's LastOperations
 // UI (row layout, expand/collapse, status icons, About Queue modal) instead
-// of the old antd-Progress-bar table look. Data comes from moc-v1's legacy
+// of the old progress-bar table look. Data comes from moc-v1's legacy
 // `webapp/transactions/list/` endpoint (see hooks/useOperationsV1) — a much
 // simpler event set than v3's caIndex-shaped operations (mint/redeem BPro or
 // DOC, plus plain transfers).

@@ -678,17 +678,7 @@
     background-color: var(--surface-color-1);
     padding: var(--card-padding);
     height: 274px;
-    .ant-table-body .ant-table-cell {
-        border-color: transparent !important;
-        padding-top: 8px;
-        padding-bottom: 8px;
-    }
-    td.ant-table-cell:first-of-type {
-        padding-top: 16px;
-        padding-left: 4px;
-    }
-    .ant-table-row {
-    }
+
 }
 .detailedGlobalStatusModal {
     .collateralContainer {
@@ -818,7 +808,7 @@
     width: 800px !important;
     max-width: calc(100vw - 32px);
 
-    .ant-modal-header {
+    .app-modal__header {
         margin-bottom: 48px;
     }
 }
