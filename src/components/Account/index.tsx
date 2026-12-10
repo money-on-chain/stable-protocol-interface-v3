@@ -1,4 +1,3 @@
-import { Input } from "antd";
 import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { readContract } from "viem/actions";
@@ -14,6 +13,7 @@ import {
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
 import CopyAddress from "../CopyAddress";
+import Input from "../Input";
 import Select from "../Select";
 import Switch from "../Switch";
 

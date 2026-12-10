@@ -1,7 +1,6 @@
 import "./Styles.scss";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "antd";
 import React, { Fragment, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAddress, zeroAddress } from "viem";
@@ -19,6 +18,7 @@ import {
     useIncentivesBalance,
     useIncentivesClaims,
 } from "../../hooks/useIncentives";
+import Button from "../Button";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import PerformanceChart from "../Staking/performanceChart";
 import LiquidityMiningClaims from "../Tables/LiquidityMiningClaims";

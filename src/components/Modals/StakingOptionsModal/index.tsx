@@ -1,10 +1,11 @@
-import { Button, Modal, notification } from "antd";
+import { Modal, notification } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
+import Button from "../../Button";
 import Checkbox from "../../Checkbox";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 

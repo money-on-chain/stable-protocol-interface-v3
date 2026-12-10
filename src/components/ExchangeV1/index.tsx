@@ -1,6 +1,5 @@
 import "../Exchange/Styles.scss";
 
-import { Button } from "antd";
 import React, { useEffect, useState } from "react";
 
 import { previewFeesMocV1, previewFeesV1 } from "../../backend/v1/fees-v1";
@@ -20,6 +19,7 @@ import {
     isMocPriceInvalidV1,
 } from "../../helpers/priceValidation";
 import { useProjectTranslation } from "../../helpers/translations";
+import Button from "../Button";
 import type {
     ExchangeConfirmDataV1,
     ExchangeModeV1,

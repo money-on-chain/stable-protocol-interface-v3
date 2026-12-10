@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Tooltip } from "antd";
 import React, { useMemo } from "react";
 import { formatUnits, parseUnits } from "viem";
 
@@ -10,6 +9,7 @@ import type { RegisteredOracleInfo } from "../../../hooks/useRegisteredOracles";
 import CardHeaderMetrics from "../../CardHeaderMetrics";
 import CopyAddress from "../../CopyAddress";
 import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
+import Tooltip from "../../Tooltip";
 
 // Not derived from any contract value — RBTC gas cost isn't an on-chain
 // parameter. This is a conservative "you're basically out of gas to publish
