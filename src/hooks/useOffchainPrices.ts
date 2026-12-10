@@ -16,7 +16,9 @@ export function useOffchainPrices(
         | string
         | undefined;
 
-    const enabled = typeof priceApi !== "undefined";
+    const appProject = import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT;
+    const enabled =
+        Boolean(priceApi) && appProject !== "voting" && appProject !== "lendborrow";
 
     const {
         data: parsedPrices,
@@ -29,8 +31,10 @@ export function useOffchainPrices(
         enabled,
         refetchInterval,
         queryFn: async () => {
-            // Voting project does not use this hook
-            if (import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "voting")
+            // Voting and lending-only projects do not use V3 off-chain prices.
+            if (
+                appProject === "voting" || appProject === "lendborrow"
+            )
                 return [];
 
             const mapPrices = mapPricesOffchain.prices;
@@ -45,6 +49,7 @@ export function useOffchainPrices(
                 coinpairs.push(mapPrices[ca].COINBASE);
             }
 
+            const requestStartedAt = performance.now();
             try {
                 // The API answers with a plain-text report whenever Accept
                 // includes text/plain (axios' default), so ask for JSON only.
@@ -109,7 +114,10 @@ export function useOffchainPrices(
                 }
                 throw new Error("API returned non-200 status");
             } catch (err) {
-                console.error("Error fetching off-chain prices:", err);
+                console.error(
+                    `[Prices] Off-chain price request failed after ${Math.round(performance.now() - requestStartedAt)} ms:`,
+                    err
+                );
                 throw err;
             }
         },

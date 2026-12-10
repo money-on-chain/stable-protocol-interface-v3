@@ -27,6 +27,7 @@ export function useUserLending(
 
         const lm = contracts.LendingManager;
         const lr = contracts.LendingReader;
+        const adapter = contracts.LendingAdapter;
         const tpTokens = contracts.TP ?? [];
         const mocBuckets = contracts.Moc ?? [];
         const calls: MultiCallInput[] = [];
@@ -120,12 +121,23 @@ export function useUserLending(
                     keys: [tp, ca, "isVaultLiquidable"],
                 });
 
-                // Oracle CA price in TP terms — needed to compute safe withdrawal limit
-                // when dust credit units remain after repay rounding.
-                const mocBucket = mocBuckets[ca];
-                if (mocBucket) {
+                // Oracle CA price in TP terms — needed to compute safe withdrawal
+                // limit when dust credit units remain after repay rounding.
+                // Prefer the lending adapter (MoC V1 buckets do not expose V3
+                // getPACtp()); fall back to the bucket when no adapter is known.
+                if (adapter) {
                     calls.push({
-                        contract: mocBucket,
+                        contract: adapter,
+                        functionName: "validateAndGetPACtp",
+                        args: [mocAddress, tpAddress],
+                        resultType: "uint256",
+                        keys: [tp, ca, "getPACtp"],
+                        transform: (result: unknown) =>
+                            (result as readonly [bigint, Address])[0],
+                    });
+                } else {
+                    calls.push({
+                        contract: mocBuckets[ca],
                         functionName: "getPACtp",
                         args: [tpAddress],
                         resultType: "uint256",
