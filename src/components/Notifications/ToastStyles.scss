@@ -1,0 +1,30 @@
+.notification-toast-viewport {
+    position: fixed;
+    inset: auto max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) auto;
+    z-index: 6000;
+    box-sizing: border-box;
+    width: min(400px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+
+    &::backdrop {
+        background: transparent;
+        pointer-events: none;
+    }
+
+    .notification-center {
+        margin: 0;
+        gap: 12px;
+    }
+
+    .app-notification {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}

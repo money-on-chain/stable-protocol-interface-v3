@@ -1,16 +1,31 @@
 import "./Styles.scss";
 
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import {
+    type ReactNode,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+} from "react";
 
 import { useTooltipVisibility } from "./useTooltipVisibility";
 
 interface TooltipProps {
     title?: ReactNode;
     children: ReactNode;
+    /** Explicit visibility for transient feedback, without hover/focus triggers. */
+    open?: boolean;
+    /** Reopen transient feedback when the same action succeeds again. */
+    activationKey?: number;
 }
 
 /** React adaptation of moneyonchain-site's MetricHelp native popover. */
-export default function Tooltip({ title, children }: TooltipProps) {
+export default function Tooltip({
+    title,
+    children,
+    open: requestedOpen,
+    activationKey,
+}: TooltipProps) {
     const id = useId();
     const anchor = useRef<HTMLSpanElement>(null);
     const panel = useRef<HTMLSpanElement>(null);
@@ -20,8 +35,14 @@ export default function Tooltip({ title, children }: TooltipProps) {
         title !== false &&
         title !== "";
 
-    const { open, close, dismiss, triggerProps, panelProps } =
+    const { open, reveal, close, dismiss, triggerProps, panelProps } =
         useTooltipVisibility(panel, hasTitle);
+
+    useEffect(() => {
+        if (requestedOpen === undefined) return;
+        if (requestedOpen) reveal();
+        else close();
+    }, [requestedOpen, activationKey, reveal, close]);
 
     useLayoutEffect(() => {
         if (!open || !hasTitle || !panel.current) return;
@@ -144,9 +165,9 @@ export default function Tooltip({ title, children }: TooltipProps) {
             <span
                 ref={anchor}
                 className="app-tooltip-anchor"
-                tabIndex={0}
+                tabIndex={requestedOpen === undefined ? 0 : undefined}
                 aria-describedby={open ? id : undefined}
-                {...triggerProps}
+                {...(requestedOpen === undefined ? triggerProps : {})}
             >
                 {children}
             </span>
@@ -156,7 +177,7 @@ export default function Tooltip({ title, children }: TooltipProps) {
                     id={id}
                     role="tooltip"
                     className="app-tooltip"
-                    {...panelProps}
+                    {...(requestedOpen === undefined ? panelProps : {})}
                 >
                     <span className="app-tooltip__content">{title}</span>
                 </span>

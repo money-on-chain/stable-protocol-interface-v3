@@ -31,17 +31,12 @@ $breakpoint-mobile: 600px;
             }
         }
     }
-    .ant-layout-header {
+    .app-header {
         position: sticky;
         top: 0;
         z-index: 500;
         margin-top: 0;
         height: 56px;
-    }
-    .ant-layout {
-        padding-bottom: 0;
-        width: 100%;
-        max-width: 100%;
     }
     .ant-modal-content {
         padding: var(--card-padding) var(--card-padding-mobile)
@@ -336,7 +331,7 @@ $breakpoint-mobile: 600px;
     .LastOp__expanded__container {
         gap: 12px 8px;
     }
-    .ant-layout-footer {
+    .app-layout__footer {
         display: none;
     }
 

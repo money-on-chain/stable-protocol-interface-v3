@@ -35,16 +35,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         .filter(Boolean)
         .join(" ");
 
-    // By keying the container with the list of ids we ensure the subtree
-    // is remounted whenever the notification collection changes.
-    const containerKey = notifications.map((n) => n.id).join("|");
-
     return (
-        <div className={containerClassName} style={style} key={containerKey}>
+        <div className={containerClassName} style={style}>
             {notifications.map((item: NotificationCenterItem) => {
                 const {
                     id,
                     lingerMs: _lingerMs,
+                    placement: _placement,
                     itemOnDismiss,
                     // The rest of props will go to BaseAppNotification.
                     ...appNotificationProps

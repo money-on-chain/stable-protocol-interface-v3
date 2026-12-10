@@ -312,21 +312,8 @@ h2 {
     color: white !important;
     text-align: center;
 }
-.ant-layout {
-    display: flex;
-    flex: auto;
-    flex-direction: column;
-    margin-right: auto;
-    margin-left: auto;
-    background: transparent;
-    width: 1184px;
-    min-height: 100vh !important; // Avoid background to be smaller than browser height
-}
-.ant-layout-content {
-    flex: auto;
-    min-height: 0;
-}
-.ant-layout-header {
+.app-header {
+    flex: 0 0 auto;
     margin-top: 32px;
     background-color: transparent;
     padding: 0;
@@ -334,7 +321,7 @@ h2 {
     color: var(--color-txt-primary);
     line-height: 0;
 }
-.ant-layout-footer {
+.app-layout__footer {
     background-color: transparent;
     padding: 24px 50px;
     font-size: 14px;
@@ -1624,7 +1611,7 @@ h2 {
 
 /* #region MOBILE */
 @media (max-width: 768px) {
-    .ant-layout-footer {
+    .app-layout__footer {
         display: none;
     }
 }

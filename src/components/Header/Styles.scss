@@ -232,7 +232,7 @@ $breakpoint-mobile: 600px;
 }
 
 @media (max-width: 768px) {
-    .ant-layout-header.app-header--supporting {
+    .app-header.app-header--supporting {
         position: static;
         margin-top: 16px;
         margin-bottom: var(--layout-module-gap-vertical);
@@ -702,18 +702,13 @@ $breakpoint-mobile: 600px;
             }
         }
     }
-    .ant-layout-header {
+    .app-header {
         position: sticky;
         top: 0;
         z-index: 500;
         margin-top: 0;
         height: auto;
         min-height: 56px;
-    }
-    .ant-layout {
-        padding-bottom: 0;
-        width: 100%;
-        max-width: 100%;
     }
     .ant-modal-content {
         padding: var(--card-padding) var(--card-padding-mobile)

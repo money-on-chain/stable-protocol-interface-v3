@@ -1,4 +1,4 @@
-import { Modal, notification } from "antd";
+import { Modal } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
@@ -7,6 +7,7 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
 import Button from "../../Button";
 import Checkbox from "../../Checkbox";
+import { useNotifications } from "../../Notifications";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
 interface StakingOptionsModalProps {
@@ -43,6 +44,7 @@ export default function StakingOptionsModal(
         interfaceStakingUnStake,
         interfaceStakingDelayMachineWithdraw,
     } = useWalletContext();
+    const { notify } = useNotifications();
     const { t, i18n, ns } = useProjectTranslation();
     const { mode, onClose, visible, amount, onConfirm, withdrawalId } = props;
 
@@ -113,10 +115,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: "Operations",
-                    description: "Something went wrong! Transaction rejected!",
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: "Operations",
+                    content: "Something went wrong! Transaction rejected!",
+                    autoCloseAfterMs: 10000,
                 });
             });
     };
@@ -157,15 +163,6 @@ export default function StakingOptionsModal(
         } else {
             void userOmocBalance.refetch();
         }
-
-        // .catch((/*e*/) => {
-        //     notification["error"]({
-        //         message: t("global.RewardsError_Title"),
-        //         description: t("global.RewardsError_Message"),
-        //         duration: 10,
-        //     });
-        //     onConfirm("error", "");
-        // });
     };
 
     const CancelWithdraw = async (): Promise<void> => {
@@ -204,10 +201,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });
@@ -246,10 +247,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error("error unstaking is", e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });
@@ -292,10 +297,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });

@@ -19,7 +19,7 @@ The component supports:
 - Auto-close with configurable timeout
 - Compact mode for dense layouts
 
-It will also integrate with (future) global notification providers.
+It integrates with the shared `NotificationProvider` and `GlobalNotificationCenter`.
 
 ---
 
@@ -117,7 +117,6 @@ A full design pass will be added when the visual implementation is finalized.
 
 - Confirm final layout and spacing
 - Add icons per type
-- Implement global provider (queue + stacking behavior)
 - Accessibility notes (keyboard handling, ARIA roles)
 - Unit tests and interaction edge cases
 
@@ -126,3 +125,22 @@ A full design pass will be added when the visual implementation is finalized.
 ## 📜 Internal Use
 
 This component is part of the mimLABS interface system and is not intended for standalone distribution.
+
+## Application integration
+
+There is one `NotificationProvider`, mounted in `src/index.tsx` above `WalletProvider`. It covers routed pages and wallet-owned account/connection modals, including content rendered through React portals. Do not add providers in individual project layouts: that would create isolated queues.
+
+ROC, Flipmoney, and MOC (also used by MOC V1) each mount one `GlobalNotificationCenter` below the header. Layout-specific protocol/price/veto alerts use stable notification IDs and the shared `AppNotification` center delivery mode. MOC V1 retains its own price-provider validity check. RPC errors use the same inline `RpcErrorAlert` as ROC and Flipmoney.
+
+The center remains an in-page region. Transient errors use the separate floating viewport described below. All Ant `notification` calls have been migrated; Ant modals and layout containers remain separate migrations.
+
+### Floating errors
+
+Use `notify({ placement: "toast", type: "error", role: "alert", title, content,
+dismissible: true, autoCloseAfterMs: 10000 })` for transient wallet and staking
+errors. The root provider renders these once in `NotificationToastViewport`, using
+a non-modal native popover above dialogs (with fixed positioning as a fallback).
+It does not take focus or block interaction with the page. Protocol notices keep
+the default `placement: "center"` and appear only below the header.
+
+Clipboard confirmations use `CopyButton` tooltips rather than notifications.

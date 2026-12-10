@@ -1,13 +1,17 @@
-import { Layout } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
+import AppLayout from "../../../components/AppLayout";
 import DappFooter from "../../../components/Footer/index";
 import SectionHeader from "../../../components/Header";
 import MenuBar from "../../../components/MenuBar";
 import { NetworkGuard } from "../../../components/NetworkGuard";
 import NotConnected from "../../../components/NotConnected";
-import NotificationBody from "../../../components/Notification";
+import RpcErrorAlert from "../../../components/Notification/RpcErrorAlert";
+import {
+    AppNotification,
+    GlobalNotificationCenter,
+} from "../../../components/Notifications";
 import UpdateToast from "../../../components/UpdateToast";
 import { useWalletContext } from "../../../context/Wallet";
 import { CheckStatusGlobal } from "../../../helpers/checkStatus";
@@ -15,20 +19,11 @@ import { hasInvalidProtocolPriceV1 } from "../../../helpers/priceValidation";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { isSomeTCLockedByVeto } from "../../../helpers/veto";
 
-const { Content, Footer } = Layout;
+type NotificationState = Pick<
+    React.ComponentProps<typeof AppNotification>,
+    "type" | "title" | "content" | "actions"
+>;
 
-// Type definitions
-
-interface NotificationStatus {
-    id: number;
-    title: string;
-    textContent: string;
-    notifClass: string;
-    iconLeft: string;
-    isDismisable: boolean;
-    dismissTime: number;
-    button?: { class: string; label: string; onClick: () => void };
-}
 export default function Skeleton(): JSX.Element {
     const { t } = useProjectTranslation();
     const {
@@ -41,26 +36,38 @@ export default function Skeleton(): JSX.Element {
         userVeto,
         contractStatusOmoc,
         address,
+        rpcError,
+        retryConnection,
+        clearRpcError,
     } = useWalletContext();
 
-    // When the wallet is connected but on a different chain (e.g. MetaMask still
-    // on Ethereum mainnet because the target network was never added), contract
-    // discovery bails out and every data hook stays gated off — the dashboards
-    // would otherwise spin forever with no message. Surface NetworkGuard and
-    // hold the routed content until the wallet is on the right chain.
     const isWrongNetwork = isConnected && !isOnCorrectChain;
     const navigate = useNavigate();
-    const [notifStatus, setNotifStatus] = useState<NotificationStatus | null>(
-        null
-    );
-    const [vetoWithdraw, setVetoWithdraw] = useState<NotificationStatus | null>(
-        null
-    );
     const { checkerStatus } = CheckStatusGlobal();
 
-    // moc-v1 price validity: BTC / MoC price providers peek() valid flag.
-    // No-op on the v3 moc flavor, where contractProtocolStatusV1 stays empty.
-    const priceNotValidStatus: NotificationStatus | null = React.useMemo(() => {
+    const protocolNotification = useMemo<NotificationState | null>(() => {
+        if (
+            !contractProtocolStatus.data ||
+            !userBalance.data ||
+            !userOmocBalance.data
+        )
+            return null;
+        const { globalStatus, statusLabel, statusText } = checkerStatus();
+        if (globalStatus <= 1) return null;
+        return {
+            type: "warning",
+            title: `Warning, protocol status is ${statusLabel}`,
+            content: statusText,
+        };
+    }, [
+        contractProtocolStatus.data,
+        userBalance.data,
+        userOmocBalance.data,
+        checkerStatus,
+    ]);
+
+    // Keep moc-v1's own price-provider validity check; v3 data is not populated there.
+    const priceNotification = useMemo<NotificationState | null>(() => {
         if (
             !hasInvalidProtocolPriceV1(
                 contractProtocolStatusV1.data,
@@ -68,15 +75,10 @@ export default function Skeleton(): JSX.Element {
             )
         )
             return null;
-
         return {
-            id: -1,
+            type: "error",
             title: t("notification.priceInvalid.title"),
-            textContent: t("notification.priceInvalid.text"),
-            notifClass: "error",
-            iconLeft: "icon-status-warning",
-            isDismisable: false,
-            dismissTime: 0,
+            content: t("notification.priceInvalid.text"),
         };
     }, [
         contractProtocolStatusV1.data,
@@ -84,102 +86,77 @@ export default function Skeleton(): JSX.Element {
         t,
     ]);
 
-    useEffect(() => {
+    const vetoNotification = useMemo<NotificationState | null>(() => {
+        if (!userVeto.data || !contractStatusOmoc.data || !address) return null;
         if (
-            contractProtocolStatus.data &&
-            userBalance.data &&
-            userOmocBalance.data
-        ) {
-            readProtocolStatus();
-        }
-        if (userVeto.data && contractStatusOmoc.data && address) {
-            readWithdrawStatus();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        contractProtocolStatus.data,
-        userBalance.data,
-        userOmocBalance.data,
-        userVeto.data,
-        contractStatusOmoc.data,
-        address,
-    ]);
-
-    const readProtocolStatus = (): void => {
-        const { globalStatus, statusLabel, statusText } = checkerStatus();
-        if (globalStatus > 1) {
-            setNotifStatus({
-                id: -1,
-                title: `Warning, protocol status is ${statusLabel}`,
-                textContent: statusText,
-                notifClass: "warning",
-                iconLeft: "warning-icon", // Default icon since statusIcon doesn't exist
-                isDismisable: false,
-                dismissTime: 0,
-            });
-        } else {
-            setNotifStatus(null);
-        }
-    };
-
-    const readWithdrawStatus = (): void => {
-        if (!userVeto.data || !contractStatusOmoc.data || !address) return;
-        if (
-            isSomeTCLockedByVeto(
+            !isSomeTCLockedByVeto(
                 userVeto.data as Parameters<typeof isSomeTCLockedByVeto>[0],
                 contractStatusOmoc.data as unknown as Parameters<
                     typeof isSomeTCLockedByVeto
                 >[1],
                 address
             )
-        ) {
-            setVetoWithdraw({
-                id: -1,
-                title: t(`voting.veto.alert.title`),
-                textContent: t(`voting.veto.alert.text`),
-                notifClass: "warning",
-                iconLeft: "warning-icon", // Default icon since statusIcon doesn't exist
-                isDismisable: false,
-                dismissTime: 0,
-                button: {
-                    class: "button-withdraw",
-                    label: t(`voting.veto.alert.cta`),
-                    onClick: () => {
-                        navigate("/veto/withdraw");
-                    },
+        )
+            return null;
+        return {
+            type: "warning",
+            title: t("voting.veto.alert.title"),
+            content: t("voting.veto.alert.text"),
+            actions: [
+                {
+                    key: "veto-withdraw",
+                    label: t("voting.veto.alert.cta"),
+                    type: "primary",
+                    onClick: () => navigate("/veto/withdraw"),
                 },
-            });
-        } else {
-            setVetoWithdraw(null);
-        }
-    };
+            ],
+        };
+    }, [userVeto.data, contractStatusOmoc.data, address, navigate, t]);
 
     return (
-        <Layout>
-            <MenuBar />
-            <SectionHeader />
-            <Content>
-                <NetworkGuard />
-                <UpdateToast />
-                {/* TODO load an array of notifStatus items, and load a mapping for showing notifs here in this section , interact with a React Context */}
-                {notifStatus && <NotificationBody notifStatus={notifStatus} />}
-                {priceNotValidStatus && (
-                    <NotificationBody notifStatus={priceNotValidStatus} />
-                )}
-                {vetoWithdraw && (
-                    <NotificationBody notifStatus={vetoWithdraw} />
-                )}
-
-                {/* {auth.web3Error && <W3ErrorAlert />} */}
-
-                {isConnected &&
-                    (isWrongNetwork ? <NotConnected /> : <Outlet />)}
-            </Content>
-            <Footer>
-                <div className="footer-container">
-                    <DappFooter></DappFooter>
-                </div>
-            </Footer>
-        </Layout>
+        <AppLayout
+            navigation={<MenuBar />}
+            header={<SectionHeader />}
+            notifications={<GlobalNotificationCenter />}
+            footer={<DappFooter />}
+        >
+            <NetworkGuard />
+            <UpdateToast />
+            {rpcError.hasError && (
+                <RpcErrorAlert
+                    error={rpcError}
+                    onRetry={() => void retryConnection()}
+                    onDismiss={clearRpcError}
+                />
+            )}
+            {protocolNotification && (
+                <AppNotification
+                    {...protocolNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="protocol-health-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {priceNotification && (
+                <AppNotification
+                    {...priceNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="price-not-valid-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {vetoNotification && (
+                <AppNotification
+                    {...vetoNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="veto-withdrawal-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {isConnected && (isWrongNetwork ? <NotConnected /> : <Outlet />)}
+        </AppLayout>
     );
 }

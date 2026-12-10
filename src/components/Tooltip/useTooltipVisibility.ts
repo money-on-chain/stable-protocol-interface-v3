@@ -119,6 +119,10 @@ export function useTooltipVisibility(
 
     return {
         open,
+        reveal: useCallback(() => {
+            dismissed.current = false;
+            show();
+        }, [show]),
         close,
         dismiss,
         triggerProps: {

@@ -29,8 +29,8 @@
     background: var(--tooltip-background);
     color: var(--tooltip-color);
     box-shadow:
-        0 12px 32px -8px rgb(0 0 0 / 28%),
-        0 3px 8px -2px rgb(0 0 0 / 12%);
+        0 4px 12px -4px rgb(0 0 0 / 12%),
+        0 1px 3px rgb(0 0 0 / 6%);
     font-family: var(--main-font);
     font-size: 13px;
     font-weight: 500;
@@ -81,10 +81,9 @@
         var(--dividers) 85%,
         var(--color-txt-primary)
     );
-    box-shadow:
-        0 16px 36px -8px rgb(0 0 0 / 55%),
-        0 4px 12px -2px rgb(0 0 0 / 35%),
-        inset 0 1px 0 rgb(255 255 255 / 6%);
+    // Surface tone supplies most of the elevation in dark mode.
+    // A short contact shadow avoids a broad dark halo around nearby values.
+    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 20%);
 
     // One elevated step above the existing dark surface, in the same palette.
     --tooltip-background: color-mix(

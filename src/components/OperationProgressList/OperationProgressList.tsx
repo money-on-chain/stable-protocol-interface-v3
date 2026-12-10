@@ -1,8 +1,7 @@
 import "./OperationProgressList.scss";
 
-import { notification } from "antd";
-
 import { useProjectTranslation } from "../../helpers/translations";
+import CopyButton from "../CopyButton";
 import type {
     OperationProgressListProps,
     OperationProgressStep,
@@ -49,18 +48,6 @@ export default function OperationProgressList({
     const getStatusLabel = (status: OperationStepStatus): string =>
         t(`operationProgressList.status.${status}`);
 
-    const copyHashToClipboard = (hash: string): void => {
-        void navigator.clipboard.writeText(hash);
-        notification.open({
-            message: t("feedback.clipboardCopy"),
-            description: `${hash} ${t("feedback.clipboardTo")}`,
-            placement: "bottomRight",
-            onClose: () => {
-                notification.destroy();
-            },
-        });
-    };
-
     const renderStepMeta = (
         step: OperationProgressStep
     ): JSX.Element | null => {
@@ -92,17 +79,13 @@ export default function OperationProgressList({
                                 {truncateHash(step.txHash)}
                             </span>
                         )}
-                        <button
-                            type="button"
+                        <CopyButton
+                            value={step.txHash}
                             className="operation-progress-list__copy-button"
-                            onClick={() => {
-                                copyHashToClipboard(step.txHash ?? "");
-                            }}
                             aria-label={t("operationProgressList.copyHash")}
-                            title={t("operationProgressList.copyHash")}
                         >
                             <i className="icon-copy" aria-hidden="true"></i>
-                        </button>
+                        </CopyButton>
                     </span>
                 )}
 
@@ -163,7 +146,8 @@ export default function OperationProgressList({
                         <div
                             className={[
                                 "operation-progress-list__content",
-                                step.description && "operation-progress-list__content--with-description",
+                                step.description &&
+                                    "operation-progress-list__content--with-description",
                             ]
                                 .filter(Boolean)
                                 .join(" ")}
