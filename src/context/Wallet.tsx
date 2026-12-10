@@ -688,9 +688,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const requestStartedAt = performance.now();
         api<VestingResponse>("get", url.toString())
             .then((response) => {
-                console.info(
-                    `[Vesting] Request completed after ${Math.round(performance.now() - requestStartedAt)} ms`
-                );
                 saveUserVesting(response as VestingResponse);
             })
             .catch((error: Error) => {

@@ -18,7 +18,6 @@ export function useUserLending(
     const callsRequests: MultiCallInput[] = useMemo(() => {
         if (!contracts?.LendingManager) return [];
         if (!contracts?.LendingReader) return [];
-        if (!contracts?.LendingAdapter) return [];
         if (!userAddress) return [];
 
         const tokens = (settings as { tokens?: unknown }).tokens as
@@ -122,17 +121,29 @@ export function useUserLending(
                     keys: [tp, ca, "isVaultLiquidable"],
                 });
 
-                // Resolve AC/TP through the lending adapter. In the MoC V1
-                // deployment the bucket itself does not expose V3 getPACtp().
-                calls.push({
-                    contract: adapter,
-                    functionName: "validateAndGetPACtp",
-                    args: [mocAddress, tpAddress],
-                    resultType: "uint256",
-                    keys: [tp, ca, "getPACtp"],
-                    transform: (result: unknown) =>
-                        (result as readonly [bigint, Address])[0],
-                });
+                // Oracle CA price in TP terms — needed to compute safe withdrawal
+                // limit when dust credit units remain after repay rounding.
+                // Prefer the lending adapter (MoC V1 buckets do not expose V3
+                // getPACtp()); fall back to the bucket when no adapter is known.
+                if (adapter) {
+                    calls.push({
+                        contract: adapter,
+                        functionName: "validateAndGetPACtp",
+                        args: [mocAddress, tpAddress],
+                        resultType: "uint256",
+                        keys: [tp, ca, "getPACtp"],
+                        transform: (result: unknown) =>
+                            (result as readonly [bigint, Address])[0],
+                    });
+                } else {
+                    calls.push({
+                        contract: mocBuckets[ca],
+                        functionName: "getPACtp",
+                        args: [tpAddress],
+                        resultType: "uint256",
+                        keys: [tp, ca, "getPACtp"],
+                    });
+                }
             }
         }
 

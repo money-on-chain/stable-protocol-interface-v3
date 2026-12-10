@@ -592,6 +592,24 @@ const readContracts = async (
             name: "LendingManager",
             type: "",
         };
+
+        // Optional: older LendingManager deployments may not expose
+        // mocAdapter(); useUserLending then falls back to bucket getPACtp().
+        try {
+            const lendingAdapterAddress = (await readContract(publicClient, {
+                address: lendingManagerAddress,
+                abi: ABI_LendingManager,
+                functionName: "mocAdapter",
+            })) as Address;
+            contracts.LendingAdapter = {
+                address: lendingAdapterAddress,
+                abi: ABI_MocAdapter,
+                name: "LendingAdapter",
+                type: "",
+            };
+        } catch (error) {
+            console.warn("Lending adapter not available:", error);
+        }
     }
 
     return contracts;

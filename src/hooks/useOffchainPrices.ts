@@ -62,9 +62,6 @@ export function useOffchainPrices(
                         headers: { Accept: "application/json" },
                     }
                 );
-                console.info(
-                    `[Prices] Off-chain price request returned HTTP ${response.status} after ${Math.round(performance.now() - requestStartedAt)} ms`
-                );
 
                 if (response.status === 200) {
                     const parsedPrices: ParsedPrices[] = [];
