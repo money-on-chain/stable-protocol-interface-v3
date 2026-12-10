@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Modal } from "antd";
 import React, {
     Fragment,
     useCallback,
@@ -20,6 +19,7 @@ import api from "../../../services/api";
 import { API_OPERATIONS_BASE } from "../../../services/apiConfig";
 import settings from "../../../settings";
 import type { TokenConfig } from "../../../types/hooks";
+import Modal from "../../Modal";
 import AboutQueue from "../../Modals/AboutQueue";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 import Skeleton from "../../Skeleton";

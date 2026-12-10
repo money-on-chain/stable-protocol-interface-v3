@@ -1,9 +1,9 @@
-import Modal from "antd/lib/modal/Modal";
 import React, { useState } from "react";
 
 import { useProjectTranslation } from "../../../helpers/translations";
 import Button from "../../Button";
 import ConfirmSendV1 from "../../ConfirmSendV1";
+import Modal from "../../Modal";
 
 interface ModalConfirmSendV1Props {
     inputValidationError?: boolean;

@@ -1,9 +1,9 @@
 import "./OperationProgressModal.scss";
 
-import Modal from "antd/lib/modal/Modal";
 import React from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
+import Modal from "../Modal";
 import OperationProgressList from "../OperationProgressList/OperationProgressList";
 import type { OperationProgressStep } from "../OperationProgressList/types";
 

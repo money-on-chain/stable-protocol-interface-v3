@@ -1,6 +1,5 @@
 import "../LastOperations/Styles.scss";
 
-import { Modal } from "antd";
 import React, { useCallback, useMemo, useState } from "react";
 import Moment from "react-moment";
 
@@ -18,6 +17,7 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import { useOperationsV1 } from "../../../hooks/useOperationsV1";
 import settings from "../../../settings";
 import type { TokenConfig } from "../../../types/hooks";
+import Modal from "../../Modal";
 import AboutQueue from "../../Modals/AboutQueue";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 import Skeleton from "../../Skeleton";

@@ -1,4 +1,3 @@
-import { Modal } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
@@ -7,6 +6,7 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
 import Button from "../../Button";
 import Checkbox from "../../Checkbox";
+import Modal from "../../Modal";
 import { useNotifications } from "../../Notifications";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 

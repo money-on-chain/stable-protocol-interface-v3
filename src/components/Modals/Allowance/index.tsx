@@ -1,8 +1,8 @@
-import Modal from "antd/lib/modal/Modal";
 import React from "react";
 
 import type { AllowanceStep } from "../../../types/status";
 import Allowance from "../../Allowance";
+import Modal from "../../Modal";
 
 interface ModalAllowanceOperationProps {
     name?: string;
