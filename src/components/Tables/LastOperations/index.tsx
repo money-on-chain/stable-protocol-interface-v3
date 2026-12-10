@@ -1,7 +1,6 @@
 import "./Styles.scss";
 
-import { DownCircleOutlined, UpCircleOutlined } from "@ant-design/icons";
-import { Modal, Skeleton } from "antd";
+import { Modal } from "antd";
 import React, {
     Fragment,
     useCallback,
@@ -23,6 +22,7 @@ import settings from "../../../settings";
 import type { TokenConfig } from "../../../types/hooks";
 import AboutQueue from "../../Modals/AboutQueue";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import Skeleton from "../../Skeleton";
 import DataTable from "../DataTable";
 import RowDetailMobile from "../RowDetailMobile";
 
@@ -201,7 +201,11 @@ const ExpandIcon: React.FC<ExpandIconProps> = ({
         aria-label={label}
         onClick={onClick}
     >
-        {expanded ? <UpCircleOutlined /> : <DownCircleOutlined />}
+        {expanded ? (
+            <span className="icon-circle-ctrl-up" aria-hidden="true" />
+        ) : (
+            <span className="icon-circle-ctrl-down" aria-hidden="true" />
+        )}
     </button>
 );
 
@@ -1962,7 +1966,11 @@ export default function LastOperations(props: LastOperationsProps) {
                     />
                 </>
             ) : (
-                <Skeleton active={true} paragraph={{ rows: 4 }}></Skeleton>
+                <Skeleton
+                    variant="operations"
+                    active={true}
+                    paragraph={{ rows: 4 }}
+                ></Skeleton>
             )}
         </>
     );

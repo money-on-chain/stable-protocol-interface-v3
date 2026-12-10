@@ -1,6 +1,5 @@
 import "./WithdrawV2.scss";
 
-import { Skeleton } from "antd";
 import moment from "moment-timezone";
 import React, { useCallback, useEffect, useState } from "react";
 import Moment from "react-moment";
@@ -12,6 +11,7 @@ import settings from "../../settings";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import StakingOptionsModal from "../Modals/StakingOptionsModal/index";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import Skeleton from "../Skeleton";
 import DataTable from "../Tables/DataTable";
 
 interface PendingWithdrawalItem {
@@ -257,7 +257,7 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
                     />
                 </>
             ) : (
-                <Skeleton active />
+                <Skeleton variant="withdrawals" active />
             )}
             {modalMode !== null && (
                 <StakingOptionsModal

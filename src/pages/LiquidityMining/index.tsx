@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
 import LiquidityMiningClaim from "../../components/LiquidityMiningClaim";
+import Skeleton from "../../components/Skeleton";
 import { useWalletContext } from "../../context/Wallet";
 
 export default function SectionLiquidityMining(): React.ReactElement {
@@ -37,7 +37,11 @@ export default function SectionLiquidityMining(): React.ReactElement {
         <Fragment>
             <div className="section-container">
                 <div className="sectionClaim">
-                    {ready ? <LiquidityMiningClaim /> : <Skeleton active />}
+                    {ready ? (
+                        <LiquidityMiningClaim />
+                    ) : (
+                        <Skeleton variant="liquidity" active />
+                    )}
                 </div>
             </div>
         </Fragment>

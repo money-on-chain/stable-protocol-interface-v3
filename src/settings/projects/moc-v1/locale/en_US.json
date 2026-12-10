@@ -1404,6 +1404,7 @@
         }
     },
     "common": {
+        "loadingContent": "Loading content…",
         "dataTable": {
             "loading": "Loading records…",
             "pagination": "Table pages",

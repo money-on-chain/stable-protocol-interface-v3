@@ -1455,6 +1455,7 @@
         "operationFailed": "No se pudo completar la migración. Inténtalo nuevamente."
     },
     "common": {
+        "loadingContent": "Cargando contenido…",
         "dataTable": {
             "loading": "Cargando registros…",
             "pagination": "Páginas de la tabla",

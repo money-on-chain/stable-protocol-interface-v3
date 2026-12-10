@@ -139,16 +139,6 @@
     letter-spacing: 0.35px;
 }
 
-.content-last-operations .anticon-up-circle {
-    color: var(--color-controls-foreground-on) !important;
-    font-size: 24px !important;
-}
-
-.content-last-operations .anticon-down-circle {
-    color: var(--color-controls-foreground-on) !important;
-    font-size: 24px !important;
-}
-
 .content-last-operations {
     .ant-table-measure-row {
         display: none; // Hide header spacer (not used) to make scrollbar taller

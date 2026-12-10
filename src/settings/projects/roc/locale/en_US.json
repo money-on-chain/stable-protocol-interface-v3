@@ -1453,6 +1453,7 @@
         "operationFailed": "The migration could not be completed. Please try again."
     },
     "common": {
+        "loadingContent": "Loading content…",
         "dataTable": {
             "loading": "Loading records…",
             "pagination": "Table pages",

@@ -1,6 +1,5 @@
 import "../PortfolioTable/Styles.scss";
 
-import { Skeleton } from "antd";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -9,6 +8,7 @@ import { getPortfolioRowsV1 } from "../../../helpers/portfolioV1";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { usePortfolioCurrentDebt } from "../../../hooks/usePortfolioCurrentDebt";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import Skeleton from "../../Skeleton";
 
 // v1's portfolio is a fixed 4-token set (RBTC/BPro/DOC/MOC) — no CA-indexed
 // loop or portfolio_table config needed, unlike the v3 PortfolioTable.
@@ -22,14 +22,16 @@ export default function PortfolioTableV1(): React.ReactElement {
         userBalanceV1,
         userBaseCoinBalance,
     } = useWalletContext();
-    const { hasCurrentDebt, lendingReaderConfigured } =
-        usePortfolioCurrentDebt(contractsAddress, address);
+    const { hasCurrentDebt, lendingReaderConfigured } = usePortfolioCurrentDebt(
+        contractsAddress,
+        address
+    );
 
     const ready =
         contractProtocolStatusV1.data != null && userBalanceV1.data != null;
 
     if (!ready) {
-        return <Skeleton active />;
+        return <Skeleton variant="portfolio" active />;
     }
 
     const rows = getPortfolioRowsV1(
@@ -43,10 +45,7 @@ export default function PortfolioTableV1(): React.ReactElement {
                 <div className="table__cell__name">
                     {t("portfolio.tokensTable.tokenName")}
                 </div>
-                <div
-                    aria-hidden="true"
-                    className="table__cell__claim"
-                ></div>
+                <div aria-hidden="true" className="table__cell__claim"></div>
                 <div className="table__cell__price">
                     {t("portfolio.tokensTable.priceInUSD")}
                 </div>

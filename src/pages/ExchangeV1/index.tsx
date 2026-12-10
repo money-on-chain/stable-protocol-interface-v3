@@ -1,7 +1,7 @@
-import { Skeleton } from "antd";
 import React from "react";
 
 import ExchangeV1 from "../../components/ExchangeV1";
+import Skeleton from "../../components/Skeleton";
 import ListOperationsV1 from "../../components/Tables/ListOperationsV1";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
@@ -20,7 +20,11 @@ export default function SectionExchangeV1(): React.ReactElement {
                     <h1>{t("exchange.cardTitle")}</h1>
                 </div>
                 <div className="content-body layout-card-content">
-                    {ready ? <ExchangeV1 /> : <Skeleton active />}
+                    {ready ? (
+                        <ExchangeV1 />
+                    ) : (
+                        <Skeleton variant="exchange" active />
+                    )}
                 </div>
             </div>
 

@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 
 import { useWalletContext } from "../../../context/Wallet";
@@ -12,6 +11,7 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
 import globalData from "../../../settings/global.json";
 import type { Settings, TokenConfig } from "../../../types/hooks";
+import Skeleton from "../../Skeleton";
 import { generateTokenRow } from "./renderHelpers";
 
 const globalTokens = globalData.tokens as Record<string, TokenConfig>;
@@ -439,6 +439,6 @@ export default function PortfolioTable() {
             )}
         </div>
     ) : (
-        <Skeleton active />
+        <Skeleton variant="portfolio" active />
     );
 }

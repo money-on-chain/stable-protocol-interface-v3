@@ -1165,6 +1165,7 @@
         }
     },
     "common": {
+        "loadingContent": "Cargando contenido…",
         "dataTable": {
             "loading": "Cargando registros…",
             "pagination": "Páginas de la tabla",

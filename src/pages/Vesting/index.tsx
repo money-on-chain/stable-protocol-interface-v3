@@ -1,8 +1,8 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
+import Skeleton from "../../components/Skeleton";
 import Vesting from "../../components/Vesting";
 import { useWalletContext } from "../../context/Wallet";
 
@@ -20,7 +20,11 @@ export default function SectionVesting(): React.ReactElement {
         <Fragment>
             <div className="section-container">
                 <div className={"content-vesting"}>
-                    {ready ? <Vesting /> : <Skeleton active />}
+                    {ready ? (
+                        <Vesting />
+                    ) : (
+                        <Skeleton variant="vesting" active />
+                    )}
                 </div>
             </div>
         </Fragment>

@@ -1,7 +1,6 @@
 import "../LiquidityMiningClaims/Styles.scss";
 import "./Styles.scss";
 
-import { DownCircleOutlined, UpCircleOutlined } from "@ant-design/icons";
 import React, { useState } from "react";
 import Moment from "react-moment";
 
@@ -108,9 +107,15 @@ export default function LiquidityMiningClaimsV1(): React.ReactElement {
                             }
                         >
                             {expandedKeys.includes(key) ? (
-                                <UpCircleOutlined />
+                                <span
+                                    className="icon-circle-ctrl-up"
+                                    aria-hidden="true"
+                                />
                             ) : (
-                                <DownCircleOutlined />
+                                <span
+                                    className="icon-circle-ctrl-down"
+                                    aria-hidden="true"
+                                />
                             )}
                         </button>
                     </div>
