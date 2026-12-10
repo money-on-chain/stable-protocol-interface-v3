@@ -30,7 +30,7 @@ export function DocMetricsV1(): React.ReactElement {
                     </div>
                     <div className="info">
                         <div className="amount">
-                            {status
+                            {status?.getBucketNDoc != null
                                 ? PrecisionNumbers({
                                       amount: status.getBucketNDoc,
                                       token: TokenSettings("TP_0"),
@@ -128,7 +128,7 @@ export function BproMetricsV1(): React.ReactElement {
                     </div>
                     <div className="info">
                         <div className="amount">
-                            {status
+                            {status?.getBucketNBPro != null
                                 ? PrecisionNumbers({
                                       amount: status.getBucketNBPro,
                                       token: TokenSettings("TC_0"),
