@@ -1,6 +1,6 @@
 import "../LastOperations/Styles.scss";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Moment from "react-moment";
 
 import { useWalletContext } from "../../../context/Wallet";
@@ -13,6 +13,11 @@ import {
     statusLabelKeyV1,
     truncateAddressV1,
 } from "../../../helpers/operationsV1";
+import {
+    pendingOperationTokenV1,
+    removePendingOperationsV1,
+    usePendingOperationsV1,
+} from "../../../helpers/pendingOperationsV1";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { useOperationsV1 } from "../../../hooks/useOperationsV1";
 import settings from "../../../settings";
@@ -47,7 +52,7 @@ export default function ListOperationsV1(
 ): React.ReactElement {
     const { token } = props;
     const { t, i18n, ns } = useProjectTranslation();
-    const { isConnected } = useWalletContext();
+    const { isConnected, address } = useWalletContext();
 
     const [current, setCurrent] = useState(1);
     const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
@@ -57,6 +62,41 @@ export default function ListOperationsV1(
         token,
         current,
         PAGE_SIZE
+    );
+
+    // Just-sent operations the indexer has not returned yet (it processes
+    // events a few blocks late) — see helpers/pendingOperationsV1.
+    const pending = usePendingOperationsV1(isConnected ? address : undefined);
+    const apiHashes = useMemo(
+        () =>
+            new Set(
+                operations
+                    .map((op) => op.transactionHash?.toLowerCase())
+                    .filter((hash): hash is string => !!hash)
+            ),
+        [operations]
+    );
+    const matchedHashes = pending
+        .filter((op) => apiHashes.has(op.hash))
+        .map((op) => op.hash)
+        .join(",");
+    useEffect(() => {
+        // The API row has arrived: the placeholder is no longer needed.
+        if (matchedHashes) removePendingOperationsV1(matchedHashes.split(","));
+    }, [matchedHashes]);
+    const pendingRaw = useMemo(
+        () =>
+            current === 1
+                ? pending
+                      .filter(
+                          (op) =>
+                              !apiHashes.has(op.hash) &&
+                              (token === "all" ||
+                                  pendingOperationTokenV1(op.raw) === token)
+                      )
+                      .map((op) => op.raw)
+                : [],
+        [pending, apiHashes, current, token]
     );
 
     const explorerUrl = String(
@@ -118,7 +158,7 @@ export default function ListOperationsV1(
     const processedData = useMemo<TableRowData[]>(() => {
         const rows: TableRowData[] = [];
 
-        operations.forEach((raw) => {
+        [...pendingRaw, ...operations].forEach((raw) => {
             const parsed = parseOperationV1(raw);
             if (!parsed) return;
 
@@ -347,7 +387,15 @@ export default function ListOperationsV1(
 
         return rows;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [operations, expandedKeys, i18n, t, explorerUrl, handleExpand]);
+    }, [
+        pendingRaw,
+        operations,
+        expandedKeys,
+        i18n,
+        t,
+        explorerUrl,
+        handleExpand,
+    ]);
 
     const showModal = (): void => setQueueModal(true);
     const hideModal = (): void => setQueueModal(false);
