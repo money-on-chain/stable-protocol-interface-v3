@@ -153,11 +153,9 @@ export default function Modal({
             if (callbacks.current.keyboard && stack[stack.length - 1] === node)
                 callbacks.current.onCancel?.(event);
         };
-        const keydown = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && stack[stack.length - 1] === node)
-                cancel(event);
-        };
-        node.addEventListener("keydown", keydown);
+        // Escape keys are handled by the dialog's React onKeyDown so nested
+        // controls (e.g. an open Select) can consume them first; this native
+        // listener covers other close requests such as Android back.
         node.addEventListener("cancel", cancel);
         lockScroll(node);
         node.showModal();
@@ -171,7 +169,6 @@ export default function Modal({
             content.current?.focus({ preventScroll: true });
         return () => {
             const wasTop = stack[stack.length - 1] === node;
-            node.removeEventListener("keydown", keydown);
             node.removeEventListener("cancel", cancel);
             node.close();
             unlockScroll(node);
@@ -219,6 +216,20 @@ export default function Modal({
             }
             style={{ zIndex }}
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+                // React bubbles child-first: controls that handle Escape
+                // stop propagation or prevent default before this runs.
+                if (
+                    event.key !== "Escape" ||
+                    event.defaultPrevented ||
+                    stack[stack.length - 1] !== dialog.current
+                )
+                    return;
+                // Also suppresses the native close request (cancel event).
+                event.preventDefault();
+                event.stopPropagation();
+                if (keyboard) onCancel?.(event);
+            }}
         >
             {renderContent && (
                 <>
