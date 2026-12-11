@@ -2,6 +2,11 @@ import React, { useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { TokenSettings } from "../../helpers/currencies";
+import {
+    addPendingOperationV1,
+    pendingTransferRawV1,
+    settlePendingOperationV1,
+} from "../../helpers/pendingOperationsV1";
 import { toBigIntPrecision } from "../../helpers/precision";
 import { useProjectTranslation } from "../../helpers/translations";
 import Button from "../Button";
@@ -39,6 +44,7 @@ export default function ConfirmSendV1(
         interfaceTransferCoinbaseV1,
         userBalanceV1,
         userBaseCoinBalance,
+        address,
     } = useWalletContext();
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
@@ -47,9 +53,25 @@ export default function ConfirmSendV1(
     const onTransaction = (transactionHash: string): void => {
         setStatus("WAITING");
         setTxID(transactionHash);
+        // Show it in the operations list until the indexer catches up
+        // (RBTC sends are not listed by the legacy API, so none for those).
+        const raw = pendingTransferRawV1({
+            token: currencyYouExchange,
+            amount: toBigIntPrecision(amountYouExchange),
+            destination: destinationAddress.toLowerCase(),
+        });
+        if (address && raw)
+            addPendingOperationV1(transactionHash, address, raw);
     };
 
-    const onReceipt = (): void => {
+    const onReceipt = (receipt: unknown): void => {
+        if (
+            receipt &&
+            typeof receipt === "object" &&
+            "transactionHash" in receipt &&
+            typeof receipt.transactionHash === "string"
+        )
+            settlePendingOperationV1(receipt.transactionHash, receipt);
         setStatus("SUCCESS");
         void userBalanceV1.refetch();
         void userBaseCoinBalance.refetch();
