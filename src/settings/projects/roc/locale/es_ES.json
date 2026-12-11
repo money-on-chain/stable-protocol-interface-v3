@@ -1129,6 +1129,12 @@
             "explanation": "Stakea tokens MOC — ¡es rápido y sencillo!"
         },
         "claimsTable": {
+            "statusConfirming": "Confirmando",
+            "statusFailed": "Fallido",
+            "statusUnknown": "Desconocido",
+            "claimEvent": "Reclamo",
+            "connectWallet": "Conectá tu wallet para ver tus reclamos.",
+            "loadError": "No se pudieron cargar los reclamos. Intentá de nuevo más tarde.",
             "date": "Fecha",
             "asset": "Token",
             "amount": "Cantidad",
@@ -1447,6 +1453,7 @@
         "operationFailed": "No se pudo completar la migración. Inténtalo nuevamente."
     },
     "common": {
+        "loadingContent": "Cargando contenido…",
         "dataTable": {
             "loading": "Cargando registros…",
             "pagination": "Páginas de la tabla",

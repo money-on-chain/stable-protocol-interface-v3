@@ -31,19 +31,14 @@ $breakpoint-mobile: 600px;
             }
         }
     }
-    .ant-layout-header {
+    .app-header {
         position: sticky;
         top: 0;
         z-index: 500;
         margin-top: 0;
         height: 56px;
     }
-    .ant-layout {
-        padding-bottom: 0;
-        width: 100%;
-        max-width: 100%;
-    }
-    .ant-modal-content {
+    .app-modal__content {
         padding: var(--card-padding) var(--card-padding-mobile)
             var(--card-padding) var(--card-padding-mobile) !important;
     }
@@ -102,9 +97,7 @@ $breakpoint-mobile: 600px;
     }
     .alert {
         flex-direction: column;
-        .ant-alert-description {
-            line-height: 120%;
-        }
+
     }
     .central-menu {
         display: none;
@@ -133,9 +126,7 @@ $breakpoint-mobile: 600px;
     }
     .content-last-operations {
         min-height: 100dvh;
-        .ant-table-pagination {
-            margin-bottom: 54px;
-        }
+
     }
     .central-menu {
         display: none;
@@ -279,11 +270,7 @@ $breakpoint-mobile: 600px;
             flex-direction: column;
         }
     }
-    .card-tps {
-        .ant-table-thead .ant-table-cell {
-            border-bottom: none;
-        }
-    }
+
     .dash__perfPegged {
         height: 100%;
     }
@@ -336,12 +323,8 @@ $breakpoint-mobile: 600px;
     .LastOp__expanded__container {
         gap: 12px 8px;
     }
-    .ant-layout-footer {
+    .app-layout__footer {
         display: none;
-    }
-
-    .ant-notification-topRight {
-        right: auto !important;
     }
 
     .sectionStaking {
@@ -365,7 +348,6 @@ $breakpoint-mobile: 600px;
     }
 }
 
-// .ant-notification-notice {
 //     background-color: var(--notification-info-background);
 //     color: var(--notification-info-tex);
 //     border-radius: var(--card-border-radius); /* Redondear esquinas */

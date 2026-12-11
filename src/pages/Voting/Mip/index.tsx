@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import Skeleton from "../../../components/Skeleton";
 import BalanceBar from "../../../components/Voting/BalanceBar";
 import MipDocument from "../../../components/Voting/MipDocument";
 import {
@@ -422,7 +422,7 @@ export default function SectionVotingMip(): React.ReactElement {
             <div className="section-container mip-page">
                 {back}
                 <div className="layout-card">
-                    <Skeleton active />
+                    <Skeleton active variant="proposal" />
                 </div>
             </div>
         );

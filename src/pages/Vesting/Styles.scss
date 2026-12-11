@@ -261,13 +261,13 @@ $breakpoint-mobile: 600px;
                 margin-top: 6px;
             }
         }
-        // .ant-table-cell {
+
         //     border-bottom: 1px solid var(--dividers);
         // }
-        // .ant-table-body .ant-table-cell {
+
         //     border: none !important;
         // }
-        // .ant-table {
+
         // }
         // .date-column {
         //     padding-left: 0px !important;
@@ -283,15 +283,14 @@ $breakpoint-mobile: 600px;
         //     padding-left: 24px !important;
         // }
 
-        // .ant-table-header {
         //     margin-top: 40px;
         //     margin-bottom: 0px;
         //     padding-bottom: 12px !important;
         // }
-        // .ant-table-measure-row {
+
         //     line-height: 0px;
         // }
-        // .ant-table-body {
+
         //     margin-top: 0px !important;
         // }
 
@@ -299,11 +298,10 @@ $breakpoint-mobile: 600px;
         //     height: 40px;
         // }
 
-        // .ant-table-tbody {
         //     margin-top: 0px;
         //     padding-top: 0px;
         // }
-        // .ant-table-measure-row {
+
         // }
     }
 }
@@ -355,9 +353,7 @@ $breakpoint-mobile: 600px;
     }
     #vesting-schedule-table {
         padding: var(--padding-mobile) !important;
-        .ant-table-cell {
-            padding: 0%;
-        }
+
     }
     .renderHeader,
     .renderRow {

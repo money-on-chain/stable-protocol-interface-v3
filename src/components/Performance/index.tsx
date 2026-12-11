@@ -1,4 +1,3 @@
-import { Modal } from "antd";
 import React, { useMemo, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
@@ -6,6 +5,7 @@ import { CheckStatusGlobal } from "../../helpers/checkStatus";
 import { invalidPriceBuckets } from "../../helpers/priceValidation";
 import { useProjectTranslation } from "../../helpers/translations";
 import settings from "../../settings";
+import Modal from "../Modal";
 import GlobalStatusModal from "../Modals/GlobalStatus";
 import { PRICE_INVALID_STATUS_CODE } from "../Modals/GlobalStatus/bucket";
 import Buckets from "./buckets";

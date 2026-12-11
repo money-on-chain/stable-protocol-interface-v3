@@ -1,6 +1,6 @@
 import "./Styles.scss";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import settings from "../../settings";
 import Branding from "./Branding";
@@ -18,13 +18,37 @@ interface ProjectSettingsWithMenuBar {
     };
 }
 
-export default function MenuBar({ maxVisibleMenuItems }: MenuBarProps): JSX.Element {
+export default function MenuBar({
+    maxVisibleMenuItems,
+}: MenuBarProps): JSX.Element {
     const shellRef = useRef<HTMLDivElement>(null);
     const lastScrollYRef = useRef(0);
     const animationFrameRef = useRef<number | null>(null);
     const [isFloating, setIsFloating] = useState(false);
     const visibleMenuItems =
-        maxVisibleMenuItems ?? (settings as unknown as ProjectSettingsWithMenuBar).menuBar?.maxVisibleItems ?? 6;
+        maxVisibleMenuItems ??
+        (settings as unknown as ProjectSettingsWithMenuBar).menuBar
+            ?.maxVisibleItems ??
+        6;
+
+    useLayoutEffect(() => {
+        const shell = shellRef.current;
+        if (!shell) return;
+        // The root rectangle also excludes a stable scrollbar gutter while a modal locks scrolling.
+        const syncViewportWidth = () =>
+            shell.style.setProperty(
+                "--menu-viewport-width",
+                `${document.documentElement.getBoundingClientRect().width}px`
+            );
+        syncViewportWidth();
+        const observer = new ResizeObserver(syncViewportWidth);
+        observer.observe(document.documentElement);
+        window.addEventListener("resize", syncViewportWidth);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", syncViewportWidth);
+        };
+    }, []);
 
     useEffect(() => {
         lastScrollYRef.current = window.scrollY;
@@ -34,7 +58,8 @@ export default function MenuBar({ maxVisibleMenuItems }: MenuBarProps): JSX.Elem
 
             const currentScrollY = window.scrollY;
             const scrollDelta = currentScrollY - lastScrollYRef.current;
-            const isPastMenuBar = (shellRef.current?.getBoundingClientRect().bottom ?? 0) <= 0;
+            const isPastMenuBar =
+                (shellRef.current?.getBoundingClientRect().bottom ?? 0) <= 0;
 
             if (!isPastMenuBar || currentScrollY <= 0) {
                 setIsFloating(false);
@@ -50,7 +75,8 @@ export default function MenuBar({ maxVisibleMenuItems }: MenuBarProps): JSX.Elem
 
         const handleScroll = (): void => {
             if (animationFrameRef.current !== null) return;
-            animationFrameRef.current = window.requestAnimationFrame(updateMenuBar);
+            animationFrameRef.current =
+                window.requestAnimationFrame(updateMenuBar);
         };
 
         window.addEventListener("scroll", handleScroll, { passive: true });
@@ -65,7 +91,9 @@ export default function MenuBar({ maxVisibleMenuItems }: MenuBarProps): JSX.Elem
 
     return (
         <div className="menu-bar-shell" ref={shellRef}>
-            <header className={`menu-bar${isFloating ? " menu-bar--floating" : ""}`}>
+            <header
+                className={`menu-bar${isFloating ? " menu-bar--floating" : ""}`}
+            >
                 <Branding />
                 <MenuOptions maxVisibleItems={visibleMenuItems} />
                 <div className="menu-bar__actions">

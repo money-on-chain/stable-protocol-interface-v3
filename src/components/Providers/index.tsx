@@ -1,17 +1,18 @@
 import "./Styles.scss";
 
-import { notification } from "antd";
 import React from "react";
 import type { Connector } from "wagmi";
 import { ConnectorAlreadyConnectedError, useConnect } from "wagmi";
 
 import { useProjectTranslation } from "../../helpers/translations";
+import { useNotifications } from "../Notifications";
 
 interface ProvidersProps {
     onCloseModal: () => void;
 }
 
 export default function WalletProviders({ onCloseModal }: ProvidersProps) {
+    const { notify } = useNotifications();
     const { t } = useProjectTranslation();
     const { connectors, connectAsync } = useConnect();
     const [loadingId, setLoadingId] = React.useState<string | null>(null);
@@ -123,9 +124,14 @@ export default function WalletProviders({ onCloseModal }: ProvidersProps) {
                 return;
             }
             const error = e as Error & { shortMessage?: string };
-            notification.error({
-                message: "Failed to connect",
-                description:
+            notify({
+                placement: "toast",
+                type: "error",
+                role: "alert",
+                dismissible: true,
+                autoCloseAfterMs: 10000,
+                title: "Failed to connect",
+                content:
                     error?.shortMessage ||
                     error?.message ||
                     "Check your wallet and try again.",

@@ -1,7 +1,5 @@
 import "../Exchange/Styles.scss";
 
-import type { RadioChangeEvent } from "antd";
-import { Button, Radio, Space } from "antd";
 import React, { useEffect, useState } from "react";
 
 import { previewFeesMocV1, previewFeesV1 } from "../../backend/v1/fees-v1";
@@ -21,12 +19,15 @@ import {
     isMocPriceInvalidV1,
 } from "../../helpers/priceValidation";
 import { useProjectTranslation } from "../../helpers/translations";
+import Button from "../Button";
 import type {
     ExchangeConfirmDataV1,
     ExchangeModeV1,
 } from "../Modals/ExchangeOptionsModalV1";
 import ExchangeOptionsModalV1 from "../Modals/ExchangeOptionsModalV1";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import type { RadioChangeEvent } from "../Radio";
+import Radio from "../Radio";
 import TokenAmountInput from "../TokenAmountInput";
 
 const QUICK_ACTIONS = [25, 50, 75, 100];
@@ -600,7 +601,7 @@ export default function ExchangeV1(): React.ReactElement {
                                         }
                                         value={selectedFeeCurrency}
                                     >
-                                        <Space direction="vertical">
+                                        <div style={{ display: "inline-flex", flexDirection: "column", gap: 8 }}>
                                             <Radio
                                                 value="CA_0"
                                                 disabled={rbtcFeeDisabled}
@@ -729,7 +730,7 @@ export default function ExchangeV1(): React.ReactElement {
                                                     </div>
                                                 )}
                                             </Radio>
-                                        </Space>
+                                        </div>
                                     </Radio.Group>
                                 </div>
                             </div>

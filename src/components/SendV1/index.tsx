@@ -1,6 +1,5 @@
 import "../InputAmount/Styles.scss";
 
-import { Input } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { checksumAddress } from "viem";
 
@@ -18,6 +17,7 @@ import {
     toBigIntPrecision,
 } from "../../helpers/precision";
 import { useProjectTranslation } from "../../helpers/translations";
+import Input from "../Input";
 import ModalConfirmSendV1 from "../Modals/ConfirmSendV1";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import TokenAmountInput from "../TokenAmountInput";

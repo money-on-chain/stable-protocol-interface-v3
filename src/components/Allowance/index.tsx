@@ -1,10 +1,10 @@
-import { Checkbox } from "antd";
 import React, { useRef, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
 import type { AllowanceStep } from "../../types/status";
 import { ALLOWANCE_STEPS } from "../../types/status";
+import Checkbox from "../Checkbox";
 
 const PRECISION_DECIMALS = 18n;
 const DECIMALS_18 = 10n ** PRECISION_DECIMALS;

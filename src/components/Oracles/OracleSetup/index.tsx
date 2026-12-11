@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Tooltip } from "antd";
 import React, { useState } from "react";
 import { formatUnits, isAddress } from "viem";
 
@@ -10,6 +9,7 @@ import CardHeaderMetrics from "../../CardHeaderMetrics";
 import InlineWarning from "../../InlineWarning";
 import OperationStatusModal from "../../Modals/OperationStatusModal/OperationStatusModal";
 import TextField from "../../TextField";
+import Tooltip from "../../Tooltip";
 
 interface OperationModalInfo {
     operationStatus: string;

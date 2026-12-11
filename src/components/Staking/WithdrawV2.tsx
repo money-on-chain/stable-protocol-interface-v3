@@ -1,6 +1,5 @@
 import "./WithdrawV2.scss";
 
-import { Skeleton, Table } from "antd";
 import moment from "moment-timezone";
 import React, { useCallback, useEffect, useState } from "react";
 import Moment from "react-moment";
@@ -12,6 +11,8 @@ import settings from "../../settings";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import StakingOptionsModal from "../Modals/StakingOptionsModal/index";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import Skeleton from "../Skeleton";
+import DataTable from "../Tables/DataTable";
 
 interface PendingWithdrawalItem {
     id: bigint;
@@ -34,15 +35,8 @@ interface OperationModalInfo {
     txHash: string;
 }
 
-interface TableColumn {
-    title: string;
-    dataIndex: string;
-    align?: "left" | "right" | "center";
-    width?: number;
-}
-
 interface TableDataItem {
-    key: number;
+    key: string;
     rowContent: JSX.Element;
 }
 
@@ -52,7 +46,6 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
     const { userInfoStaking } = props;
     const { t, i18n } = useProjectTranslation();
     const { contractStatusOmoc } = useWalletContext();
-    const [totalTable, setTotalTable] = useState<number | null>(null);
     const [data, setData] = useState<TableDataItem[] | null>(null);
     const [modalMode, setModalMode] = useState<ModalMode>(null);
     const [withdrawalId, setWithdrawalId] = useState<string>("0");
@@ -65,17 +58,11 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
     const [isOperationModalVisible, setIsOperationModalVisible] =
         useState<boolean>(false);
 
-    const columnsData: TableColumn[] = [];
-    const ProvideColumnsTG: TableColumn[] = [
-        { title: "Unique Cell", dataIndex: "rowContent" },
-    ];
-
     const getWithdrawals = useCallback((): void => {
-        setTotalTable(userInfoStaking["pendingWithdrawals"].length);
         const tokensData: TableDataItem[] = userInfoStaking[
             "pendingWithdrawals"
-        ].map((withdrawal: PendingWithdrawalItem, index: number) => ({
-            key: index,
+        ].map((withdrawal: PendingWithdrawalItem) => ({
+            key: withdrawal.id.toString(),
             rowContent: (
                 <div className="withdraw__row">
                     <div className="withdraw__first__column">
@@ -156,15 +143,6 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
             getWithdrawals();
         }
     }, [contractStatusOmoc.data, userInfoStaking, getWithdrawals]);
-
-    (ProvideColumnsTG || []).forEach(function (dataItem: TableColumn) {
-        columnsData.push({
-            title: dataItem.title,
-            dataIndex: dataItem.dataIndex,
-            align: dataItem.align,
-            width: dataItem.width,
-        });
-    });
 
     const onConfirm = (operationStatus: string, txHash: string): void => {
         const operationInfo: OperationModalInfo = {
@@ -268,21 +246,18 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
                             {t("staking.withdraw.table.actions")}
                         </div>
                     </div>
-                    <Table
+                    <DataTable
                         className="withdraw__table"
-                        columns={columnsData}
-                        dataSource={data}
-                        pagination={{
-                            pageSize: 1000,
-                            position: ["bottomRight"],
-                            defaultCurrent: 1,
-                            total: totalTable || 0,
-                        }}
-                        showHeader={false}
+                        testId="staking-withdrawals-table"
+                        label={t("staking.withdraw.title")}
+                        emptyText={t("operations.empty")}
+                        items={data}
+                        rowKey={(item) => item.key}
+                        renderRow={(item) => item.rowContent}
                     />
                 </>
             ) : (
-                <Skeleton active />
+                <Skeleton variant="withdrawals" active />
             )}
             {modalMode !== null && (
                 <StakingOptionsModal

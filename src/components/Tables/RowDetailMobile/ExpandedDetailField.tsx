@@ -1,5 +1,6 @@
-import { notification } from "antd";
 import type React from "react";
+
+import CopyButton from "../../CopyButton";
 
 interface ExpandedDetailFieldProps {
     label: string;
@@ -17,20 +18,6 @@ function ExpandedDetailField(
     const canCopy = Boolean(
         props.enableCopy && copyValue && copyValue !== "--"
     );
-
-    const onCopy = (): void => {
-        if (!canCopy) return;
-
-        void navigator.clipboard.writeText(copyValue);
-        notification.open({
-            message: "Copied",
-            description: `${copyValue} to clipboard`,
-            placement: "bottomRight",
-            onClose: () => {
-                notification.destroy();
-            },
-        });
-    };
 
     const content = props.link ? (
         <a
@@ -51,14 +38,13 @@ function ExpandedDetailField(
             <div className="LastOp__expanded__value-row">
                 <div className="LastOp__expanded__value">{content}</div>
                 {canCopy && (
-                    <button
-                        type="button"
+                    <CopyButton
+                        value={copyValue}
                         className="LastOp__expanded__copy"
-                        onClick={onCopy}
                         aria-label={`Copy ${props.label}`}
                     >
                         <span className="icon-copy" aria-hidden="true" />
-                    </button>
+                    </CopyButton>
                 )}
             </div>
         </div>

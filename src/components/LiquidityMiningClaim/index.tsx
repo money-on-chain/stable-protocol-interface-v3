@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Button } from "antd";
 import React, { Fragment } from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
+import Button from "../Button";
 import PerformanceChart from "../Staking/performanceChart";
 import LiquidityMiningClaims from "../Tables/LiquidityMiningClaims";
 
@@ -27,12 +27,16 @@ export default function LiquidityMiningClaim(): React.ReactElement {
                                     {t("liquidityMining.cta.infoDetail")}
                                 </div>
                                 <div className="cta-info-summary">
-                                    23984723948{space}
+                                    --{space}
                                     {t("liquidityMining.cta.infoSummary")}
                                 </div>
                             </div>
                             <div className="cta-options-group">
-                                <Button type="primary" className={"button"}>
+                                <Button
+                                    type="primary"
+                                    className={"button"}
+                                    disabled
+                                >
                                     {t("liquidityMining.cta.button")}
                                 </Button>
                             </div>

@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Input } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { recoverMessageAddress, type TransactionReceipt } from "viem";
 
@@ -18,6 +17,7 @@ import {
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
 import settings from "../../settings";
+import Input from "../Input";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 
@@ -267,7 +267,7 @@ const Vesting: React.FC = () => {
 
         if (getParameters) {
             percents.forEach(function (percent: bigint, itemIndex: number) {
-                const date_release = new Date(dates[itemIndex] as string);
+                const date_release = new Date(dates[itemIndex]);
                 const date_now = new Date();
                 const timeDifference =
                     date_release.getTime() - date_now.getTime();

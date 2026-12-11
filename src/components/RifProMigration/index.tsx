@@ -1,11 +1,11 @@
 import "./Styles.scss";
 
-import Modal from "antd/lib/modal/Modal";
 import React, { useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { TokenSettings } from "../../helpers/currencies";
 import { useProjectTranslation } from "../../helpers/translations";
+import Modal from "../Modal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 
 // Legacy RIFP -> new RIFP conversion rate (18-decimal fixed point):

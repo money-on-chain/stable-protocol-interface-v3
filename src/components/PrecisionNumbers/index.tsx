@@ -1,9 +1,9 @@
-import { Tooltip } from "antd";
 import type { i18n as I18nInstance } from "i18next";
 import React from "react";
 import { formatUnits } from "viem";
 
 import type { TokenConfig } from "../../types/hooks";
+import Tooltip from "../Tooltip";
 import {
     formatFullLocaleValue,
     formatSignificantCompactValue,

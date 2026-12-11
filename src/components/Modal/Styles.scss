@@ -1,0 +1,172 @@
+// Layered component defaults let app and project styles retain their precedence.
+@layer app-modal-defaults {
+    .app-modal {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        color: rgba(0, 0, 0, 0.85);
+        font-size: 14px;
+        font-variant: tabular-nums;
+        line-height: 1.5715;
+        list-style: none;
+        font-feature-settings: "tnum";
+        pointer-events: none;
+        position: relative;
+        top: 100px;
+        width: auto;
+        max-width: calc(100vw - 32px);
+        margin: 0 auto;
+        padding-bottom: 24px;
+    }
+    .app-modal__mask {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1000;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.45);
+    }
+    .app-modal__wrap {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        overflow: auto;
+        outline: 0;
+    }
+    .app-modal__wrap {
+        z-index: 1000;
+    }
+    .app-modal__title {
+        margin: 0;
+        color: rgba(0, 0, 0, 0.85);
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 22px;
+        word-wrap: break-word;
+    }
+    .app-modal__content {
+        position: relative;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 0;
+        border-radius: 2px;
+        box-shadow:
+            0 3px 6px -4px rgba(0, 0, 0, 0.12),
+            0 6px 16px 0 rgba(0, 0, 0, 0.08),
+            0 9px 28px 8px rgba(0, 0, 0, 0.05);
+        pointer-events: auto;
+    }
+    .app-modal__close {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 10;
+        padding: 0;
+        color: rgba(0, 0, 0, 0.45);
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        background: transparent;
+        border: 0;
+        outline: 0;
+        cursor: pointer;
+        transition: color 0.3s;
+    }
+    .app-modal__close-icon {
+        display: block;
+        width: 54px;
+        height: 54px;
+        font-size: 16px;
+        font-style: normal;
+        line-height: 54px;
+        text-align: center;
+        text-transform: none;
+        text-rendering: auto;
+    }
+    .app-modal__close:focus,
+    .app-modal__close:hover {
+        color: rgba(0, 0, 0, 0.75);
+        text-decoration: none;
+    }
+    .app-modal__header {
+        padding: 16px 24px;
+        color: rgba(0, 0, 0, 0.85);
+        background: #fff;
+        border-bottom: 1px solid #f0f0f0;
+        border-radius: 2px 2px 0 0;
+    }
+    .app-modal__body {
+        padding: 24px;
+        font-size: 14px;
+        line-height: 1.5715;
+        word-wrap: break-word;
+    }
+    .app-modal__footer {
+        padding: 10px 16px;
+        text-align: right;
+        background: transparent;
+        border-top: 1px solid #f0f0f0;
+        border-radius: 0 0 2px 2px;
+    }
+
+    .app-modal__wrap--centered {
+        text-align: center;
+    }
+    .app-modal__wrap--centered::before {
+        display: inline-block;
+        width: 0;
+        height: 100%;
+        vertical-align: middle;
+        content: "";
+    }
+    .app-modal__wrap--centered .app-modal {
+        top: 0;
+        display: inline-block;
+        padding-bottom: 0;
+        text-align: left;
+        vertical-align: middle;
+    }
+    @media (max-width: 767px) {
+        .app-modal {
+            max-width: calc(100vw - 16px);
+            margin: 8px auto;
+        }
+        .app-modal__wrap--centered .app-modal {
+            flex: 1;
+        }
+    }
+}
+
+.app-modal-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: hidden;
+
+    &:not([open]) {
+        display: none;
+    }
+    &::backdrop {
+        background: transparent;
+    }
+    .app-modal:focus {
+        outline: none;
+    }
+    .app-modal__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+}

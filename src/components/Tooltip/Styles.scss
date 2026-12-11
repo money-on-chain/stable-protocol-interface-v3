@@ -1,0 +1,94 @@
+.app-tooltip-anchor {
+    display: inline-flex;
+    min-width: 0;
+    vertical-align: baseline;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+}
+
+.app-tooltip {
+    --tooltip-background: var(--surface-color-3);
+    --tooltip-color: var(--color-txt-primary);
+    --tooltip-border: var(--dividers);
+
+    position: fixed;
+    inset: auto;
+    z-index: 1100;
+    box-sizing: border-box;
+    margin: 0;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 16px));
+    overflow: visible;
+    padding: 0;
+    border: 1px solid var(--tooltip-border);
+    border-radius: 10px;
+    background: var(--tooltip-background);
+    color: var(--tooltip-color);
+    box-shadow:
+        0 4px 12px -4px rgb(0 0 0 / 12%),
+        0 1px 3px rgb(0 0 0 / 6%);
+    font-family: var(--main-font);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+
+    &__content {
+        display: block;
+        box-sizing: border-box;
+        max-height: var(--tooltip-content-max-height, calc(100dvh - 18px));
+        overflow: auto;
+        padding: 11px 14px;
+        border-radius: inherit;
+    }
+
+    &::after {
+        position: absolute;
+        left: var(--tooltip-arrow-left, 50%);
+        width: 8px;
+        height: 8px;
+        background: var(--tooltip-background);
+        transform: translateX(-50%) rotate(45deg);
+        pointer-events: none;
+        content: "";
+    }
+
+    &[data-placement="top"]::after {
+        bottom: -5px;
+        border-right: 1px solid var(--tooltip-border);
+        border-bottom: 1px solid var(--tooltip-border);
+    }
+
+    &[data-placement="bottom"]::after {
+        top: -5px;
+        border-top: 1px solid var(--tooltip-border);
+        border-left: 1px solid var(--tooltip-border);
+    }
+}
+
+[data-theme="dark"] .app-tooltip {
+    --tooltip-border: color-mix(
+        in srgb,
+        var(--dividers) 85%,
+        var(--color-txt-primary)
+    );
+    // Surface tone supplies most of the elevation in dark mode.
+    // A short contact shadow avoids a broad dark halo around nearby values.
+    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 20%);
+
+    // One elevated step above the existing dark surface, in the same palette.
+    --tooltip-background: color-mix(
+        in srgb,
+        var(--surface-color-3) 88%,
+        var(--color-txt-primary)
+    );
+}

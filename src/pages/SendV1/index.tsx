@@ -1,9 +1,9 @@
 import "../Send/Styles.scss";
 
-import { Skeleton } from "antd";
 import React from "react";
 
 import SendV1 from "../../components/SendV1";
+import Skeleton from "../../components/Skeleton";
 import ListOperationsV1 from "../../components/Tables/ListOperationsV1";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
@@ -22,7 +22,7 @@ export default function SectionSendV1(): React.ReactElement {
                     <h1>{t("send.cardTitle")}</h1>
                 </div>
                 <div className="content-body layout-card-content">
-                    {ready ? <SendV1 /> : <Skeleton active />}
+                    {ready ? <SendV1 /> : <Skeleton variant="send" active />}
                 </div>
             </div>
 

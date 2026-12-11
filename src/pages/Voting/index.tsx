@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useMemo } from "react";
 
 import VestingStatusAlert from "../../components/Notification/VestingStatusAlert";
+import Skeleton from "../../components/Skeleton";
 import Voting from "../../components/Voting";
 import ProposalsHistory from "../../components/Voting/ProposalsHistory";
 import { useWalletContext } from "../../context/Wallet";
@@ -35,7 +35,7 @@ export default function SectionVoting(): React.ReactElement {
                         settings.project === "voting" ||
                         settings.project === "roc") && <VestingStatusAlert />}
                 </div>
-                {ready ? <Voting /> : <Skeleton active />}
+                {ready ? <Voting /> : <Skeleton variant="voting" active />}
                 {mipsEnabled && <ProposalsHistory />}
             </div>
         </Fragment>

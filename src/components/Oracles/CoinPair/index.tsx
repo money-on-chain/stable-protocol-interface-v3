@@ -1,7 +1,5 @@
 import "./Styles.scss";
 
-import { Table } from "antd";
-import type { ColumnsType } from "antd/es/table";
 import React, { useMemo, useState } from "react";
 import { formatUnits } from "viem";
 
@@ -22,6 +20,7 @@ import CardHeaderMetrics, {
 import CopyAddress from "../../CopyAddress";
 import InlineWarning from "../../InlineWarning";
 import OperationStatusModal from "../../Modals/OperationStatusModal/OperationStatusModal";
+import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
 
 interface OperationModalInfo {
     operationStatus: string;
@@ -225,12 +224,12 @@ export default function CoinPair(): React.ReactElement {
             });
     };
 
-    const columns: ColumnsType<OracleCoinPairInfo> = [
+    const columns: DataTableColumn<OracleCoinPairInfo>[] = [
         {
-            title: "",
-            key: "explore",
+            header: "",
+            id: "explore",
             width: 44,
-            render: (_value, row) => {
+            render: (row) => {
                 const isExpanded = exploringPair?.pairRaw === row.pairRaw;
 
                 return (
@@ -255,20 +254,18 @@ export default function CoinPair(): React.ReactElement {
             },
         },
         {
-            title: t("oracles.coinpair.table.pair"),
-            dataIndex: "pairName",
-            key: "pairName",
-            render: (pairName: string) =>
+            header: t("oracles.coinpair.table.pair"),
+            id: "pairName",
+            render: ({ pairName }) =>
                 t(`oracles.coinpair.pairMask.${pairName}`, {
                     defaultValue: pairName,
                 }),
         },
         {
-            title: t("oracles.coinpair.table.price"),
-            dataIndex: "price",
-            key: "price",
+            header: t("oracles.coinpair.table.price"),
+            id: "price",
             align: "right",
-            render: (_value, row) => {
+            render: (row) => {
                 if (!row.isPriceContract) {
                     return (
                         <span
@@ -299,20 +296,19 @@ export default function CoinPair(): React.ReactElement {
             },
         },
         {
-            title: t("oracles.coinpair.table.capacity"),
-            key: "capacity",
+            header: t("oracles.coinpair.table.capacity"),
+            id: "capacity",
             align: "right",
-            render: (_value, row) => (
+            render: (row) => (
                 <span>
                     {row.subscribedCount} / {row.maxSubscribedOracles}
                 </span>
             ),
         },
         {
-            title: t("oracles.coinpair.table.status"),
-            dataIndex: "isSubscribed",
-            key: "isSubscribed",
-            render: (isSubscribed: boolean) => (
+            header: t("oracles.coinpair.table.status"),
+            id: "isSubscribed",
+            render: ({ isSubscribed }) => (
                 <span
                     className={
                         isSubscribed
@@ -327,9 +323,9 @@ export default function CoinPair(): React.ReactElement {
             ),
         },
         {
-            title: t("oracles.coinpair.table.action"),
-            key: "action",
-            render: (_value, row) => {
+            header: t("oracles.coinpair.table.action"),
+            id: "action",
+            render: (row) => {
                 const notRegistered =
                     isRegistrationKnown && !isOracleRegistered;
                 const insufficientStake = !row.isSubscribed && !hasEnoughStake;
@@ -380,55 +376,48 @@ export default function CoinPair(): React.ReactElement {
         },
     ];
 
-    const coinPairOraclesColumns: ColumnsType<CoinPairOracleInfo> = [
+    const coinPairOraclesColumns: DataTableColumn<CoinPairOracleInfo>[] = [
         {
-            title: "#",
-            key: "rank",
+            header: "#",
+            id: "rank",
             width: 40,
-            render: (_value, _record, index) => index + 1,
+            render: (row) => sortedCoinPairOracles.indexOf(row) + 1,
         },
         {
-            title: t("oracles.coinpair.explore.owner"),
-            dataIndex: "owner",
-            key: "owner",
+            header: t("oracles.coinpair.explore.owner"),
+            id: "owner",
             width: 160,
-            render: (owner: string) => <CopyAddress address={owner} />,
+            render: ({ owner }) => <CopyAddress address={owner} />,
         },
         {
-            title: t("oracles.coinpair.explore.oracleAddress"),
-            dataIndex: "oracleAddr",
-            key: "oracleAddr",
+            header: t("oracles.coinpair.explore.oracleAddress"),
+            id: "oracleAddr",
             width: 160,
-            render: (oracleAddr: string) => (
-                <CopyAddress address={oracleAddr} />
-            ),
+            render: ({ oracleAddr }) => <CopyAddress address={oracleAddr} />,
         },
         {
-            title: t("oracles.coinpair.explore.stake"),
-            dataIndex: "stake",
-            key: "stake",
+            header: t("oracles.coinpair.explore.stake"),
+            id: "stake",
             align: "right",
             width: 96,
-            render: (stake: bigint) =>
+            render: ({ stake }) =>
                 Number(formatUnits(stake, 18)).toLocaleString(undefined, {
                     maximumFractionDigits: 4,
                 }),
         },
         {
-            title: t("oracles.coinpair.explore.points"),
-            dataIndex: "points",
-            key: "points",
+            header: t("oracles.coinpair.explore.points"),
+            id: "points",
             align: "right",
             width: 72,
-            render: (points: bigint) => points.toString(),
+            render: ({ points }) => points.toString(),
         },
         {
-            title: t("oracles.coinpair.explore.inRound"),
-            dataIndex: "selectedInCurrentRound",
-            key: "selectedInCurrentRound",
+            header: t("oracles.coinpair.explore.inRound"),
+            id: "selectedInCurrentRound",
             align: "center",
             width: 104,
-            render: (selectedInCurrentRound: boolean) => (
+            render: ({ selectedInCurrentRound }) => (
                 <span
                     className={`coinPair__detailTag coinPair__detailTag--${
                         selectedInCurrentRound ? "positive" : "negative"
@@ -441,10 +430,9 @@ export default function CoinPair(): React.ReactElement {
             ),
         },
         {
-            title: t("oracles.coinpair.explore.missedRounds"),
-            dataIndex: "missedSignatureRounds",
-            key: "missedSignatureRounds",
-            render: (missedSignatureRounds: bigint) => {
+            header: t("oracles.coinpair.explore.missedRounds"),
+            id: "missedSignatureRounds",
+            render: ({ missedSignatureRounds }) => {
                 const max = coinPairOracles.maxMissedSigRounds;
                 if (max === 0n) {
                     return (
@@ -654,11 +642,11 @@ export default function CoinPair(): React.ReactElement {
                         })}
                     </InlineWarning>
                 )}
-            <Table<OracleCoinPairInfo>
+            <DataTable<OracleCoinPairInfo>
                 className="coinPair__subscriptionsTable"
-                rowKey="pairRaw"
+                rowKey={(row) => row.pairRaw}
                 columns={columns}
-                dataSource={oracleCoinPairs.data}
+                items={oracleCoinPairs.data}
                 loading={oracleCoinPairs.isLoading}
                 pagination={false}
                 rowClassName={(row) =>
@@ -666,12 +654,12 @@ export default function CoinPair(): React.ReactElement {
                         ? "coinPair__row--expanded"
                         : ""
                 }
-                scroll={{ x: 760 }}
-                expandable={{
-                    expandedRowKeys: exploringPair
-                        ? [exploringPair.pairRaw]
-                        : [],
-                    expandedRowRender: (row) => {
+                testId="coinpair-subscriptions-table"
+                label={t("oracles.coinpair.cardTitle")}
+                loadingText={t("common.dataTable.loading")}
+                expandedRow={{
+                    isExpanded: (row) => exploringPair?.pairRaw === row.pairRaw,
+                    render: (row) => {
                         const pair = t(
                             `oracles.coinpair.pairMask.${row.pairName}`,
                             { defaultValue: row.pairName }
@@ -807,11 +795,11 @@ export default function CoinPair(): React.ReactElement {
                                         </div>
                                     </div>
                                 ) : (
-                                    <Table<CoinPairOracleInfo>
+                                    <DataTable<CoinPairOracleInfo>
                                         className="coinPair__oraclesTable"
-                                        rowKey="owner"
+                                        rowKey={(row) => row.owner}
                                         columns={coinPairOraclesColumns}
-                                        dataSource={sortedCoinPairOracles}
+                                        items={sortedCoinPairOracles}
                                         pagination={false}
                                         rowClassName={(oracleRow) =>
                                             ownAddress &&
@@ -820,20 +808,20 @@ export default function CoinPair(): React.ReactElement {
                                                 ? "coinPair__oracleRow--own"
                                                 : ""
                                         }
-                                        scroll={{ x: 560 }}
-                                        locale={{
-                                            emptyText: t(
-                                                "oracles.coinpair.explore.empty"
-                                            ),
-                                        }}
+                                        testId="coinpair-oracles-table"
+                                        label={t(
+                                            "oracles.coinpair.explore.subtitle"
+                                        )}
+                                        emptyText={t(
+                                            "oracles.coinpair.explore.empty"
+                                        )}
                                     />
                                 )}
                             </div>
                         );
                     },
-                    expandIconColumnIndex: -1,
                 }}
-                locale={{ emptyText: t("oracles.coinpair.table.empty") }}
+                emptyText={t("oracles.coinpair.table.empty")}
             />
             {isOperationModalVisible && (
                 <OperationStatusModal

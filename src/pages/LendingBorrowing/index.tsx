@@ -1,12 +1,10 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useMemo } from "react";
 
-import VestingStatusAlert from "../../components/Notification/VestingStatusAlert";
 import LendingBorrowing from "../../components/LendingBorrowing";
+import Skeleton from "../../components/Skeleton";
 import { useWalletContext } from "../../context/Wallet";
-import settings from "../../settings/settings.json";
 
 export default function SectionVoting(): React.ReactElement {
     const {
@@ -28,7 +26,11 @@ export default function SectionVoting(): React.ReactElement {
     return (
         <Fragment>
             <div className="">
-                {ready ? <LendingBorrowing /> : <Skeleton active />}
+                {ready ? (
+                    <LendingBorrowing />
+                ) : (
+                    <Skeleton variant="lending" active />
+                )}
             </div>
         </Fragment>
     );

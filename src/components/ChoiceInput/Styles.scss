@@ -1,0 +1,102 @@
+.choice-input {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-txt-primary);
+    font: inherit;
+    line-height: 14px;
+    cursor: pointer;
+
+    &__native {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+    }
+
+    &__indicator {
+        position: relative;
+        flex: 0 0 auto;
+        box-sizing: border-box;
+        border: 1px solid var(--color-controls-foreground-off);
+        background: var(--color-controls-background);
+        width: 16px;
+        height: 16px;
+        pointer-events: none;
+
+        &::after {
+            position: absolute;
+            content: "";
+            opacity: 0;
+        }
+    }
+
+    &__label {
+        padding: 0 8px;
+    }
+
+    &__native:checked + &__indicator {
+        border-color: var(--color-controls-foreground-on);
+        &::after {
+            opacity: 1;
+        }
+    }
+
+    &__native:focus-visible + &__indicator {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 3px;
+    }
+
+    &__native:disabled {
+        cursor: not-allowed;
+        ~ .choice-input__label {
+            color: var(--color-txt-secondary);
+        }
+        + .choice-input__indicator {
+            border-color: var(--color-controls-foreground-disabled);
+            background: var(
+                --color-controls-disabled,
+                var(--color-controls-background)
+            );
+        }
+    }
+
+    &__native:disabled:checked + &__indicator::after {
+        opacity: 0.4;
+    }
+
+    &--checkbox &__native {
+        width: 24px;
+        height: 24px;
+    }
+
+    &--radio &__indicator {
+        border-radius: 50%;
+        &::after {
+            inset: 3px;
+            border-radius: 50%;
+            background: var(--color-controls-foreground-on);
+        }
+    }
+
+    &--checkbox &__indicator {
+        width: 24px;
+        height: 24px;
+        border-color: var(--color-controls-foreground-on);
+        border-radius: 2px;
+        &::after {
+            top: 1px;
+            left: 7px;
+            width: 6px;
+            height: 16px;
+            border: solid var(--color-controls-foreground-on);
+            border-width: 0 2px 2px 0;
+            transform: rotate(40deg);
+        }
+    }
+}

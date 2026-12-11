@@ -1,4 +1,3 @@
-import { Space } from "antd";
 import { Trans } from "react-i18next";
 import { useAccount, useSwitchChain } from "wagmi";
 
@@ -30,7 +29,7 @@ export function NetworkGuard() {
             type="error"
             title={t("notification.networkGuard.title")}
             content={
-                <Space direction="vertical" size={8}>
+                <div style={{ display: "inline-flex", flexDirection: "column", gap: 8 }}>
                     <span>
                         <Trans
                             i18nKey="notification.networkGuard.content"
@@ -39,7 +38,7 @@ export function NetworkGuard() {
                         />
                     </span>
                     {switchError && <span>{switchError}</span>}
-                </Space>
+                </div>
             }
             actions={[
                 {

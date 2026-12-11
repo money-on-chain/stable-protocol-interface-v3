@@ -1,9 +1,9 @@
-import { Modal } from "antd";
 import React, { useMemo, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { systemStatusV1 } from "../../helpers/performanceV1";
 import { useProjectTranslation } from "../../helpers/translations";
+import Modal from "../Modal";
 import GlobalStatusModalV1 from "../Modals/GlobalStatusV1";
 import CollateralV1 from "./collateral";
 import GlobalMetricsV1 from "./globalMetrics";

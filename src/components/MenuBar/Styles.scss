@@ -10,10 +10,10 @@
     border-bottom: var(--card-border);
     background: var(--surface-color-1);
     padding: 0 var(--card-padding);
-    width: 100vw;
+    width: var(--menu-viewport-width, 100%);
     min-width: 1184px;
     min-height: 64px;
-    margin-left: min(0px, calc(50% - 50vw));
+    margin-left: min(0px, calc((100% - var(--menu-viewport-width, 100%)) / 2));
 }
 
 .menu-bar--floating {

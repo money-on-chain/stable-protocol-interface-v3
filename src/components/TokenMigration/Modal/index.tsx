@@ -1,9 +1,9 @@
 import "./style.scss";
 
-import Modal from "antd/lib/modal/Modal";
 import React, { useState } from "react";
 
 import { useProjectTranslation } from "../../../helpers/translations";
+import Modal from "../../Modal";
 import Swap from "../Swap";
 
 // If you know the props type, replace 'unknown' with the correct interface

@@ -53,43 +53,23 @@ $breakpoint-mobile: 600px;
     // height: 430px;
 
     .withdraw__table {
-        .ant-table {
-            margin-bottom: 20px;
-        }
-        .ant-table table {
+        margin-bottom: 20px;
+
+        table {
             border-spacing: 0 4px;
             width: 100%;
         }
-        .ant-table-tbody > tr.ant-table-row > td {
-            border: 0 !important;
+
+        tbody > tr > td {
+            border: 0;
             border-radius: var(--card-border-radius);
             background: var(
                 --staking-withdraw-row-background,
                 var(--surface-color-2)
             );
-            padding: 0 !important;
-            height: auto !important;
+            padding: 0;
             vertical-align: middle;
         }
-        .ant-table-tbody > tr.ant-table-row:hover > td,
-        .ant-table-tbody > tr > td.ant-table-cell-row-hover {
-            background: var(
-                --staking-withdraw-row-background,
-                var(--surface-color-2)
-            ) !important;
-        }
-    }
-    .ant-pagination {
-        display: none;
-    }
-
-    .ant-table-body::-webkit-scrollbar {
-        width: 0px; /* Hide vertical scrollbar with WebKit */
-    }
-
-    .ant-table-body {
-        -ms-overflow-style: none; /* Hide scrollbar in IE/Edge */
-        scrollbar-width: none; /* Hide scrollbar in Firefox */
     }
 }
 

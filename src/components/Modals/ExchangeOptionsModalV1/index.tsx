@@ -1,12 +1,13 @@
-import { Button, Modal } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { TokenSettings } from "../../../helpers/currencies";
 import { useProjectTranslation } from "../../../helpers/translations";
+import Button from "../../Button";
 import CopyAddress from "../../CopyAddress";
 import DisplayAmount from "../../DisplayAmount";
+import Modal from "../../Modal";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
 export type ExchangeModeV1 = "mintBPro" | "mintDoc" | "redeemBPro" | "redeemDoc";
