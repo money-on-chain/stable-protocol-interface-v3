@@ -107,7 +107,9 @@ export default function Skeleton(): JSX.Element {
                     key: "veto-withdraw",
                     label: t("voting.veto.alert.cta"),
                     type: "primary",
-                    onClick: () => navigate("/veto/withdraw"),
+                    onClick: () => {
+                        void navigate("/veto/withdraw");
+                    },
                 },
             ],
         };
