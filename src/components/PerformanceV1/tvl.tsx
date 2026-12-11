@@ -15,7 +15,7 @@ export default function TVLV1(): JSX.Element {
 
     const tvl = useMemo(
         () =>
-            status
+            status?.getBucketNBTC != null
                 ? mulPrecision(status.getBucketNBTC, status.getBitcoinPrice)
                 : 0n,
         [status]

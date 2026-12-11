@@ -3,6 +3,7 @@ import React, {
     useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from "react";
@@ -83,6 +84,7 @@ import {
     exchangeMethodCombined,
     TokenContract,
 } from "../helpers/exchange";
+import { getDisplayPricesV1 } from "../helpers/pricesV1";
 import {
     loadVestingAddressesFromLocalStorage,
     saveVestingAddressesToLocalStorage,
@@ -238,6 +240,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             ? (contractsAddressV1 ?? undefined)
             : undefined,
         REFRESH_INTERVAL_CONTRACT_PROTOCOL_STATUS
+    );
+
+    // Off-chain prices are display-only on moc-v1 (see helpers/pricesV1).
+    // react-query keeps the last good data after a failed refetch, so drop it
+    // on error rather than showing a frozen price over the on-chain one.
+    const offChainPricesError = offChainPricesAPI.error;
+    const displayPricesV1 = useMemo(
+        () =>
+            getDisplayPricesV1(
+                contractProtocolStatusV1.data,
+                offChainPricesError ? undefined : offChainPrices
+            ),
+        [contractProtocolStatusV1.data, offChainPrices, offChainPricesError]
     );
 
     const priceProvider = usePriceProvider(
@@ -685,12 +700,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             skip: "0",
         }).toString();
 
+        const requestStartedAt = performance.now();
         api<VestingResponse>("get", url.toString())
             .then((response) => {
                 saveUserVesting(response as VestingResponse);
             })
             .catch((error: Error) => {
-                console.error(error);
+                console.error(
+                    `[Vesting] Request failed after ${Math.round(performance.now() - requestStartedAt)} ms:`,
+                    error
+                );
             });
     }, [address, saveUserVesting]);
 
@@ -753,7 +772,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         caIndex: number,
         onTransaction: OnTransaction,
         onReceipt: OnReceipt
-    ): Promise<void> => {
+    ): Promise<TransactionReceipt | undefined> => {
         if (!contractsAddress) return;
 
         const approveInfo = ApproveTokenContract(
@@ -764,7 +783,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         );
         if (approveInfo.token) {
             const interfaceContext = buildInterfaceContext();
-            await AllowanceAmount(
+            return await AllowanceAmount(
                 interfaceContext,
                 approveInfo.token,
                 approveInfo.contractAllow,
@@ -1468,6 +1487,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
                 userBalance,
                 contractsAddressV1,
                 contractProtocolStatusV1,
+                displayPricesV1,
                 userBalanceV1,
                 interfaceMintBProV1,
                 interfaceMintDocV1,

@@ -1,3 +1,4 @@
+import type { i18n as I18nInstance } from "i18next";
 import React from "react";
 import { formatUnits } from "viem";
 
@@ -10,10 +11,9 @@ import {
 
 const NUMBER_LOCALE = "en-US";
 
-interface I18n {
-    languages: readonly string[];
-    t?: (key: string, options?: { defaultValue?: string }) => string;
-}
+type I18n = Pick<I18nInstance, "languages"> & {
+    t?: I18nInstance["t"];
+};
 
 interface PrecisionNumbersProps {
     amount: bigint;

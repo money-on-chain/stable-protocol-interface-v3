@@ -1,3 +1,4 @@
+import { readContract } from "@wagmi/core";
 import type { AxiosError } from "axios";
 import axios from "axios";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -6,12 +7,12 @@ import type { TransactionReceipt } from "viem";
 import { decodeEvents } from "../../backend/transaction";
 import { useWalletContext } from "../../context/Wallet";
 import { TokenSettings } from "../../helpers/currencies";
-import { UserTokenAllowance } from "../../helpers/exchange";
-import { calculateLimit } from "../../helpers/exchange";
+import { ApproveTokenContract, calculateLimit } from "../../helpers/exchange";
 import { useProjectTranslation } from "../../helpers/translations";
 import { API_OPERATIONS_BASE } from "../../services/apiConfig";
 import type { AllowanceStep, CommissionsState } from "../../types/status";
 import { ALLOWANCE_STEPS } from "../../types/status";
+import { config } from "../../wagmiConfig";
 import CopyAddress from "../CopyAddress";
 import DisplayAmount from "../DisplayAmount";
 import ModalAllowanceOperation from "../Modals/Allowance";
@@ -94,9 +95,11 @@ export default function ConfirmOperation(
     const { t, i18n, ns } = useProjectTranslation();
     const space: string = "\u00A0";
 
-    const { userBalance, interfaceExchangeMethod } = useWalletContext();
+    const { userBalance, interfaceExchangeMethod, contractsAddress, address } = useWalletContext();
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
+    const submittingOperation = useRef(false);
+    const checkingAllowances = useRef(false);
 
     const [txID, setTxID] = useState<string>("");
     const [opID, setOpID] = useState<number | null>(null);
@@ -312,48 +315,32 @@ export default function ConfirmOperation(
         setShowModalAllowancePayAnotherToken(false);
     };
 
-    const showAllowancePayCurrencyExchange = (): boolean => {
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            currencyYouExchange,
-            caIndex
-        );
-        return amountYouExchangeLimit > tokenAllowance;
+    const currentAllowance = async (tokenName: string, receiveName: string): Promise<bigint> => {
+        if (!contractsAddress || !address) throw new Error("Wallet or contracts are not ready for approval");
+        const { token, contractAllow } = ApproveTokenContract(contractsAddress, tokenName, receiveName, caIndex);
+        const allowance = await readContract(config, {
+            address: token.address,
+            abi: token.abi,
+            functionName: "allowance",
+            args: [address, contractAllow.address],
+        });
+        if (typeof allowance !== "bigint") throw new Error(`Could not read ${tokenName} allowance`);
+        return allowance;
     };
 
-    const showAllowancePayCommissionCA = (): boolean => {
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            `CA_${caIndex}`,
-            caIndex
-        );
+    const showAllowancePayCurrencyExchange = async (): Promise<boolean> =>
+        amountYouExchangeLimit > await currentAllowance(currencyYouExchange, currencyYouReceive);
 
-        return commissionsByKey[`CA_${caIndex}`].commission > tokenAllowance;
-    };
+    const showAllowancePayCommissionCA = async (): Promise<boolean> =>
+        calculateLimit(commissionsByKey[`CA_${caIndex}`].commission, slippageTolerance / 100) >
+        await currentAllowance(`CA_${caIndex}`, `CA_${caIndex}`);
 
-    const showAllowancePayAnotherToken = (): boolean => {
-        if (operationType !== "COMBINED_REDEEM") return false;
-        let tokenName: string = "";
-        if (operationType === "COMBINED_REDEEM") {
-            tokenName = `TP_${tpIndex}`;
-        }
+    const showAllowancePayAnotherToken = async (): Promise<boolean> =>
+        operationType === "COMBINED_REDEEM" &&
+        amountAnotherToken.amount > await currentAllowance(`TP_${tpIndex}`, `TP_${tpIndex}`);
 
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            tokenName,
-            caIndex
-        );
-
-        return amountAnotherToken.amount > tokenAllowance;
-    };
-
-    const showAllowancePayCommissionFeeToken = (): boolean => {
-        //const caIndex = getCAIndex(currencyYouExchange, currencyYouReceive);
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            `TF_${caIndex}`,
-            caIndex
-        );
+    const showAllowancePayCommissionFeeToken = async (): Promise<boolean> => {
+        const tokenAllowance = await currentAllowance(`TF_${caIndex}`, `TF_${caIndex}`);
         const payingFeeWithFeeToken = selectedFeeCurrency === "TF";
 
         if (
@@ -365,64 +352,72 @@ export default function ConfirmOperation(
             // show allowance window
             return true;
         } else if (payingFeeWithFeeToken) {
-            return commissionsByKey["FeeToken"].commission > tokenAllowance;
+            return (commissionsByKey["FeeToken"].commission * 150n) / 100n > tokenAllowance;
         }
 
         return false;
     };
 
-    const onSendTransaction = (
+    const onSendTransaction = async (
         startPoint: AllowanceStep = "AllowancePayCommissionCA"
-    ): void => {
-        const startIndex = ALLOWANCE_STEPS.indexOf(startPoint);
+    ): Promise<void> => {
+        if (checkingAllowances.current || submittingOperation.current) return;
+        checkingAllowances.current = true;
+        try {
+            const startIndex = ALLOWANCE_STEPS.indexOf(startPoint);
 
-        for (let i = startIndex; i < ALLOWANCE_STEPS.length; i++) {
-            const step = ALLOWANCE_STEPS[i];
+            for (let i = startIndex; i < ALLOWANCE_STEPS.length; i++) {
+                const step = ALLOWANCE_STEPS[i];
 
-            if (step === "AllowancePayCommissionCA") {
-                if (
-                    operationType === "SWAP_TPFORTP" ||
-                    operationType === "SWAP_TCFORTP" ||
-                    operationType === "SWAP_TPFORTC"
-                ) {
-                    if (showAllowancePayCommissionCA()) {
-                        onShowModalAllowancePayCommission();
+                if (step === "AllowancePayCommissionCA") {
+                    if (
+                        operationType === "SWAP_TPFORTP" ||
+                        operationType === "SWAP_TCFORTP" ||
+                        operationType === "SWAP_TPFORTC"
+                    ) {
+                        if (await showAllowancePayCommissionCA()) {
+                            onShowModalAllowancePayCommission();
+                            return;
+                        }
+                    }
+                }
+
+                if (step === "AllowancePayCommissionFeeToken") {
+                    if (await showAllowancePayCommissionFeeToken()) {
+                        onShowModalAllowancePayCommissionFeeToken();
                         return;
                     }
                 }
-            }
 
-            if (step === "AllowancePayCommissionFeeToken") {
-                if (showAllowancePayCommissionFeeToken()) {
-                    onShowModalAllowancePayCommissionFeeToken();
+                if (step === "AllowancePayCurrencyExchange") {
+                    if (await showAllowancePayCurrencyExchange()) {
+                        onShowModalAllowancePayCurrencyExchange();
+                        return;
+                    }
+                }
+
+                if (step === "AllowancePayAnotherToken") {
+                    if (await showAllowancePayAnotherToken()) {
+                        onShowModalAllowancePayAnotherToken();
+                        return;
+                    }
+                }
+
+                if (step === "SubmitOperationTransaction") {
+                    onRealSendTransaction();
                     return;
                 }
             }
-
-            if (step === "AllowancePayCurrencyExchange") {
-                if (showAllowancePayCurrencyExchange()) {
-                    onShowModalAllowancePayCurrencyExchange();
-                    return;
-                }
-            }
-
-            if (step === "AllowancePayAnotherToken") {
-                if (showAllowancePayAnotherToken()) {
-                    onShowModalAllowancePayAnotherToken();
-                    return;
-                }
-            }
-
-            if (step === "SubmitOperationTransaction") {
-                onRealSendTransaction();
-                return;
-            }
+        } catch (error) {
+            console.error("Could not verify allowances:", error);
+            setStatus("ERROR");
+        } finally {
+            checkingAllowances.current = false;
         }
     };
 
     const onRealSendTransaction = (): void => {
-        // Real send transaction
-        setStatus("SIGN");
+        if (submittingOperation.current) return;
 
         let tokenAmount: bigint;
         let limitAmount: bigint;
@@ -451,6 +446,8 @@ export default function ConfirmOperation(
             throw new Error("Invalid type operation");
         }
 
+        submittingOperation.current = true;
+        setStatus("SIGN");
         void interfaceExchangeMethod(
             currencyYouExchange,
             currencyYouReceive,
@@ -464,8 +461,10 @@ export default function ConfirmOperation(
             onTransaction,
             onReceipt
         )
-            .then((/*value*/) => {
-                //console.warn("DONE!");
+            .then((receipt) => {
+                if (!receipt || typeof receipt !== "object" || !("status" in receipt) || receipt.status !== "success") {
+                    throw new Error("Operation transaction did not succeed");
+                }
             })
             .catch((error: AxiosError) => {
                 if (error.response) {
@@ -492,6 +491,9 @@ export default function ConfirmOperation(
                     console.error("Error setting up request:", error.message);
                     setStatus("ERROR");
                 }
+            })
+            .finally(() => {
+                submittingOperation.current = false;
             });
     };
 
@@ -561,7 +563,6 @@ export default function ConfirmOperation(
     };
 
     const onClose = (): void => {
-        setStatus("SUBMIT");
         onCloseModal();
     };
 
@@ -869,7 +870,7 @@ export default function ConfirmOperation(
                                 type="button"
                                 className="button"
                                 data-testid="confirm-operation-submit"
-                                onClick={() => onSendTransaction()}
+                                onClick={() => { void onSendTransaction(); }}
                             >
                                 {t("exchange.buttonConfirm")}
                             </button>
@@ -943,7 +944,7 @@ export default function ConfirmOperation(
                 currencyYouReceive={currencyYouReceive}
                 amountYouExchangeLimit={amountYouExchangeLimit}
                 //amountYouReceiveLimit={amountYouReceiveLimit}
-                onCallback={onSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={false}
                 caIndex={caIndex}
             />
@@ -965,7 +966,7 @@ export default function ConfirmOperation(
                         : commissionsByKey["FeeToken"].commission
                 }
                 //amountYouReceiveLimit={commissionFeeToken}
-                onCallback={onSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={disAllowanceFeeToken}
                 caIndex={caIndex}
             />
@@ -981,7 +982,7 @@ export default function ConfirmOperation(
                     slippageTolerance / 100
                 )}
                 //amountYouReceiveLimit={commissionFeeToken}
-                onCallback={onSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={false}
                 caIndex={caIndex}
             />
@@ -993,7 +994,7 @@ export default function ConfirmOperation(
                 currencyYouExchange={anotherTokenName}
                 currencyYouReceive={anotherTokenName}
                 amountYouExchangeLimit={amountAnotherToken.amount}
-                onCallback={onSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={false}
                 caIndex={caIndex}
             />

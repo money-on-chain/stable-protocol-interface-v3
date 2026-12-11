@@ -1,4 +1,5 @@
 import {
+    readContract,
     simulateContract,
     waitForTransactionReceipt,
     writeContract,
@@ -146,9 +147,9 @@ const approveStakingMachine = async (
     onReceipt: OnReceipt
 ): Promise<TransactionReceipt | undefined> => {
     const { address, contracts } = interfaceContext;
-    if (!contracts) return;
-    if (!contracts.StakingMachine) return;
-    if (!contracts.TG) return;
+    if (!contracts?.StakingMachine || !contracts.TG) {
+        throw new Error("Staking approval contracts are not configured");
+    }
     const StakingMachine = contracts.StakingMachine;
     const TG = contracts.TG;
 
@@ -166,6 +167,19 @@ const approveStakingMachine = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForTransactionReceipt(config, { hash: txHash });
+
+    if (receipt.status !== "success") {
+        throw new Error(`Staking approval ${txHash} reverted`);
+    }
+    const approvedAmount = await readContract(config, {
+        address: TG.address,
+        abi: TG.abi,
+        functionName: "allowance",
+        args: [address, StakingMachine.address],
+    });
+    if (typeof approvedAmount !== "bigint" || approvedAmount < amount) {
+        throw new Error(`Staking approval ${txHash} did not establish the requested allowance`);
+    }
 
     if (onReceipt) onReceipt(receipt);
 

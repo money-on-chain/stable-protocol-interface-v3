@@ -26,15 +26,21 @@ interface ModalConfirmOperationProps {
     totalAmountReceiveInFiat: bigint;
 }
 
-export default function ModalConfirmOperation(
-    props: ModalConfirmOperationProps
-): React.ReactElement {
+export default function ModalConfirmOperation(props: ModalConfirmOperationProps): React.ReactElement {
     const { /*onClear,*/ inputValidationError } = props;
 
     const { t } = useProjectTranslation();
     const [visible, setVisible] = useState<boolean>(false);
+    const [quote, setQuote] = useState<ModalConfirmOperationProps | null>(null);
 
     const showModal = (): void => {
+        setQuote({
+            ...props,
+            commissionsByKey: Object.fromEntries(
+                Object.entries(props.commissionsByKey).map(([key, value]) => [key, { ...value }])
+            ),
+            amountAnotherToken: { ...props.amountAnotherToken },
+        });
         setVisible(true);
     };
 
@@ -58,22 +64,21 @@ export default function ModalConfirmOperation(
             >
                 {t("exchange.buttonPrimary")}
             </Button>
-            {visible && (
-                <Modal
-                    title={t("exchange.modalTitle")}
-                    width={505}
-                    open={visible}
-                    onCancel={hideModal}
-                    footer={null}
-                    className="ModalConfirmOperation"
-                    closable={false}
-                    centered={true}
-                    maskClosable={false}
-                    maskStyle={{}}
-                >
-                    <ConfirmOperation {...props} onCloseModal={hideModal} />
-                </Modal>
-            )}
+            <Modal
+                title={t("exchange.modalTitle")}
+                width={505}
+                open={visible}
+                onCancel={hideModal}
+                destroyOnClose
+                footer={null}
+                className="ModalConfirmOperation"
+                closable={false}
+                centered={true}
+                maskClosable={false}
+                maskStyle={{}}
+            >
+                {quote && <ConfirmOperation {...quote} onCloseModal={hideModal} />}
+            </Modal>
         </div>
     );
 }

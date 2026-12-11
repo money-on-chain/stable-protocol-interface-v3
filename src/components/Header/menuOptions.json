@@ -63,8 +63,7 @@
                 "className": "logo-liquidity-mining",
                 "path": "/liquidity-mining",
                 "allowedProjects": [
-                    "moc-v1",
-                    "roc"
+                    "moc-v1"
                 ]
             }
         ]

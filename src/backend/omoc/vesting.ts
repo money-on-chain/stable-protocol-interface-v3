@@ -1,4 +1,5 @@
 import {
+    readContract,
     simulateContract,
     waitForTransactionReceipt,
     writeContract,
@@ -52,8 +53,7 @@ const approve = async (
     onReceipt: OnReceipt
 ): Promise<TransactionReceipt | undefined> => {
     const { address, contracts } = interfaceContext;
-    if (!contracts) return;
-    if (!contracts.VestingMachine) return;
+    if (!contracts?.VestingMachine) throw new Error("Vesting machine is not configured");
     const VestingMachine = contracts.VestingMachine;
 
     const { request } = await simulateContract(config, {
@@ -70,6 +70,10 @@ const approve = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForTransactionReceipt(config, { hash: txHash });
+
+    if (receipt.status !== "success") {
+        throw new Error(`Vesting approval ${txHash} reverted`);
+    }
 
     if (onReceipt) onReceipt(receipt);
 
@@ -344,10 +348,9 @@ const approveStakingMachine = async (
     onReceipt: OnReceipt
 ): Promise<TransactionReceipt | undefined> => {
     const { address, contracts } = interfaceContext;
-    if (!contracts) return;
-    if (!contracts.StakingMachine) return;
-    if (!contracts.TG) return;
-    if (!contracts.VestingMachine) return;
+    if (!contracts?.StakingMachine || !contracts.TG || !contracts.VestingMachine) {
+        throw new Error("Vesting staking approval contracts are not configured");
+    }
     const StakingMachine = contracts.StakingMachine;
     const TG = contracts.TG;
     const VestingMachine = contracts.VestingMachine;
@@ -374,6 +377,19 @@ const approveStakingMachine = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForTransactionReceipt(config, { hash: txHash });
+
+    if (receipt.status !== "success") {
+        throw new Error(`Vesting staking approval ${txHash} reverted`);
+    }
+    const approvedAmount = await readContract(config, {
+        address: TG.address,
+        abi: TG.abi,
+        functionName: "allowance",
+        args: [vestingAddress, StakingMachine.address],
+    });
+    if (typeof approvedAmount !== "bigint" || approvedAmount < amount) {
+        throw new Error(`Vesting staking approval ${txHash} did not establish the requested allowance`);
+    }
 
     if (onReceipt) onReceipt(receipt);
 

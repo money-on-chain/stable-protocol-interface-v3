@@ -27,6 +27,11 @@ const onErrorGetInvalidPeek = (): MultiCallErrorResult => {
     return { value: [0n, false] };
 };
 
+// Bucket reads feed the off-chain BPro price recompute (helpers/pricesV1).
+// A failed uint256 read would otherwise default to 0n — and nDoc = 0n would
+// treat all bucket RBTC as free and overstate BPro — so keep failures as null.
+const onErrorNull = (): MultiCallErrorResult => ({ value: null });
+
 const peekResultType = [
     { internalType: "bytes32", name: "", type: "bytes32" },
     { internalType: "bool", name: "", type: "bool" },
@@ -130,6 +135,7 @@ export function useContractProtocolStatusV1(
                 args: [BUCKET_C0],
                 resultType: "uint256",
                 keys: ["getBucketNBTC"],
+                onError: onErrorNull,
             },
             {
                 contract: MoCState,
@@ -137,6 +143,7 @@ export function useContractProtocolStatusV1(
                 args: [BUCKET_C0],
                 resultType: "uint256",
                 keys: ["getBucketNDoc"],
+                onError: onErrorNull,
             },
             {
                 contract: MoCState,
@@ -144,6 +151,7 @@ export function useContractProtocolStatusV1(
                 args: [BUCKET_C0],
                 resultType: "uint256",
                 keys: ["getBucketNBPro"],
+                onError: onErrorNull,
             },
             {
                 contract: Moc,
