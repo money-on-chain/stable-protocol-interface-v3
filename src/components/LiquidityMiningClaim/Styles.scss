@@ -9,13 +9,3 @@ $breakpoint-mobile: 600px;
         gap: var(--layout-module-gap-vertical);
     }
 }
-
-.claimStatus__hash {
-    width: 100%;
-    text-align: center;
-    overflow-wrap: anywhere;
-
-    a {
-        color: var(--color-txt-highlight);
-    }
-}
