@@ -677,7 +677,11 @@ const sendWithExecFee = async (
         // Any exception here means we're not dealing with a local hardhat node.
     }
 
-    const { request } = await simulateContract(config, configParams);
+    // Anvil 1.10.1 treats an eth_call without gasPrice as fee-free and sets
+    // BASEFEE to zero. Rootstock's BASEFEE is its block minimum gas price, so
+    // use a legacy 22,000,000 wei gasPrice for simulation only.
+    const { request } = await simulateContract(config, { ...configParams, gasPrice: 22_000_000n });
+    delete request.gasPrice;
 
     // We may have simulated a request with a 0 execution fee
     // if we're dealing with a local hardhat node.
