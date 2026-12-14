@@ -3,6 +3,11 @@ import type { TransactionReceipt } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { TokenSettings } from "../../../helpers/currencies";
+import {
+    addPendingOperationV1,
+    pendingExchangeRawV1,
+    settlePendingOperationV1,
+} from "../../../helpers/pendingOperationsV1";
 import { useProjectTranslation } from "../../../helpers/translations";
 import Button from "../../Button";
 import CopyAddress from "../../CopyAddress";
@@ -10,7 +15,11 @@ import DisplayAmount from "../../DisplayAmount";
 import Modal from "../../Modal";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
-export type ExchangeModeV1 = "mintBPro" | "mintDoc" | "redeemBPro" | "redeemDoc";
+export type ExchangeModeV1 =
+    | "mintBPro"
+    | "mintDoc"
+    | "redeemBPro"
+    | "redeemDoc";
 
 // Snapshot of everything the confirm dialog needs to render, captured by
 // ExchangeV1 at submit time (see its onSubmitButton) so the modal's numbers
@@ -108,6 +117,7 @@ export default function ExchangeOptionsModalV1(
         interfaceRedeemFreeDocV1,
         userBalanceV1,
         userBaseCoinBalance,
+        address,
     } = useWalletContext();
 
     const [status, setStatus] = useState<TxStatus>("confirm");
@@ -130,8 +140,16 @@ export default function ExchangeOptionsModalV1(
 
     if (!data) return null;
 
-    const { mode, amount, receiveAmount, exchangingUSD, feeAmount, feeToken, feePercent, feeUSD } =
-        data;
+    const {
+        mode,
+        amount,
+        receiveAmount,
+        exchangingUSD,
+        feeAmount,
+        feeToken,
+        feePercent,
+        feeUSD,
+    } = data;
 
     const isMint = mode === "mintBPro" || mode === "mintDoc";
     const sourceToken = MODE_TOKEN[mode];
@@ -160,6 +178,13 @@ export default function ExchangeOptionsModalV1(
             setTxHash(hash);
             setStatus("pending");
             onConfirm("pending", hash);
+            // Show it in the operations list until the indexer catches up.
+            if (address)
+                addPendingOperationV1(
+                    hash,
+                    address,
+                    pendingExchangeRawV1(data)
+                );
         };
         const onReceipt = (): void => {
             // no-op — status/balance are refreshed after the receipt below
@@ -206,6 +231,7 @@ export default function ExchangeOptionsModalV1(
 
         if (!receipt) return;
 
+        settlePendingOperationV1(receipt.transactionHash, receipt);
         const finalStatus = receipt.status === "success" ? "success" : "error";
         setStatus(finalStatus);
         onConfirm(finalStatus, receipt.transactionHash);
@@ -524,9 +550,7 @@ export default function ExchangeOptionsModalV1(
                         <div className="cta-container">
                             <div className="tx-feedback-container">
                                 <div className="tx-feedback-icon tx-logo-status">
-                                    <div
-                                        className={STATUS_ICON[status]}
-                                    ></div>
+                                    <div className={STATUS_ICON[status]}></div>
                                 </div>
                                 <p
                                     className="tx-feedback-text"
@@ -542,9 +566,7 @@ export default function ExchangeOptionsModalV1(
                                     onClick={onClose}
                                     data-testid="exchange-v1-modal-close"
                                 >
-                                    {t(
-                                        "staking.modal.StatusModal_Modal_Close"
-                                    )}
+                                    {t("staking.modal.StatusModal_Modal_Close")}
                                 </button>
                             </div>
                         </div>
