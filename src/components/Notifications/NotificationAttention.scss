@@ -1,0 +1,39 @@
+.notification-surface-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    border-radius: inherit;
+    pointer-events: none;
+    // The ring stays inside the surface even when the card clips overflow.
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 2px;
+        background: linear-gradient(
+            115deg,
+            #7b9bff,
+            #c28ef1 35%,
+            #eaa5c7 60%,
+            #79d8ed
+        );
+        -webkit-mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+        mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow:
+            inset 0 0 16px 2px #9b9cf04d,
+            0 0 22px 3px #b18be059;
+    }
+}

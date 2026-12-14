@@ -21,7 +21,10 @@ export const GlobalNotificationCenter: React.FC<
     return (
         <NotificationCenter
             notifications={notifications.filter(
-                (item) => item.placement !== "toast"
+                (item) =>
+                    item.placement !== "toast" &&
+                    item.placement !== "history" &&
+                    !item.hidden
             )}
             onNotificationDismiss={dismiss}
             className={className}

@@ -128,7 +128,6 @@ export default function Skeleton(): JSX.Element {
                 <RpcErrorAlert
                     error={rpcError}
                     onRetry={() => void retryConnection()}
-                    onDismiss={clearRpcError}
                 />
             )}
             {protocolNotification && (

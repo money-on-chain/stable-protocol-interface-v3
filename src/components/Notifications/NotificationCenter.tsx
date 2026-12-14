@@ -4,6 +4,7 @@ import {
     type AppNotificationVisibilityChangeReason,
     BaseAppNotification,
 } from "./BaseAppNotification";
+import { notificationTimeout } from "./notificationPolicy";
 import type { NotificationCenterItem, NotificationCenterProps } from "./types";
 
 /**
@@ -22,6 +23,8 @@ import type { NotificationCenterItem, NotificationCenterProps } from "./types";
  */
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     notifications,
+    paused,
+    visibleIds,
     onNotificationDismiss,
     className,
     style,
@@ -43,6 +46,15 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     lingerMs: _lingerMs,
                     placement: _placement,
                     itemOnDismiss,
+                    scope: _scope,
+                    groupId: _groupId,
+                    revision,
+                    kind: _kind,
+                    requiresAction: _requiresAction,
+                    attention: _attention,
+                    attentionTarget: _attentionTarget,
+                    hidden: _hidden,
+                    record: _record,
                     // The rest of props will go to BaseAppNotification.
                     ...appNotificationProps
                 } = item;
@@ -57,24 +69,27 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     onNotificationDismiss?.(id, reason);
                 };
 
-                if (renderItem) {
-                    // Custom rendering path (e.g. for animations)
-                    return (
-                        <React.Fragment key={id}>
-                            {renderItem({
-                                ...item,
-                                itemOnDismiss: handleDismiss,
-                            })}
-                        </React.Fragment>
-                    );
-                }
-
-                return (
+                const notification = renderItem ? (
+                    renderItem({ ...item, itemOnDismiss: handleDismiss })
+                ) : (
                     <BaseAppNotification
-                        key={id}
                         {...appNotificationProps}
+                        autoCloseAfterMs={notificationTimeout(item)}
+                        paused={paused || appNotificationProps.paused}
                         onDismiss={handleDismiss}
                     />
+                );
+                return visibleIds ? (
+                    <div
+                        key={`${id}:${revision ?? 0}`}
+                        hidden={!visibleIds.has(id)}
+                    >
+                        {notification}
+                    </div>
+                ) : (
+                    <React.Fragment key={`${id}:${revision ?? 0}`}>
+                        {notification}
+                    </React.Fragment>
                 );
             })}
         </div>

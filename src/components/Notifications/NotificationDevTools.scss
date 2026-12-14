@@ -1,0 +1,63 @@
+.notification-dev-tools {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 1300;
+    width: 260px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    border: 1px dashed var(--color-txt-link);
+    border-radius: var(--card-border-radius);
+    background: var(--surface-color-1);
+    color: var(--color-txt-primary);
+    box-shadow: 0 4px 20px #0003;
+    font: 12px/1.4 var(--main-font);
+    > button {
+        width: 100%;
+    }
+    &__body {
+        padding: 0 10px 10px;
+    }
+    button,
+    &__controls button {
+        padding: 7px 9px;
+        border: 1px solid var(--dividers);
+        border-radius: var(--card-border-radius);
+        background: var(--surface-color-2);
+        color: var(--color-txt-primary);
+        font: inherit;
+        cursor: pointer;
+        &:focus-visible {
+            outline: 2px solid var(--color-txt-link);
+            outline-offset: 2px;
+        }
+    }
+    &__controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 10px 0;
+    }
+}
+
+.notification-dev-layer {
+    position: fixed;
+    inset: auto auto 12px 12px;
+    width: 260px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    &::backdrop {
+        pointer-events: none;
+        background: transparent;
+    }
+    .notification-dev-tools {
+        position: relative;
+        inset: auto;
+        width: 100%;
+    }
+}

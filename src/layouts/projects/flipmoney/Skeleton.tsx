@@ -152,7 +152,7 @@ export default function Skeleton(): JSX.Element {
                         label: t("voting.veto.alert.cta"),
                         type: "primary",
                         onClick: () => {
-                            navigate("/veto/withdraw");
+                            void navigate("/veto/withdraw");
                         },
                     },
                 ],
@@ -173,7 +173,6 @@ export default function Skeleton(): JSX.Element {
                 <RpcErrorAlert
                     error={rpcError}
                     onRetry={() => void retryConnection()}
-                    onDismiss={clearRpcError}
                 />
             )}
             {/* Protocol health notification (inline, non-dismissible on purpose) */}

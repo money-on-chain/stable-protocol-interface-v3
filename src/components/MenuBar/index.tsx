@@ -3,6 +3,7 @@ import "./Styles.scss";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import settings from "../../settings";
+import { NotificationInbox } from "../Notifications/NotificationInbox";
 import Branding from "./Branding";
 import Configuration from "./Configuration";
 import MenuOptions from "./MenuOptions";
@@ -97,6 +98,7 @@ export default function MenuBar({
                 <Branding />
                 <MenuOptions maxVisibleItems={visibleMenuItems} />
                 <div className="menu-bar__actions">
+                    <NotificationInbox />
                     <Configuration />
                     <Wallet />
                 </div>

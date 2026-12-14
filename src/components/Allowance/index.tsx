@@ -1,10 +1,12 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useAccount } from "wagmi";
 
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
 import type { AllowanceStep } from "../../types/status";
 import { ALLOWANCE_STEPS } from "../../types/status";
 import Checkbox from "../Checkbox";
+import { saveApproval } from "../Notifications/operations";
 
 const PRECISION_DECIMALS = 18n;
 const DECIMALS_18 = 10n ** PRECISION_DECIMALS;
@@ -39,10 +41,22 @@ export default function AllowanceDialog(
     } = props;
 
     const { t } = useProjectTranslation();
+    const { address, chainId } = useAccount();
     const { interfaceAllowanceAmount } = useWalletContext();
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
     const authorizing = useRef(false);
+    const active = useRef(true);
+    const currentAccount = useRef(address);
+    currentAccount.current = address;
+    const currentChain = useRef(chainId);
+    currentChain.current = chainId;
+    useEffect(() => {
+        active.current = true;
+        return () => {
+            active.current = false;
+        };
+    }, []);
     const [infinityAllowance, setInfinityAllowance] = useState(false);
 
     let sentIcon: string = "";
@@ -74,6 +88,7 @@ export default function AllowanceDialog(
     };
 
     const onClose = (): void => {
+        active.current = false;
         onCloseModal();
     };
 
@@ -109,11 +124,16 @@ export default function AllowanceDialog(
                 if (receipt?.status !== "success") {
                     throw new Error("Allowance transaction did not succeed");
                 }
-                onCloseModal(nextStep(name as AllowanceStep));
+                if (
+                    active.current &&
+                    currentAccount.current === address &&
+                    currentChain.current === chainId
+                )
+                    onCloseModal(nextStep(name as AllowanceStep));
             })
             .catch((error: unknown) => {
                 console.error("Allowance error:", error);
-                setStatus("ERROR");
+                if (active.current) setStatus("ERROR");
             })
             .finally(() => {
                 authorizing.current = false;
@@ -121,6 +141,18 @@ export default function AllowanceDialog(
     };
 
     const onTransaction = (transactionHash: string): void => {
+        if (address)
+            saveApproval({
+                id: `approval:${transactionHash}`,
+                hash: transactionHash as `0x${string}`,
+                account: address,
+                route: window.location.hash.startsWith("#/")
+                    ? window.location.hash
+                    : "#/",
+                createdAt: Date.now(),
+                status: "pending",
+                token: currencyYouExchange,
+            });
         // Tx receipt detected change status to waiting
         setStatus("WAITING");
     };

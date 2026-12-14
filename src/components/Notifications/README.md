@@ -144,3 +144,93 @@ It does not take focus or block interaction with the page. Protocol notices keep
 the default `placement: "center"` and appear only below the header.
 
 Clipboard confirmations use `CopyButton` tooltips rather than notifications.
+
+## Notification lifecycle and local history
+
+The provider remains compatible with existing `notify()` and `AppNotification`
+consumers. Center-delivered AppNotification entries represent active states.
+`dismiss`, `markRead` and `resolve` are separate actions: hiding or reading never
+marks a network healthy or completes an operation. Source unmount resolves its
+state entry. Network/protocol states are not persisted.
+
+Structured `record` data opts events into browser-local history. Plain-text legacy
+toasts receive records automatically. JSX and callbacks are never serialized.
+Storage is separated by project, configured chain and connected account, limited
+to 100 events / 30 days. Corrupt or unavailable storage falls back to memory.
+There is no indexer or backend integration for notifications.
+
+## Active notices and history
+
+Active notices sit at the lower right; history opens at the upper right below
+the menu. Native popover hosts stay inside the active dialog's inertness boundary.
+While history is open, the active surface shows one compact notice and an overflow
+count; the history height is bounded to reserve space below. Expanding that batch
+closes history and expands locally upward. Existing timer instances remain mounted
+through all display changes, so no expiration is restarted. Passive overflow
+notices expire even before being expanded.
+
+Compact mode shows up to three recent operation groups (two on short desktop
+viewports). Overflow does not form a delayed queue. “Show N more” expands the
+**active notices in place**, inside a bounded scrollable container with a collapse
+control. Expansion animates height briefly, respects reduced motion and pauses
+expiration while the active list is being consulted. Collapsing preserves the
+remaining lifetime of notices that stay in the compact set.
+
+Messages with `requiresAction` or actions have no automatic timeout, even if a
+caller supplies one. Passive notices retain their configured timeout; hover,
+keyboard focus and expanded consultation pause it. A small countdown and receding
+bottom edge communicate expiration, not transaction progress.
+
+The bell opens the history panel. It is a single list with soft background/font
+changes for unread entries, relative times and contextual actions. Clicking an
+entry marks it read, without resolving pending work. “Mark all as read” is a
+secondary text action. No filter tabs, unread dots or checkmark controls.
+
+## Operation grouping
+
+Supply `groupId` to update one operation/context instead of creating a duplicate.
+The latest update moves the group to the front, refreshes its presentation and
+updates the same history record. Independent events without group IDs stay
+separate. Group revisions may retrigger attention when appropriate.
+
+## Approval recovery pilot
+
+The shared Allowance component records submitted approval hashes, account, route
+and status independently of the modal. OperationRecovery reconciles receipts on
+mount, focus and every five seconds. Missing receipts and RPC errors remain
+pending. Pending entries are not expired by history retention; terminal records
+expire after 30 days. Confirmations update the same group and history entry.
+
+Recovery restores receipt tracking and a link to review the operation, not its
+form values or an executable continuation. It never replays a signature after
+reload. Other transaction flows have not been migrated to persistent tracking.
+
+## Surface attention
+
+`attention: true` plus `requiresAction: true` highlights `attentionTarget`, a live
+HTMLElement. Without a target, the current app modal is used if available. A
+noninteractive gradient edge is added temporarily and removed at completion,
+cancellation or resolution. It preserves the surface styling; repeated requests
+on one target restart one edge. Reduced motion uses a brief static highlight.
+No global screen glow or sound is used.
+
+## Development playground and validation
+
+“DEV · Notificaciones” is available only in Vite development and excluded from
+production builds. It includes every severity, history-only entries, attention,
+global states, simultaneous notices, grouped updates, an inbox opener and nested
+modal controls. Examples simulate operations without wallet requests.
+
+Unit checks: `node --experimental-strip-types --test
+src/components/Notifications/{notificationPolicy,toastGroups,storage}.test.js`.
+Also validate scoped ESLint, TypeScript and a Vite production build. Interactive
+checks cover expansion in place, paused countdowns, exclusive history/toast
+views, read-versus-resolve semantics, nested dialogs and the surface glow. Real
+wallet sequencing is outside this component verification.
+
+Floating notices use one low-contrast surface with a shared, integrated expansion
+footer. Severity is carried by a softly tinted background, a narrow leading accent,
+colored icons and expiry edges: neutral gray, information blue, success green,
+warning amber and error red. Primary text retains the theme foreground contrast. Actions use a compact soft fill aligned with the message,
+without pill outlines. Native default icons use SVG masks for reliable contrast
+on both themes. These styles are scoped to the floating surface.

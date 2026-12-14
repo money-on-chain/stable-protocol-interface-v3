@@ -36,7 +36,7 @@ export const AppNotification: React.FC<AppNotificationProps> = ({
     lingerMs,
     ...baseProps
 }) => {
-    const { notify, dismiss } = useOptionalNotifications();
+    const { notify, dismiss, resolve } = useOptionalNotifications();
     const notificationIdRef = useRef<string | null>(null);
     const {
         type,
@@ -63,13 +63,14 @@ export const AppNotification: React.FC<AppNotificationProps> = ({
     useEffect(() => {
         if (deliveryMode !== "center") {
             if (notificationIdRef.current) {
-                dismiss(notificationIdRef.current);
+                resolve(notificationIdRef.current);
                 notificationIdRef.current = null;
             }
             return;
         }
 
         const options: CreateNotificationOptions = {
+            kind: "state",
             type,
             icon,
             noIcon,
@@ -96,6 +97,7 @@ export const AppNotification: React.FC<AppNotificationProps> = ({
         deliveryMode,
         notify,
         dismiss,
+        resolve,
         type,
         icon,
         noIcon,
@@ -122,11 +124,11 @@ export const AppNotification: React.FC<AppNotificationProps> = ({
     useEffect(() => {
         return () => {
             if (notificationIdRef.current) {
-                dismiss(notificationIdRef.current);
+                resolve(notificationIdRef.current);
                 notificationIdRef.current = null;
             }
         };
-    }, [dismiss]);
+    }, [resolve]);
 
     if (deliveryMode === "center") {
         // Do not render anything inline, the center will show it.

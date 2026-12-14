@@ -53,6 +53,21 @@ export default function RpcErrorAlert({
                     </div>
                 </div>
             }
+            role="alert"
+            actions={
+                onRetry
+                    ? [
+                          {
+                              key: "retry",
+                              label: t("notification.rpcError.retry", {
+                                  defaultValue: "Retry connection",
+                              }),
+                              loading: isRetrying,
+                              onClick: onRetry,
+                          },
+                      ]
+                    : undefined
+            }
             dismissible={!!onDismiss}
             onDismiss={onDismiss}
             deliveryMode="center"

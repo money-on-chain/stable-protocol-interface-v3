@@ -90,7 +90,7 @@ export default function SectionHeader(): JSX.Element {
 
     const handleOptionClick = (path: string): void => {
         setShowMoreDropdown(false);
-        navigate(path);
+        void navigate(path);
     };
 
     const toggleLanguageMenu = (): void => {
@@ -230,7 +230,7 @@ export default function SectionHeader(): JSX.Element {
                                 {displayOptions.map((option: MenuOption) => (
                                     <a
                                         onClick={() => {
-                                            navigate(option.path);
+                                            void navigate(option.path);
                                             setIsMobileMenuOpen(false);
                                         }}
                                         className="mobile-menu-item"
