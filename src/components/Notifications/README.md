@@ -156,7 +156,9 @@ state entry. Network/protocol states are not persisted.
 Structured `record` data opts events into browser-local history. Plain-text legacy
 toasts receive records automatically. JSX and callbacks are never serialized.
 Storage is separated by project, configured chain and connected account, limited
-to 100 events / 30 days. Corrupt or unavailable storage falls back to memory.
+to 100 events / 30 days. Persisted snapshots contain facts and read state only;
+routes, pending-action flags and callbacks are session-only, including when
+reading older records. Reloading does not restore active toasts or their actions. Corrupt or unavailable storage falls back to memory.
 There is no indexer or backend integration for notifications.
 
 ## Active notices and history
@@ -169,8 +171,9 @@ closes history and expands locally upward. Existing timer instances remain mount
 through all display changes, so no expiration is restarted. Passive overflow
 notices expire even before being expanded.
 
-Compact mode shows up to three recent operation groups (two on short desktop
-viewports). Overflow does not form a delayed queue. “Show N more” expands the
+Compact mode shows the newest active group, with one or two inset backing cards
+and a “+N notifications” label when more remain. Both the label and the exposed
+backing cards expand the
 **active notices in place**, inside a bounded scrollable container with a collapse
 control. Expansion animates height briefly, respects reduced motion and pauses
 expiration while the active list is being consulted. Collapsing preserves the
@@ -234,3 +237,20 @@ colored icons and expiry edges: neutral gray, information blue, success green,
 warning amber and error red. Primary text retains the theme foreground contrast. Actions use a compact soft fill aligned with the message,
 without pill outlines. Native default icons use SVG masks for reliable contrast
 on both themes. These styles are scoped to the floating surface.
+
+Light-mode notification surfaces use stronger secondary text and link colors,
+plus a tinted unread background. The changes are scoped to notifications; shared
+project theme tokens stay unchanged. Development theme preview buttons do not
+write preferences and reset on reload. Interactive checks covered light-mode
+history/action legibility, clicking exposed backing cards, and independent primary
+actions that do not expand the stack.
+
+Cached completed approval outcomes never recreate actionable startup alerts. Only
+pending transaction receipts are rechecked against the network before a new
+outcome is emitted. Current state sources can independently emit fresh alerts on
+mount. No callbacks or old workflow actions are reconstructed after reload.
+
+Regression coverage includes informational snapshot restoration, exclusion of
+session action fields from storage, and scope-isolated clearing. Browser checks
+verified reload removes old actions/pending labels and inline confirmation can be
+cancelled with Escape without deleting records.

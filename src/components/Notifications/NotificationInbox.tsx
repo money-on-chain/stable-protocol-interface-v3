@@ -1,6 +1,6 @@
 import "./NotificationInbox.scss";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -15,12 +15,21 @@ export function NotificationInbox() {
         notifications,
         history,
         markRead,
+        clearHistory,
         dismiss,
         inboxOpen: open,
         setInboxOpen: setOpen,
     } = useNotifications();
     const { i18n } = useTranslation();
     const es = i18n.language.startsWith("es");
+    const [confirmingClear, setConfirmingClear] = useState(false);
+    const clearButton = useRef<HTMLButtonElement>(null);
+    const cancelClearButton = useRef<HTMLButtonElement>(null);
+    const wasConfirming = useRef(false);
+    const confirmationId = useId();
+    // Changing account/network changes clearHistory's scope. Never carry a
+    // confirmation from the previous scope or a previously closed panel.
+    useEffect(() => setConfirmingClear(false), [clearHistory, open]);
     const [host] = useState(() => {
         const node = document.createElement("div");
         node.className = "notification-inbox-layer";
@@ -29,10 +38,26 @@ export function NotificationInbox() {
     useNotificationLayer(host, open);
     useNotificationPosition(host, open);
     const panel = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        if (confirmingClear)
+            cancelClearButton.current?.focus({ preventScroll: true });
+        else if (wasConfirming.current && open)
+            (clearButton.current ?? panel.current)?.focus({
+                preventScroll: true,
+            });
+        wasConfirming.current = confirmingClear;
+    }, [confirmingClear, open]);
     const root = useRef<HTMLDivElement>(null);
     const unrecorded = notifications.filter(
         (item) =>
             item.placement === "toast" &&
+            // Rich notices without a stored record may still be consulted here.
+            // Clearing a recorded event must not recreate it as an unrecorded one.
+            !item.record &&
+            !(
+                typeof item.title === "string" &&
+                typeof item.content === "string"
+            ) &&
             !history.some((record) => record.id === item.id)
     );
     useEffect(() => {
@@ -65,6 +90,10 @@ export function NotificationInbox() {
                 if (event.key === "Escape" && open) {
                     event.preventDefault();
                     event.stopPropagation();
+                    if (confirmingClear) {
+                        setConfirmingClear(false);
+                        return;
+                    }
                     setOpen(false);
                     trigger.current?.focus();
                 }
@@ -183,16 +212,72 @@ export function NotificationInbox() {
                                 ))}
                             </ul>
                         </div>
-                        {count > 0 && (
+                        {history.length > 0 && (
                             <footer className="notification-inbox__footer">
-                                <button
-                                    type="button"
-                                    onClick={() => markRead()}
-                                >
-                                    {es
-                                        ? "Marcar todas como leídas"
-                                        : "Mark all as read"}
-                                </button>
+                                {confirmingClear ? (
+                                    <div
+                                        className="notification-inbox__clear-confirmation"
+                                        role="group"
+                                        aria-labelledby={confirmationId}
+                                    >
+                                        <strong id={confirmationId}>
+                                            {es
+                                                ? "¿Borrar el historial?"
+                                                : "Clear notification history?"}
+                                        </strong>
+                                        <p>
+                                            {es
+                                                ? "Los avisos activos se conservarán."
+                                                : "Active notifications will stay available."}
+                                        </p>
+                                        <div>
+                                            <button
+                                                ref={cancelClearButton}
+                                                type="button"
+                                                onClick={() =>
+                                                    setConfirmingClear(false)
+                                                }
+                                            >
+                                                {es ? "Cancelar" : "Cancel"}
+                                            </button>
+                                            <button
+                                                className="notification-inbox__clear-confirm"
+                                                type="button"
+                                                onClick={() => {
+                                                    clearHistory();
+                                                    setConfirmingClear(false);
+                                                }}
+                                            >
+                                                {es ? "Borrar" : "Delete"}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {count > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => markRead()}
+                                            >
+                                                {es
+                                                    ? "Marcar todas como leídas"
+                                                    : "Mark all as read"}
+                                            </button>
+                                        )}
+                                        <button
+                                            ref={clearButton}
+                                            className="notification-inbox__clear-trigger"
+                                            type="button"
+                                            onClick={() =>
+                                                setConfirmingClear(true)
+                                            }
+                                        >
+                                            {es
+                                                ? "Borrar historial"
+                                                : "Clear history"}
+                                        </button>
+                                    </>
+                                )}
                             </footer>
                         )}
                     </section>,

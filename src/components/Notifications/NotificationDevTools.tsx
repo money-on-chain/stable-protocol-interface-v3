@@ -158,6 +158,24 @@ export default function NotificationDevTools() {
     };
     const controls = (
         <div className="notification-dev-tools__controls">
+            <button
+                type="button"
+                title="Vista previa sin guardar preferencias"
+                onClick={() =>
+                    document.documentElement.setAttribute("data-theme", "light")
+                }
+            >
+                Vista clara
+            </button>
+            <button
+                type="button"
+                title="Vista previa sin guardar preferencias"
+                onClick={() =>
+                    document.documentElement.setAttribute("data-theme", "dark")
+                }
+            >
+                Vista oscura
+            </button>
             {(["neutral", "info", "success", "warning", "error"] as const).map(
                 (type) => (
                     <button

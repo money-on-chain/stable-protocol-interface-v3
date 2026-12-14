@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isRecord, readLocal, retainHistory, writeLocal } from "./storage.ts";
+import {
+    isRecord,
+    readHistory,
+    readLocal,
+    retainHistory,
+    writeHistory,
+    writeLocal,
+} from "./storage.ts";
 
 const record = (id, overrides = {}) => ({
     id,
@@ -52,4 +59,46 @@ test("corrupt or blocked local storage does not break memory-only operation", ()
     };
     assert.deepEqual(readLocal("test", isRecord), []);
     delete globalThis.localStorage;
+});
+
+test("reload restores historical facts without stale routes or pending actions", () => {
+    const historical = record("approval", {
+        route: "#/exchange",
+        requiresAction: true,
+        operationStatus: "confirmed",
+        actions: [{ key: "continue" }],
+    });
+    globalThis.localStorage = { getItem: () => JSON.stringify([historical]) };
+    try {
+        assert.deepEqual(readHistory("history"), [
+            record("approval", {
+                createdAt: historical.createdAt,
+                operationStatus: "confirmed",
+            }),
+        ]);
+    } finally {
+        delete globalThis.localStorage;
+    }
+});
+
+test("history writes exclude session actions and clearing affects only the selected scope", () => {
+    const data = new Map();
+    globalThis.localStorage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    try {
+        writeHistory("account-a", [
+            record("one", { route: "#/exchange", requiresAction: true }),
+        ]);
+        writeHistory("account-b", [record("two")]);
+        const stored = JSON.parse(data.get("account-a"));
+        assert.equal("route" in stored[0], false);
+        assert.equal("requiresAction" in stored[0], false);
+        writeHistory("account-a", []);
+        assert.deepEqual(readHistory("account-a"), []);
+        assert.equal(readHistory("account-b")[0].id, "two");
+    } finally {
+        delete globalThis.localStorage;
+    }
 });

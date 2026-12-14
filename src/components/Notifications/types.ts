@@ -101,6 +101,8 @@ export interface NotificationContextValue {
     notifications: NotificationCenterItem[];
     history: NotificationRecord[];
     markRead: (id?: string) => void;
+    /** Clear only this account/network's informational history. */
+    clearHistory: () => void;
     resolve: (id: string) => void;
 
     /** Push a new notification to the center. Returns the generated id. */
@@ -133,6 +135,7 @@ export interface NotificationRecord {
     createdAt: number;
     read: boolean;
     type?: "info" | "success" | "warning" | "error" | "neutral";
+    /** Session-only hints on a live notification; excluded from history snapshots. */
     route?: string;
     requiresAction?: boolean;
 }

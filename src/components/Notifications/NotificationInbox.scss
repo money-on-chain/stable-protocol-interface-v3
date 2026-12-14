@@ -20,7 +20,7 @@
             border-color: var(--color-btn-secondary-txt-hover);
         }
         &:focus-visible {
-            outline: 2px solid var(--color-txt-link);
+            outline: 2px solid var(--notification-link, var(--color-txt-link));
             outline-offset: 2px;
         }
     }
@@ -36,7 +36,7 @@
         padding: 0 3px;
         border: 2px solid var(--surface-color-1);
         border-radius: 12px;
-        background: var(--color-txt-link);
+        background: var(--notification-link, var(--color-txt-link));
         color: var(--surface-color-1);
         font: 700 10px/1 var(--main-font);
     }
@@ -85,7 +85,7 @@
             padding: 1px 6px;
             border-radius: 10px;
             background: var(--surface-color-2);
-            color: var(--color-txt-secondary);
+            color: var(--notification-muted, var(--color-txt-secondary));
         }
     }
     &__header-actions {
@@ -93,10 +93,13 @@
         gap: 4px;
     }
     &__footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
         flex-shrink: 0;
         padding: 8px 16px 12px;
         button {
-            color: var(--color-txt-secondary);
+            color: var(--notification-muted, var(--color-txt-secondary));
             font-size: 11px;
         }
     }
@@ -105,7 +108,8 @@
         min-height: 0;
         padding: 0 8px 8px;
         scrollbar-width: thin;
-        scrollbar-color: var(--dividers) transparent;
+        scrollbar-color: var(--notification-scrollbar, var(--dividers))
+            transparent;
     }
     &__empty {
         display: flex;
@@ -113,7 +117,7 @@
         flex-direction: column;
         gap: 8px;
         padding: 36px 24px;
-        color: var(--color-txt-secondary);
+        color: var(--notification-muted, var(--color-txt-secondary));
         text-align: center;
         p {
             margin: 0;
@@ -158,12 +162,12 @@
     }
     button:focus-visible,
     a:focus-visible {
-        outline: 2px solid var(--color-txt-link);
+        outline: 2px solid var(--notification-link, var(--color-txt-link));
         outline-offset: 2px;
     }
 }
 .notification-history-row {
-    --notice-accent: var(--color-txt-secondary);
+    --notice-accent: var(--notification-muted, var(--color-txt-secondary));
     margin: 3px 0;
     padding: 0;
     border-radius: 8px;
@@ -228,7 +232,7 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
         margin-top: 3px;
-        color: var(--color-txt-secondary);
+        color: var(--notification-muted, var(--color-txt-secondary));
         line-height: 1.55;
         &[data-expanded="true"] {
             display: block;
@@ -241,10 +245,10 @@
         gap: 8px;
         margin-top: 7px;
         font-size: 10px;
-        color: var(--color-txt-secondary);
+        color: var(--notification-muted, var(--color-txt-secondary));
     }
     &__action-label {
-        color: var(--color-txt-link);
+        color: var(--notification-link, var(--color-txt-link));
     }
     &__actions {
         display: flex;
@@ -253,7 +257,7 @@
         padding: 0 10px 12px 40px;
         a,
         button {
-            color: var(--color-txt-link);
+            color: var(--notification-link, var(--color-txt-link));
             font-size: 11px;
             font-weight: 600;
             text-decoration: none;
@@ -289,4 +293,82 @@
         360px,
         calc(var(--notification-available-height, 600px) * 0.5)
     );
+}
+
+// Keep the shared palette intact; raise contrast only on notification surfaces.
+:root:not([data-theme="dark"]) .notification-inbox-layer {
+    --notification-scrollbar: color-mix(
+        in srgb,
+        var(--color-txt-primary) 40%,
+        var(--dividers)
+    );
+    --notification-muted: color-mix(
+        in srgb,
+        var(--color-txt-primary) 35%,
+        var(--color-txt-secondary)
+    );
+    --notification-link: color-mix(
+        in srgb,
+        var(--color-txt-primary) 40%,
+        var(--color-txt-link)
+    );
+    .notification-history-row[data-unread="true"] {
+        background: color-mix(
+            in srgb,
+            var(--color-txt-link) 8%,
+            var(--surface-color-1)
+        );
+    }
+    .notification-history-row[data-type="success"] {
+        --notice-accent: color-mix(
+            in srgb,
+            var(--color-semantic-positive) 70%,
+            var(--color-txt-primary)
+        );
+    }
+    .notification-history-row[data-type="warning"] {
+        --notice-accent: #986910;
+    }
+    .notification-history-row[data-type="info"] {
+        --notice-accent: #467fc5;
+    }
+}
+
+:root:not([data-theme="dark"]) .notification-inbox__badge {
+    background: color-mix(
+        in srgb,
+        var(--color-txt-primary) 40%,
+        var(--color-txt-link)
+    );
+}
+
+.notification-inbox__clear-trigger {
+    margin-left: auto;
+}
+.notification-inbox__clear-confirmation {
+    width: 100%;
+    padding-top: 4px;
+    strong {
+        font-size: 12px;
+        font-weight: 600;
+    }
+    p {
+        margin: 4px 0 8px;
+        color: var(--notification-muted, var(--color-txt-secondary));
+        font-size: 11px;
+    }
+    > div {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+    button.notification-inbox__clear-confirm {
+        color: var(--color-semantic-negative);
+        padding: 5px 10px;
+        background: color-mix(
+            in srgb,
+            var(--color-semantic-negative) 10%,
+            transparent
+        );
+    }
 }

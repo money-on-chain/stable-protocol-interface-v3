@@ -43,6 +43,10 @@ export function NotificationHistoryRow({
     const actions = Array.isArray(live?.actions)
         ? live.actions.filter(isAction)
         : [];
+    const route = live?.record?.route;
+    const requiresAction = Boolean(
+        live && (live.requiresAction || live.record?.requiresAction)
+    );
     const path =
         item.operationStatus === "pending"
             ? "M12 7v5l3 2"
@@ -106,7 +110,7 @@ export function NotificationHistoryRow({
                             >
                                 {relativeTime(item.createdAt, language)}
                             </time>
-                            {item.requiresAction && (
+                            {requiresAction && (
                                 <span className="notification-history-row__action-label">
                                     {es
                                         ? "Requiere tu atención"
@@ -116,7 +120,7 @@ export function NotificationHistoryRow({
                         </span>
                     </span>
                 </button>
-                {(actions.length > 0 || item.route) && (
+                {(actions.length > 0 || route) && (
                     <div className="notification-history-row__actions">
                         {actions.map((action) =>
                             action.href ? (
@@ -151,9 +155,9 @@ export function NotificationHistoryRow({
                                 </button>
                             )
                         )}
-                        {!actions.length && item.route && (
+                        {!actions.length && route && (
                             <a
-                                href={item.route}
+                                href={route}
                                 onClick={() => {
                                     markRead(item.id);
                                     close();

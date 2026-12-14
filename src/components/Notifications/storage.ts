@@ -38,3 +38,26 @@ export function isRecord(value: unknown): value is NotificationRecord {
 export function retainHistory(items: NotificationRecord[]) {
     return items.filter(isRecord).slice(-100);
 }
+
+/** A historical fact, never a resumable instruction or pending UI action. */
+export function historySnapshot(item: NotificationRecord): NotificationRecord {
+    return {
+        id: item.id,
+        title: item.title,
+        content: item.content,
+        createdAt: item.createdAt,
+        read: item.read,
+        ...(item.type === undefined ? {} : { type: item.type }),
+        ...(item.operationStatus === undefined
+            ? {}
+            : { operationStatus: item.operationStatus }),
+    };
+}
+
+export function readHistory(key: string) {
+    return retainHistory(readLocal(key, isRecord)).map(historySnapshot);
+}
+
+export function writeHistory(key: string, items: NotificationRecord[]) {
+    writeLocal(key, retainHistory(items).map(historySnapshot));
+}

@@ -29,6 +29,10 @@ export function OperationRecovery() {
                         saved.account.toLowerCase() !== address.toLowerCase()
                     )
                         continue;
+                    // Cached terminal outcomes belong to history, not a fresh
+                    // session's actionable alerts. Pending receipts are checked
+                    // against the network before emitting a new outcome.
+                    if (saved.status !== "pending") continue;
                     let item = saved;
                     if (item.status === "pending") {
                         try {

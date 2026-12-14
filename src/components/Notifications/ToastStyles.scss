@@ -6,12 +6,53 @@
     width: min(380px, calc(100vw - 32px));
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--dividers);
+    overflow: visible;
+    border: 0;
     border-radius: var(--card-border-radius);
-    background: var(--surface-color-1);
+    background: transparent;
     color: var(--color-txt-primary);
-    box-shadow: 0 8px 30px #0003;
+    > section {
+        position: relative;
+    }
+    &__surface {
+        position: relative;
+        z-index: 1;
+        overflow: hidden;
+        border: 1px solid var(--dividers);
+        border-radius: var(--card-border-radius);
+        background: var(--surface-color-1);
+        box-shadow: 0 8px 30px #0003;
+    }
+    &--stacked {
+        padding-bottom: 14px;
+    }
+    &__deck {
+        position: absolute;
+        inset: auto 0 -14px;
+        z-index: 0;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        > span {
+            position: absolute;
+            inset: auto 8px 7px;
+            height: 24px;
+            border: 1px solid var(--dividers);
+            border-radius: var(--card-border-radius);
+            background: var(--surface-color-2);
+            box-shadow: 0 3px 8px #0002;
+        }
+        > span + span {
+            inset: auto 16px 0;
+            z-index: -1;
+            opacity: 0.75;
+        }
+        &:hover > span {
+            border-color: var(--notification-muted, var(--color-txt-secondary));
+        }
+    }
     &::backdrop {
         background: transparent;
         pointer-events: none;
@@ -103,7 +144,7 @@
         margin-left: 26px;
     }
     .app-notification__content {
-        color: var(--color-txt-secondary);
+        color: var(--notification-muted, var(--color-txt-secondary));
         line-height: 1.5;
     }
     .app-notification__actions {
@@ -144,7 +185,9 @@
         opacity: 0.55;
     }
     &__stack {
+        box-sizing: border-box;
         min-height: 0;
+        padding: 8px;
         overflow: hidden;
     }
     &__more {
@@ -156,9 +199,10 @@
         margin: 0;
         padding: 9px 16px;
         border: 0;
+        border-top: 1px solid var(--dividers);
         border-radius: 0;
         background: transparent;
-        color: var(--color-txt-secondary);
+        color: var(--notification-muted, var(--color-txt-secondary));
         font: 11px/1.5 var(--main-font);
         cursor: pointer;
         &:hover {
@@ -178,12 +222,12 @@
         border-bottom: 1px solid var(--dividers);
         font: 12px var(--main-font);
         span {
-            color: var(--color-txt-secondary);
+            color: var(--notification-muted, var(--color-txt-secondary));
             font-size: 10px;
         }
     }
     &--expanded {
-        > section {
+        > section > .notification-toast-viewport__surface {
             display: flex;
             flex-direction: column;
             max-height: min(
@@ -240,5 +284,27 @@
     .notification-toast-viewport:popover-open,
     .notification-toast-viewport .app-notification {
         animation: none;
+    }
+}
+
+:root:not([data-theme="dark"]) .notification-toast-viewport {
+    --notification-muted: color-mix(
+        in srgb,
+        var(--color-txt-primary) 35%,
+        var(--color-txt-secondary)
+    );
+    .app-notification--type-neutral {
+        --toast-accent: color-mix(
+            in srgb,
+            var(--color-semantic-neutral) 70%,
+            var(--color-txt-primary)
+        );
+    }
+    .app-notification--type-success {
+        --toast-accent: color-mix(
+            in srgb,
+            var(--color-semantic-positive) 70%,
+            var(--color-txt-primary)
+        );
     }
 }

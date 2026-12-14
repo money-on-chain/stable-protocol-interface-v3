@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 
 import { NotificationCenter } from "./NotificationCenter";
 import { useNotifications } from "./NotificationProvider";
-import { selectToastGroups } from "./toastGroups";
 import type { NotificationCenterProps } from "./types";
 import { useNotificationLayer } from "./useNotificationLayer";
 import { useNotificationPosition } from "./useNotificationPosition";
@@ -19,14 +18,6 @@ export function NotificationToastViewport(props: NotificationCenterProps) {
     useEffect(() => {
         if (inboxOpen) setFocused(false);
     }, [inboxOpen]);
-    const [limit, setLimit] = useState(() =>
-        window.innerHeight < 600 ? 2 : 3
-    );
-    useEffect(() => {
-        const resize = () => setLimit(window.innerHeight < 600 ? 2 : 3);
-        window.addEventListener("resize", resize);
-        return () => window.removeEventListener("resize", resize);
-    }, []);
     const [host] = useState(() => {
         const node = document.createElement("div");
         node.className = "notification-toast-viewport";
@@ -34,20 +25,13 @@ export function NotificationToastViewport(props: NotificationCenterProps) {
     });
     const stack = useRef<HTMLDivElement>(null);
     const oldHeight = useRef<number | null>(null);
-    const suppressed = useRef(new Set<string>());
     const listId = useId();
     useEffect(() => {
         if (!props.notifications.length) {
             setExpanded(false);
-            suppressed.current.clear();
         }
     }, [props.notifications.length]);
-    const { visible } = selectToastGroups(
-        props.notifications,
-        suppressed.current,
-        limit
-    );
-    const compactVisible = inboxOpen ? visible.slice(0, 1) : visible;
+    const compactVisible = props.notifications.slice(0, 1);
     const overflow = props.notifications.length - compactVisible.length;
     const { i18n } = useTranslation();
     const es = i18n.language.startsWith("es");
@@ -81,6 +65,12 @@ export function NotificationToastViewport(props: NotificationCenterProps) {
         );
         return () => animation.cancel();
     }, [showingExpanded, host]);
+    useLayoutEffect(() => {
+        host.classList.toggle(
+            "notification-toast-viewport--stacked",
+            !showingExpanded && overflow > 0
+        );
+    }, [host, showingExpanded, overflow]);
     const toggle = () => {
         oldHeight.current =
             stack.current?.getBoundingClientRect().height ?? null;
@@ -110,67 +100,90 @@ export function NotificationToastViewport(props: NotificationCenterProps) {
                       }
                   }}
               >
-                  {showingExpanded && (
-                      <header className="notification-toast-viewport__header">
-                          <strong>
-                              {es ? "Avisos activos" : "Active notifications"}
-                          </strong>
-                          <span>{props.notifications.length}</span>
-                      </header>
-                  )}
-                  <div
-                      ref={stack}
-                      id={listId}
-                      className="notification-toast-viewport__stack"
-                  >
-                      <NotificationCenter
-                          {...props}
-                          notifications={props.notifications}
-                          visibleIds={
-                              new Set(
-                                  (showingExpanded
-                                      ? props.notifications
-                                      : compactVisible
-                                  ).map((item) => item.id)
-                              )
-                          }
-                          paused={showingExpanded || focused}
-                      />
-                  </div>
-                  {(showingExpanded || overflow > 0) && (
+                  {!showingExpanded && overflow > 0 && (
                       <button
-                          className="notification-toast-viewport__more"
+                          className="notification-toast-viewport__deck"
                           type="button"
-                          aria-expanded={showingExpanded}
+                          tabIndex={-1}
+                          aria-label={
+                              es
+                                  ? `Mostrar ${overflow} ${overflow === 1 ? "aviso" : "avisos"} más`
+                                  : `Show ${overflow} more ${overflow === 1 ? "notification" : "notifications"}`
+                          }
                           aria-controls={listId}
+                          aria-expanded={false}
+                          onMouseDown={(event) => event.preventDefault()}
                           onClick={toggle}
                       >
-                          {showingExpanded
-                              ? es
-                                  ? "Contraer avisos"
-                                  : "Collapse notifications"
-                              : es
-                                ? `Mostrar los otros ${overflow}`
-                                : `Show ${overflow} more`}
-                          <svg
-                              aria-hidden="true"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                          >
-                              <path
-                                  d={
-                                      showingExpanded
-                                          ? "m6 15 6-6 6 6"
-                                          : "m6 9 6 6 6-6"
-                                  }
-                              />
-                          </svg>
+                          <span aria-hidden="true" />
+                          {overflow > 1 && <span aria-hidden="true" />}
                       </button>
                   )}
+                  <div className="notification-toast-viewport__surface">
+                      {showingExpanded && (
+                          <header className="notification-toast-viewport__header">
+                              <strong>
+                                  {es
+                                      ? "Avisos activos"
+                                      : "Active notifications"}
+                              </strong>
+                              <span>{props.notifications.length}</span>
+                          </header>
+                      )}
+                      <div
+                          ref={stack}
+                          id={listId}
+                          className="notification-toast-viewport__stack"
+                      >
+                          <NotificationCenter
+                              {...props}
+                              notifications={props.notifications}
+                              visibleIds={
+                                  new Set(
+                                      (showingExpanded
+                                          ? props.notifications
+                                          : compactVisible
+                                      ).map((item) => item.id)
+                                  )
+                              }
+                              paused={showingExpanded || focused}
+                          />
+                      </div>
+                      {(showingExpanded || overflow > 0) && (
+                          <button
+                              className="notification-toast-viewport__more"
+                              type="button"
+                              aria-expanded={showingExpanded}
+                              aria-controls={listId}
+                              onClick={toggle}
+                          >
+                              {showingExpanded
+                                  ? es
+                                      ? "Contraer avisos"
+                                      : "Collapse notifications"
+                                  : es
+                                    ? `+${overflow} ${overflow === 1 ? "aviso" : "avisos"}`
+                                    : `+${overflow} ${overflow === 1 ? "notification" : "notifications"}`}
+                              <svg
+                                  aria-hidden="true"
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                              >
+                                  <path
+                                      d={
+                                          showingExpanded
+                                              ? "m6 15 6-6 6 6"
+                                              : "m6 9 6 6 6-6"
+                                      }
+                                  />
+                              </svg>
+                          </button>
+                      )}
+                  </div>
               </section>,
               host
           )

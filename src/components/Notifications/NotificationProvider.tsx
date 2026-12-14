@@ -17,7 +17,12 @@ import { NotificationContext } from "./NotificationContext";
 import { notificationTimeout } from "./notificationPolicy";
 import { NotificationToastViewport } from "./NotificationToastViewport";
 import { OperationRecovery } from "./OperationRecovery";
-import { isRecord, readLocal, retainHistory, writeLocal } from "./storage";
+import {
+    historySnapshot,
+    readHistory,
+    retainHistory,
+    writeHistory,
+} from "./storage";
 import type { NotificationRecord } from "./types";
 import type {
     CreateNotificationOptions,
@@ -58,21 +63,20 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     const [historyState, setHistoryState] = useState<{
         scope: string;
         items: NotificationRecord[];
-    }>(() => ({ scope, items: readLocal(scope, isRecord) }));
+    }>(() => ({ scope, items: readHistory(scope) }));
     const history =
-        historyState.scope === scope
-            ? historyState.items
-            : readLocal(scope, isRecord);
+        historyState.scope === scope ? historyState.items : readHistory(scope);
     useEffect(() => {
-        setHistoryState({ scope, items: readLocal(scope, isRecord) });
+        setHistoryState({ scope, items: readHistory(scope) });
     }, [scope]);
     const saveRecord = useCallback(
-        (record: NotificationRecord) => {
+        (incoming: NotificationRecord) => {
+            const record = historySnapshot(incoming);
             setHistoryState((previous) => {
                 const items =
                     previous.scope === scope
                         ? previous.items
-                        : readLocal(scope, isRecord);
+                        : readHistory(scope);
                 const existing = items.find((item) => item.id === record.id);
                 const next = retainHistory([
                     ...items.filter((item) => item.id !== record.id),
@@ -87,7 +91,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
                                 : record.read,
                     },
                 ]);
-                writeLocal(scope, next);
+                writeHistory(scope, next);
                 return { scope, items: next };
             });
         },
@@ -99,16 +103,20 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
                 const items =
                     previous.scope === scope
                         ? previous.items
-                        : readLocal(scope, isRecord);
+                        : readHistory(scope);
                 const next = items.map((item) =>
                     !id || item.id === id ? { ...item, read: true } : item
                 );
-                writeLocal(scope, next);
+                writeHistory(scope, next);
                 return { scope, items: next };
             });
         },
         [scope]
     );
+    const clearHistory = useCallback(() => {
+        writeHistory(scope, []);
+        setHistoryState({ scope, items: [] });
+    }, [scope]);
     const [notifications, setNotifications] = useState<
         NotificationCenterItem[]
     >([]);
@@ -251,19 +259,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         (id: string) => {
             cancelPendingDismiss(id);
             setNotifications((items) => items.filter((item) => item.id !== id));
-            setHistoryState((previous) => {
-                const items =
-                    previous.scope === scope
-                        ? previous.items
-                        : readLocal(scope, isRecord);
-                const next = items.map((item) =>
-                    item.id === id ? { ...item, requiresAction: false } : item
-                );
-                writeLocal(scope, next);
-                return { scope, items: next };
-            });
         },
-        [cancelPendingDismiss, scope]
+        [cancelPendingDismiss]
     );
 
     const value: NotificationContextValue = useMemo(
@@ -273,6 +270,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
             notifications: notifications.filter((item) => item.scope === scope),
             history,
             markRead,
+            clearHistory,
             resolve,
             notify,
             dismiss,
@@ -284,6 +282,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
             scope,
             history,
             markRead,
+            clearHistory,
             resolve,
             notify,
             dismiss,
@@ -337,6 +336,7 @@ export const useOptionalNotifications = (): NotificationContextValue => {
             notifications: [],
             history: [],
             markRead: () => {},
+            clearHistory: () => {},
             resolve: () => {},
             notify: () => "",
             dismiss: () => {},
