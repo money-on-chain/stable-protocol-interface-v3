@@ -99,7 +99,18 @@ export function settlePendingOperationV1(hash: string, receipt: unknown): void {
                           ...op.raw,
                           ...(status === "success"
                               ? { status: "confirming", confirmingPercent: 50 }
-                              : { status: "reverted", confirmingPercent: 0 }),
+                              : // Mirror the API's own row for a reverted tx
+                                // (event "ERROR", no amounts) so the parser
+                                // renders it as a failed operation.
+                                {
+                                    event: "ERROR",
+                                    status: "reverted",
+                                    confirmingPercent: 0,
+                                    amount: undefined,
+                                    RBTCAmount: undefined,
+                                    mocCommissionValue: undefined,
+                                    rbtcCommission: undefined,
+                                }),
                           ...(blockNumber !== undefined &&
                           Number.isFinite(blockNumber)
                               ? { blockNumber }
