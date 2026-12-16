@@ -85,7 +85,8 @@ const selectPrices = (
             TF: pick(offChain.TF, onChain?.TF),
             COINBASE: pick(offChain.COINBASE, onChain?.COINBASE),
         };
-        if (!prices.CA || !prices.TF || !prices.COINBASE || prices.TP.some((tp) => !tp)) return [];
+        // COINBASE is read here from its own PP_COINBASE peek(), so it is not required.
+        if (!prices.CA || !prices.TF || prices.TP.some((tp) => !tp)) return [];
         selected.push(prices as ParsedPrices);
     }
     return selected;
