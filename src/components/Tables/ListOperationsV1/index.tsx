@@ -8,6 +8,7 @@ import date from "../../../helpers/date";
 import {
     getAssetV1,
     parseOperationV1,
+    revertReasonKeyV1,
     roundToVisibleDecimalsV1,
     statusIconV1,
     statusLabelKeyV1,
@@ -116,7 +117,7 @@ export default function ListOperationsV1(
 
     const renderSide = (
         side: {
-            amount: bigint;
+            amount: bigint | null;
             token: TokenConfig | undefined;
             tokenId: string;
         },
@@ -128,7 +129,7 @@ export default function ListOperationsV1(
                 <div className="">
                     <div className="lastOp__detail__label">{title}</div>
                     <div className="table-amount">
-                        {side.token ? (
+                        {side.token && side.amount !== null ? (
                             <PrecisionNumbers
                                 amount={roundToVisibleDecimalsV1(
                                     side.amount,
@@ -250,7 +251,12 @@ export default function ListOperationsV1(
                 tx_hash: parsed.txHash || "--",
                 tx_hash_truncate: truncateAddressV1(parsed.txHash) || "--",
                 msg: "--",
-                reason: "--",
+                reason: parsed.revertReason
+                    ? (() => {
+                          const key = revertReasonKeyV1(parsed.revertReason);
+                          return key ? t(key) : parsed.revertReason;
+                      })()
+                    : "--",
                 price:
                     parsed.reservePriceUSD > 0n
                         ? {

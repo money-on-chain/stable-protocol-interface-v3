@@ -26,6 +26,10 @@ export interface RawOperationV1 {
     mocCommissionValue?: string | number;
     reservePrice?: string | number;
     gasFeeRBTC?: string | number;
+    // event "ERROR" only: what the reverted call tried to do, decoded by the
+    // indexer from its calldata (absent on rows indexed before that).
+    revertedFunction?: string;
+    revertReason?: string;
 }
 
 export interface RawOperationsListV1 {
@@ -53,7 +57,8 @@ export function tokenNameNewToOldV1(tokenName: string): string {
 export type OperationKindV1 = "mint" | "redeem" | "transfer" | "failed";
 
 export interface OperationSideV1 {
-    amount: bigint;
+    // null: never happened (the receive side of a reverted operation).
+    amount: bigint | null;
     token: TokenConfig;
     tokenId: string; // e.g. "CA_0", "TC_0", "TP_0" — matches existing icon-token-* CSS classes
 }
@@ -72,6 +77,8 @@ export interface ParsedOperationV1 {
     reservePriceUSD: bigint;
     statusRaw: string;
     confirmingPercent: number;
+    // Reverted txs: the reason the indexer got by replaying the call.
+    revertReason: string | null;
     exchange: OperationSideV1;
     receive: OperationSideV1;
 }
@@ -82,6 +89,26 @@ function toBigInt(value: string | number | undefined): bigint {
         return BigInt(String(value).split(".")[0]);
     } catch {
         return 0n;
+    }
+}
+
+// tokenInvolved (legacy naming, see the Transfer case) -> token side.
+function tokenSideV1(
+    tokenInvolved: string | undefined,
+    amount: bigint | null
+): OperationSideV1 | undefined {
+    switch (tokenInvolved) {
+        case "RISKPRO":
+        case "TC":
+            return { amount, token: settings.tokens.TC[0], tokenId: "TC_0" };
+        case "STABLE":
+        case "TP":
+            return { amount, token: settings.tokens.TP[0], tokenId: "TP_0" };
+        case "MOC":
+        case "TG":
+            return { amount, token: settings.tokens.TG[0], tokenId: "TG" };
+        default:
+            return undefined;
     }
 }
 
@@ -167,11 +194,41 @@ export function parseOperationV1(
         // `total`/pagination though, so this must render a row — dropping it
         // (like the true default case below) would desync the visible row
         // count from the pagination total.
-        case "ERROR":
-            kind = "failed";
-            exchange = { amount: 0n, token: ca, tokenId: "CA_0" };
-            receive = { amount: 0n, token: ca, tokenId: "CA_0" };
+        //
+        // Newer indexer rows also carry what the call tried to do
+        // (revertedFunction + tokenInvolved + the amount sent): render those
+        // as the attempted operation, with "--" for what was never received.
+        case "ERROR": {
+            const fn = raw.revertedFunction ?? "";
+            const sent = (value: string | number | undefined) =>
+                value === undefined || value === null || value === ""
+                    ? null
+                    : toBigInt(value);
+            const tokenSent = tokenSideV1(raw.tokenInvolved, sent(raw.amount));
+            const tokenNone = tokenSideV1(raw.tokenInvolved, null);
+            if (fn.startsWith("mint") && tokenNone) {
+                kind = "mint";
+                exchange = {
+                    amount: sent(raw.RBTCAmount),
+                    token: ca,
+                    tokenId: "CA_0",
+                };
+                receive = tokenNone;
+            } else if (fn.startsWith("redeem") && tokenSent) {
+                kind = "redeem";
+                exchange = tokenSent;
+                receive = { amount: null, token: ca, tokenId: "CA_0" };
+            } else if (fn === "transfer" && tokenSent) {
+                kind = "transfer";
+                exchange = tokenSent;
+                receive = tokenSent;
+            } else {
+                kind = "failed";
+                exchange = { amount: 0n, token: ca, tokenId: "CA_0" };
+                receive = { amount: 0n, token: ca, tokenId: "CA_0" };
+            }
             break;
+        }
         default:
             return undefined;
     }
@@ -180,7 +237,11 @@ export function parseOperationV1(
     const rbtcCommission = toBigInt(raw.rbtcCommission);
     const fee =
         mocCommission > 0n
-            ? { amount: mocCommission, token: settings.tokens.TG[0], tokenId: "TG" }
+            ? {
+                  amount: mocCommission,
+                  token: settings.tokens.TG[0],
+                  tokenId: "TG",
+              }
             : rbtcCommission > 0n
               ? { amount: rbtcCommission, token: ca, tokenId: "CA_0" }
               : null;
@@ -195,8 +256,7 @@ export function parseOperationV1(
         // `address` is always the queried (connected) wallet; for transfers
         // the counterparty — sender when incoming, recipient when outgoing —
         // is in `otherAddress`.
-        address:
-            (kind === "transfer" ? raw.otherAddress : raw.address) || "",
+        address: (kind === "transfer" ? raw.otherAddress : raw.address) || "",
         incoming: raw.isPositive === true,
         txHash: raw.transactionHash || "",
         blockNumber: raw.blockNumber ?? "--",
@@ -205,11 +265,28 @@ export function parseOperationV1(
         // event:"ERROR" rows always come back with status:null from the
         // legacy backend — force the "failed" label rather than falling
         // through to the "" -> statusQueued default below.
-        statusRaw: kind === "failed" ? "error" : raw.status || "",
+        statusRaw: raw.event === "ERROR" ? "error" : raw.status || "",
+        revertReason: raw.revertReason || null,
         confirmingPercent: raw.confirmingPercent ?? 0,
         exchange,
         receive,
     };
+}
+
+// Revert reasons MoC v1 returns (MoC.sol require/revert strings) that have a
+// friendlier translated message; anything else is shown as-is.
+const REVERT_REASON_KEYS_V1: Record<string, string> = {
+    "gas price is above the max allowed":
+        "operations.revertReasonsV1.gasPriceAboveMax",
+    "amount is not enough": "operations.revertReasonsV1.amountNotEnough",
+    "Function cannot be called at protection mode.":
+        "operations.revertReasonsV1.protectionMode",
+    "Function cannot be called at this state.":
+        "operations.revertReasonsV1.invalidState",
+};
+
+export function revertReasonKeyV1(reason: string): string | undefined {
+    return REVERT_REASON_KEYS_V1[reason.trim()];
 }
 
 // Best-effort status mapping: the legacy backend doesn't expose the same
