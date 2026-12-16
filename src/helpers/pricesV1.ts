@@ -54,7 +54,7 @@ export function getDisplayPricesV1(
     };
 
     // moc-v1/prices-offchain.json maps CA to BTC/USD and TF to MOC/USD;
-    // the API reports a missing pair as 0
+    // a pair the API cannot price arrives as an invalid 0
     const offchain = offChainPrices?.[0];
     const btcUsd = offchain?.CA?.[0] ?? 0n;
     const mocUsd = offchain?.TF?.[0] ?? 0n;

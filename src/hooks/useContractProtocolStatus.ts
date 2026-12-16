@@ -61,6 +61,36 @@ const isEmptyParsedPrices = (
 };
 
 /**
+ * Picks each price from the off-chain API when it is valid and from the
+ * on-chain peek() otherwise, so a pair the API cannot price (reported as
+ * invalid) does not reach contract calls as a zero price. While such a
+ * fallback is not loaded yet, returns no prices so callers wait for it.
+ */
+const selectPrices = (
+    offChainPrices: ParsedPrices[] | undefined,
+    onChainPrices: ParsedPrices[] | undefined
+): ParsedPrices[] => {
+    if (isEmptyParsedPrices(offChainPrices)) {
+        return isEmptyParsedPrices(onChainPrices) ? [] : onChainPrices!;
+    }
+    const pick = (offChain: [bigint, boolean] | undefined, onChain: [bigint, boolean] | undefined) =>
+        offChain?.[1] ? offChain : onChain;
+    const selected: ParsedPrices[] = [];
+    for (const [ca, offChain] of offChainPrices!.entries()) {
+        const onChain = onChainPrices?.[ca];
+        const prices = {
+            CA: pick(offChain.CA, onChain?.CA),
+            TP: offChain.TP.map((tp, index) => pick(tp, onChain?.TP[index])),
+            TF: pick(offChain.TF, onChain?.TF),
+            COINBASE: pick(offChain.COINBASE, onChain?.COINBASE),
+        };
+        if (!prices.CA || !prices.TF || !prices.COINBASE || prices.TP.some((tp) => !tp)) return [];
+        selected.push(prices as ParsedPrices);
+    }
+    return selected;
+};
+
+/**
  * React hook that wraps useMultiCall3 to fetch contract status data.
  * Builds the call array with useMemo so it remains stable between renders.
  */
@@ -73,18 +103,13 @@ export function useContractProtocolStatus(
 ): ContractProtocolStatusResult {
     // Memoize external data to prevent unnecessary refetches
     const externalData: ExternalData = useMemo(() => {
-        let parsedPrices: ParsedPrices[] = [];
-        if (offChainPrices) {
-            parsedPrices = offChainPrices;
-        } else if (onChainPrices) {
-            parsedPrices = onChainPrices;
-        }
+        const parsedPrices = selectPrices(offChainPrices, onChainPrices);
 
         if (isEmptyParsedPrices(parsedPrices)) return {};
 
-        // Off-chain prices always come flagged as valid. With price validation
-        // enabled, only override the price and keep the on-chain peek() valid
-        // flag so the invalid-price alert can still fire.
+        // Off-chain prices are valid whenever they are used. With price
+        // validation enabled, only override the price and keep the on-chain
+        // peek() valid flag so the invalid-price alert can still fire.
         const validate = isPriceValidationEnabled();
         const toExternal = (price: [bigint, boolean]): ExternalPrice =>
             validate && price ? { 0: price[0] } : price;
@@ -116,13 +141,7 @@ export function useContractProtocolStatus(
         )
             return [];
 
-        let parsedPrices: ParsedPrices[] = [];
-        if (offChainPrices) {
-            parsedPrices = offChainPrices;
-        } else if (onChainPrices) {
-            parsedPrices = onChainPrices;
-            console.warn("Using onChainPrices ...");
-        }
+        const parsedPrices = selectPrices(offChainPrices, onChainPrices);
 
         if (isEmptyParsedPrices(parsedPrices)) return [];
 
