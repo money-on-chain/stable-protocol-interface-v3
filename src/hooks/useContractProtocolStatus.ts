@@ -63,8 +63,9 @@ const isEmptyParsedPrices = (
 /**
  * Picks each price from the off-chain API when it is valid and from the
  * on-chain peek() otherwise, so a pair the API cannot price (reported as
- * invalid) does not reach contract calls as a zero price. While such a
- * fallback is not loaded yet, returns no prices so callers wait for it.
+ * invalid) does not reach contract calls as a zero price. The on-chain
+ * fallback may be stale (valid=false) but must be non-zero: a reverted or
+ * unloaded peek() yields no prices, so callers wait for a usable one.
  */
 const selectPrices = (
     offChainPrices: ParsedPrices[] | undefined,
@@ -74,7 +75,7 @@ const selectPrices = (
         return isEmptyParsedPrices(onChainPrices) ? [] : onChainPrices!;
     }
     const pick = (offChain: [bigint, boolean] | undefined, onChain: [bigint, boolean] | undefined) =>
-        offChain?.[1] ? offChain : onChain;
+        offChain?.[1] ? offChain : onChain && onChain[0] > 0n ? onChain : undefined;
     const selected: ParsedPrices[] = [];
     for (const [ca, offChain] of offChainPrices!.entries()) {
         const onChain = onChainPrices?.[ca];
