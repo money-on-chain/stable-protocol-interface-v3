@@ -1,0 +1,687 @@
+/* Money on Chain landscape. Static composition is the default/fallback. */
+:root[data-background-scene="moc-v1"] {
+    --moc-landscape-wash: linear-gradient(
+        rgba(237, 249, 245, 0.1),
+        rgba(237, 249, 245, 0.18)
+    );
+    --moc-static-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-day-static-v1.webp");
+    --moc-far-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-day-far-v1.webp");
+    --moc-middle-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-day-middle-v1.webp");
+    --moc-front-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-day-front-v1.webp");
+    --moc-layer-filter: saturate(0.8) brightness(1.03);
+    --surface-background-image: var(--moc-landscape-wash),
+        var(--moc-static-image);
+}
+
+:root[data-background-scene="moc-v1"]:not([data-theme="dark"]) {
+    --surface-color-1: #ffffff;
+}
+
+:root[data-background-scene="moc-v1"][data-theme="dark"] {
+    --moc-landscape-wash: linear-gradient(
+        rgba(11, 13, 17, 0.23),
+        rgba(11, 13, 17, 0.34)
+    );
+    --moc-static-image: url("../../../assets/projects/moc-v1/branding/moc-illustrated-landscape-v1.webp");
+    --moc-far-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-far-v1.webp");
+    --moc-middle-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-middle-v1.webp");
+    --moc-front-image: url("../../../assets/projects/moc-v1/branding/moc-landscape-front-v1.webp");
+    --moc-layer-filter: brightness(0.74) saturate(0.85);
+}
+
+:root[data-background-scene="moc-v1"] #root {
+    background-attachment: fixed;
+    background-position: center bottom;
+}
+
+/* Fixed opaque terrain layers occlude the atmosphere. No parallax or overscan:
+   every image uses the same viewport-sized canvas as the distant background. */
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :root[data-background-scene="moc-v1"] #root {
+        position: relative;
+        isolation: isolate;
+        --surface-background-image: var(--moc-landscape-wash),
+            var(--moc-far-image);
+    }
+
+    :root[data-background-scene="moc-v1"] #root::before,
+    :root[data-background-scene="moc-v1"] #root::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background-position: center bottom;
+        background-size: cover;
+        background-repeat: no-repeat;
+        opacity: 1;
+        filter: var(--moc-layer-filter);
+    }
+
+    :root[data-background-scene="moc-v1"] #root::before {
+        background-image: var(--moc-middle-image);
+    }
+
+    :root[data-background-scene="moc-v1"] #root::after {
+        z-index: -1;
+        background-image: var(--moc-front-image);
+    }
+}
+
+/* Depth: root background, atmosphere (-3), mountains (-2), foreground (-1), UI. */
+.moc-landscape-atmosphere {
+    display: none;
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .moc-landscape-atmosphere {
+        display: block;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        z-index: -3;
+        pointer-events: none;
+    }
+
+    // Match the content's 1184px maximum width: activity stays in the sky gutters.
+    .moc-sky-side {
+        position: absolute;
+        top: 80px;
+        --moc-sky-gutter-width: clamp(
+            24px,
+            calc((100vw - 1184px) / 2 - 12px),
+            260px
+        );
+        width: var(--moc-sky-gutter-width);
+        max-width: 16vw;
+        height: clamp(100px, 16vh, 180px);
+        overflow: hidden;
+    }
+
+    .moc-sky-side--left {
+        left: 8px;
+    }
+    .moc-sky-side--right {
+        right: 8px;
+    }
+
+    .moc-landscape-particle {
+        display: none;
+        position: absolute;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #278c86;
+        box-shadow: 0 0 8px 2px rgba(66, 194, 181, 0.25);
+        --star-min-opacity: 0.15;
+        --star-max-opacity: 0.5;
+        animation: moc-sky-shimmer var(--particle-duration) ease-in-out
+            var(--particle-delay) infinite alternate;
+    }
+
+    $particle-index: 0;
+    @each $x, $y, $duration, $delay in (18%, 18%, 5s, -2s), (68%, 36%, 7s, -5s),
+        (35%, 62%, 6s, -1s), (80%, 78%, 9s, -7s), (48%, 10%, 8s, -4s),
+        (12%, 88%, 6s, -3s)
+    {
+        $particle-index: $particle-index + 1;
+        .moc-landscape-particle:nth-child(#{$particle-index}) {
+            left: $x;
+            top: $y;
+            --particle-duration: #{$duration};
+            --particle-delay: #{$delay};
+        }
+    }
+
+    .moc-sky-side--right .moc-landscape-particle {
+        animation-direction: alternate-reverse;
+    }
+
+    [data-theme="dark"] .moc-landscape-particle {
+        display: block;
+        background: #b1f3e7;
+        box-shadow: 0 0 9px 2px rgba(92, 218, 200, 0.5);
+        --star-min-opacity: 0.3;
+        --star-max-opacity: 0.95;
+    }
+
+    .moc-landscape-meteor {
+        display: none;
+    }
+
+    [data-theme="dark"] .moc-landscape-meteor {
+        display: block;
+        position: absolute;
+        top: 18%;
+        left: -18px;
+        width: min(68px, 70%);
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #7cd9cf 70%, #e4fff7);
+        transform-origin: right center;
+        opacity: 0;
+        animation: moc-meteor-pass 18s linear -14s infinite;
+    }
+
+    [data-theme="dark"] .moc-sky-side--right .moc-landscape-meteor {
+        top: 8%;
+        animation-duration: 24s;
+        animation-delay: -15s;
+    }
+}
+
+@keyframes moc-sky-shimmer {
+    from {
+        opacity: var(--star-min-opacity);
+        transform: translate3d(0, 4px, 0) scale(0.8);
+    }
+    to {
+        opacity: var(--star-max-opacity);
+        transform: translate3d(3px, -6px, 0) scale(1.15);
+    }
+}
+
+@keyframes moc-meteor-pass {
+    0%,
+    82% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(55deg) scaleX(0.65);
+    }
+    84% {
+        opacity: 0.9;
+    }
+    90%,
+    100% {
+        opacity: 0;
+        transform: translate3d(22px, 45px, 0) rotate(55deg) scaleX(1);
+    }
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .moc-day-cloud {
+        position: absolute;
+        left: -12%;
+        top: 16%;
+        width: 120%;
+        height: 28px;
+        border-radius: 50%;
+        background: radial-gradient(
+                ellipse 25% 35% at 26% 65%,
+                rgba(255, 255, 255, 0.45),
+                transparent
+            ),
+            radial-gradient(
+                ellipse 32% 48% at 52% 45%,
+                rgba(255, 255, 255, 0.5),
+                transparent
+            ),
+            radial-gradient(
+                ellipse 22% 30% at 78% 65%,
+                rgba(255, 255, 255, 0.35),
+                transparent
+            );
+        animation: moc-day-cloud-drift 26s ease-in-out -9s infinite alternate;
+    }
+
+    .moc-day-cloud--lower {
+        top: 56%;
+        width: 100%;
+        height: 20px;
+        animation-duration: 34s;
+        animation-delay: -21s;
+        animation-direction: alternate-reverse;
+    }
+
+    .moc-sky-side--right .moc-day-cloud {
+        animation-delay: -18s;
+    }
+
+    .moc-ufo-encounter {
+        // Extend beyond the viewport; only terrain and the screen edge end the beam.
+        --beam-length: 100vh;
+        --lift-origin: 65vh;
+        position: absolute;
+        --encounter-x: clamp(10px, calc((100vw - 1184px) / 4 - 28px), 180px);
+        left: var(--encounter-x);
+        top: max(78px, 12vh);
+        width: 56px;
+        height: calc(var(--beam-length) + 32px);
+        opacity: 0;
+        animation:
+            moc-ufo-visit 60s ease-in-out -37s infinite,
+            moc-ufo-side 120s steps(1, end) -37s infinite;
+    }
+
+    // The light and passenger inherit exactly the same sway as the saucer.
+    .moc-ufo-hover {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 16px;
+        animation: moc-ufo-hover 3.8s ease-in-out -1s infinite alternate;
+    }
+
+    .moc-ufo-craft {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 30px;
+        background: url("../../../assets/projects/moc-v1/branding/moc-day-ufo-v1.webp")
+            center / contain no-repeat;
+    }
+
+    .moc-ufo-beam {
+        position: absolute;
+        top: 24px;
+        left: -17px;
+        width: 90px;
+        height: var(--beam-length);
+        transform-origin: center top;
+        clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+        background: linear-gradient(
+            rgba(240, 248, 204, 0.7),
+            rgba(124, 208, 183, 0.22)
+        );
+        animation: moc-ufo-beam 60s ease-in-out -37s infinite;
+    }
+
+    .moc-ufo-rays {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+            90deg,
+            transparent 0 14%,
+            rgba(255, 255, 235, 0.4) 15% 17%,
+            transparent 18% 25%
+        );
+        animation: moc-ufo-ray-pulse 2.9s ease-in-out -0.6s infinite alternate;
+    }
+
+    .moc-ufo-passenger {
+        position: absolute;
+        top: calc(24px + var(--lift-origin) - 30px);
+        left: 21px;
+        width: 14px;
+        height: 25px;
+        animation: moc-ufo-lift 60s linear -37s infinite;
+    }
+
+    .moc-ufo-person {
+        display: block;
+        width: 100%;
+        height: 100%;
+        color: #426365;
+        opacity: 0.72;
+        filter: blur(0.65px);
+        transform-origin: 50% 40%;
+        animation: moc-ufo-float 3.1s ease-in-out -1.2s infinite alternate;
+    }
+
+    [data-theme="dark"] .moc-day-cloud,
+    [data-theme="dark"] .moc-reentry,
+    :root:not([data-theme="dark"]) .moc-ufo-encounter {
+        display: none;
+    }
+
+    [data-theme="dark"] .moc-ufo-person {
+        color: #a2b5b0;
+    }
+
+    [data-theme="dark"] .moc-ufo-craft {
+        filter: brightness(0.8) saturate(0.85);
+    }
+}
+
+@keyframes moc-day-cloud-drift {
+    from {
+        transform: translate3d(-10px, 0, 0);
+    }
+    to {
+        transform: translate3d(12px, 3px, 0);
+    }
+}
+
+@keyframes moc-ufo-visit {
+    0%,
+    60% {
+        opacity: 0;
+        transform: translate3d(-8px, -170px, 0);
+    }
+    63% {
+        opacity: 1;
+    }
+    69% {
+        opacity: 1;
+        transform: translate3d(3px, 0, 0);
+    }
+    75% {
+        opacity: 1;
+        transform: translate3d(-2px, -1px, 0);
+    }
+    82% {
+        opacity: 1;
+        transform: translate3d(2px, 1px, 0);
+    }
+    90% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+    97%,
+    100% {
+        opacity: 0;
+        transform: translate3d(7px, -170px, 0);
+    }
+}
+
+@keyframes moc-ufo-hover {
+    from {
+        transform: translate3d(-3px, 1px, 0) rotate(-1.2deg);
+    }
+    to {
+        transform: translate3d(3px, -2px, 0) rotate(1.2deg);
+    }
+}
+
+@keyframes moc-ufo-beam {
+    0%,
+    70% {
+        opacity: 0;
+    }
+    72%,
+    88% {
+        opacity: 0.7;
+    }
+    90%,
+    100% {
+        opacity: 0;
+    }
+}
+
+// One uninterrupted linear ascent; the inner SVG handles the gentle floating.
+@keyframes moc-ufo-lift {
+    0%,
+    73% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) scale(0.78);
+    }
+    75%,
+    86% {
+        opacity: 0.85;
+    }
+    88% {
+        opacity: 0.6;
+        transform: translate3d(0, calc(24px - var(--lift-origin)), 0) scale(0.2);
+    }
+    89%,
+    100% {
+        opacity: 0;
+        transform: translate3d(0, calc(24px - var(--lift-origin)), 0) scale(0.2);
+    }
+}
+
+@keyframes moc-ufo-float {
+    from {
+        transform: translate3d(-3px, 2px, 0) rotate(-19deg);
+    }
+    to {
+        transform: translate3d(3px, -2px, 0) rotate(13deg);
+    }
+}
+
+@keyframes moc-ufo-ray-pulse {
+    from {
+        opacity: 0.4;
+        transform: scaleX(0.98);
+    }
+    to {
+        opacity: 0.85;
+        transform: scaleX(1.02);
+    }
+}
+
+// Switch only at the invisible boundary between visits, never during the scene.
+@keyframes moc-ufo-side {
+    0%,
+    49.999% {
+        left: var(--encounter-x);
+    }
+    50%,
+    100% {
+        left: calc(100% - var(--encounter-x) - 56px);
+    }
+}
+
+/* One SVG coordinate system keeps ropes, capsule and plasma physically attached. */
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .moc-reentry {
+        --reentry-open-y: max(220px, 38vh);
+        position: absolute;
+        top: 0;
+        left: clamp(0px, calc((100vw - 1184px) / 4 - 29px), 160px);
+        width: 72px;
+        height: 101px;
+        opacity: 0;
+        animation: moc-reentry-descent 76s linear -48s infinite;
+    }
+
+    .moc-reentry-system {
+        display: block;
+        width: 72px;
+        height: 101px;
+        overflow: visible;
+    }
+
+    .moc-reentry-attitude {
+        transform-box: view-box;
+        transform-origin: 50px 112px;
+        animation: moc-reentry-attitude 76s ease-in-out -48s infinite;
+    }
+
+    .moc-reentry-pendulum {
+        transform-box: view-box;
+        transform-origin: 50px 18px;
+        animation: moc-reentry-pendulum 76s ease-in-out -48s infinite;
+    }
+
+    .moc-reentry-body {
+        transform-box: view-box;
+        transform-origin: 50px 100px;
+        animation: moc-reentry-load-lag 76s ease-in-out -48s infinite;
+    }
+
+    .moc-reentry-trail {
+        transform-box: view-box;
+        transform-origin: 50px 123px;
+        animation: moc-reentry-heat 76s linear -48s infinite;
+    }
+
+    .moc-reentry-plasma {
+        transform-box: view-box;
+        transform-origin: 50px 123px;
+        animation: moc-reentry-plasma-flicker 0.3s ease-in-out infinite
+            alternate;
+    }
+
+    .moc-reentry-parachute {
+        transform-box: view-box;
+        transform-origin: 50px 100px;
+        animation: moc-reentry-chute 76s ease-out -48s infinite;
+    }
+}
+
+// Unbroken freefall until the exact frame the canopy starts inflating.
+// The braking curve matches entry velocity, then joins the slow descent.
+@keyframes moc-reentry-descent {
+    0%,
+    66% {
+        opacity: 0;
+        transform: translate3d(-10px, -180px, 0);
+    }
+    67% {
+        opacity: 1;
+    }
+    72.2% {
+        opacity: 1;
+        transform: translate3d(2px, calc(var(--reentry-open-y) - 72px), 0);
+        animation-timing-function: cubic-bezier(
+            0.333333,
+            0.469333,
+            0.666667,
+            0.802667
+        );
+    }
+    72.9% {
+        opacity: 1;
+        transform: translate3d(
+            3px,
+            calc(var(--reentry-open-y) * 1.08 - 63.36px),
+            0
+        );
+        animation-timing-function: linear;
+    }
+    96% {
+        opacity: 1;
+        transform: translate3d(5px, calc(100vh + 100px), 0);
+    }
+    97%,
+    100% {
+        opacity: 0;
+        transform: translate3d(5px, calc(100vh + 100px), 0);
+    }
+}
+
+@keyframes moc-reentry-heat {
+    0%,
+    66% {
+        opacity: 0;
+        transform: scaleY(0.8);
+    }
+    67%,
+    70.5% {
+        opacity: 0.9;
+        transform: scaleY(1);
+    }
+    71.4%,
+    100% {
+        opacity: 0;
+        transform: scaleY(0.15);
+    }
+}
+
+@keyframes moc-reentry-attitude {
+    0%,
+    70% {
+        transform: translateY(0) rotate(-14deg);
+    }
+    72% {
+        transform: translateY(0) rotate(-6deg);
+    }
+    72.45% {
+        transform: translateY(-2px) rotate(-4deg);
+    }
+    72.9% {
+        transform: translateY(0) rotate(-2deg);
+    }
+    74%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+}
+
+// Fast canopy inflation, then a small tension rebound; the attachment stays fixed.
+@keyframes moc-reentry-chute {
+    0%,
+    72.2% {
+        opacity: 0;
+        transform: scale(0.12, 0.04);
+        animation-timing-function: cubic-bezier(0.08, 0.9, 0.18, 1);
+    }
+    72.4% {
+        opacity: 1;
+        transform: scale(1.08, 0.88);
+    }
+    72.65% {
+        opacity: 1;
+        transform: scale(0.98, 1.05);
+    }
+    72.9%,
+    96% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    97%,
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+// The suspended assembly swings about the canopy, not about the capsule's center.
+@keyframes moc-reentry-pendulum {
+    0%,
+    74% {
+        transform: rotate(0deg);
+    }
+    76% {
+        transform: rotate(-4deg);
+    }
+    79% {
+        transform: rotate(4deg);
+    }
+    82% {
+        transform: rotate(-3.5deg);
+    }
+    85% {
+        transform: rotate(3deg);
+    }
+    88% {
+        transform: rotate(-3deg);
+    }
+    91% {
+        transform: rotate(2.5deg);
+    }
+    94% {
+        transform: rotate(-2deg);
+    }
+    97%,
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes moc-reentry-load-lag {
+    0%,
+    74% {
+        transform: rotate(0deg);
+    }
+    77% {
+        transform: rotate(2deg);
+    }
+    80% {
+        transform: rotate(-2deg);
+    }
+    83% {
+        transform: rotate(1.5deg);
+    }
+    86% {
+        transform: rotate(-1.5deg);
+    }
+    89% {
+        transform: rotate(1deg);
+    }
+    92% {
+        transform: rotate(-1deg);
+    }
+    97%,
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes moc-reentry-plasma-flicker {
+    from {
+        opacity: 0.65;
+        transform: scale(0.94, 1.02);
+    }
+    to {
+        opacity: 0.9;
+        transform: scale(1.03, 0.96);
+    }
+}
