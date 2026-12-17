@@ -84,7 +84,7 @@ export default function TimeSeriesChart({
                                   label: es
                                       ? "BPRO predicho · 4 años"
                                       : "Predicted BPRO · 4 years",
-                                  color: "var(--chart-simulation-color)",
+                                  color: "var(--chart-prediction-color)",
                                   lineWidth: 2.5,
                                   fillOpacity: 0,
                                   prediction: true,

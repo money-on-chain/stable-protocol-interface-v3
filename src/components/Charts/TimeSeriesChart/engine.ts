@@ -304,7 +304,7 @@ export function mountTimeSeriesChart(root: HTMLElement) {
             aboveLegend.classList.add("legend-area-item");
             aboveLegend.append(
                 aboveSwatch,
-                document.createTextNode(config.aboveLabel ?? "Above simulation")
+                document.createTextNode(config.aboveLabel ?? "Above prediction")
             );
             $("[data-legend]").append(aboveLegend);
             const belowLegend = document.createElement("span"),
@@ -317,7 +317,7 @@ export function mountTimeSeriesChart(root: HTMLElement) {
             belowLegend.classList.add("legend-area-item");
             belowLegend.append(
                 belowSwatch,
-                document.createTextNode(config.belowLabel ?? "Below simulation")
+                document.createTextNode(config.belowLabel ?? "Below prediction")
             );
             $("[data-legend]").append(belowLegend);
         }

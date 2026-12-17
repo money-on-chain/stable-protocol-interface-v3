@@ -20,8 +20,7 @@ interface Props {
     onSelect: (index: number) => void;
     onClose: () => void;
     data: Forecast | undefined;
-    returns: Forecast["returns"];
-    isDummy: boolean;
+    isPending: boolean;
     isError: boolean;
 }
 
@@ -32,8 +31,7 @@ export default function BproPanel({
     onSelect,
     onClose,
     data,
-    returns,
-    isDummy,
+    isPending,
     isError,
 }: Props): JSX.Element {
     const ref = useRef<HTMLDialogElement>(null);
@@ -61,7 +59,7 @@ export default function BproPanel({
         currency === "btc"
             ? contractProtocolStatusV1.data?.bproTecPrice
             : contractProtocolStatusV1.data?.bproUsdPrice;
-    const projectedReturn = returns[currency][scenario];
+    const projectedReturn = data?.returns[currency][scenario];
     const predictionTone =
         projectedReturn == null || projectedReturn === 0
             ? "neutral"
@@ -83,21 +81,7 @@ export default function BproPanel({
             : new Intl.NumberFormat(locale, {
                   maximumFractionDigits: 2,
               }).format(value);
-    const dummyPrices = {
-        usd: {
-            pessimistic: 99402.41,
-            neutral: 266994.21,
-            optimistic: 378722.07,
-        },
-        btc: {
-            pessimistic: 1.18220427,
-            neutral: 1.28853046,
-            optimistic: 1.30913279,
-        },
-    };
-    const price = isDummy
-        ? dummyPrices[currency][scenario]
-        : data?.prices[currency][scenario];
+    const price = data?.prices[currency][scenario];
     useEffect(() => {
         const dialog = ref.current;
         if (!dialog) return;
@@ -198,16 +182,16 @@ export default function BproPanel({
                                     )}
                                 </h2>
                             </div>
-                            {!isDummy && (
-                                <p>
-                                    {data
-                                        ? `${label("snapshot", "Snapshot")}: ${data.date} · EMA120`
-                                        : label(
-                                              "unavailable",
-                                              "Estimate unavailable"
-                                          )}
-                                </p>
-                            )}
+                            <p role="status">
+                                {data
+                                    ? `${label("snapshot", "Data as of")} ${new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${data.date}T00:00:00Z`))}`
+                                    : isPending
+                                      ? label("loading", "Loading estimate")
+                                      : label(
+                                            "unavailable",
+                                            "Estimate unavailable"
+                                        )}
+                            </p>
                             {isError && data && (
                                 <p role="status">
                                     {label(
@@ -287,27 +271,13 @@ export default function BproPanel({
                                             <dt>
                                                 {label("coverage", "Coverage")}
                                             </dt>
-                                            <dd>
-                                                {number(
-                                                    isDummy
-                                                        ? 7.8421
-                                                        : data?.coverage
-                                                )}
-                                                ×
-                                            </dd>
+                                            <dd>{number(data?.coverage)}×</dd>
                                         </div>
                                         <div>
                                             <dt>
                                                 {label("leverage", "Leverage")}
                                             </dt>
-                                            <dd>
-                                                {number(
-                                                    isDummy
-                                                        ? 1.1462
-                                                        : data?.leverage
-                                                )}
-                                                ×
-                                            </dd>
+                                            <dd>{number(data?.leverage)}×</dd>
                                         </div>
                                         <div>
                                             <dt>
@@ -316,13 +286,7 @@ export default function BproPanel({
                                                     "Four-year cost in BTC"
                                                 )}
                                             </dt>
-                                            <dd>
-                                                {percent(
-                                                    isDummy
-                                                        ? 0.0343846
-                                                        : data?.costBtc
-                                                )}
-                                            </dd>
+                                            <dd>{percent(data?.costBtc)}</dd>
                                         </div>
                                     </dl>
                                 </div>
@@ -414,7 +378,7 @@ export default function BproPanel({
                                     />
                                 </dt>
                                 <dd className="cardHeaderMetrics__value">
-                                    {percent(returns[currency][scenario])}
+                                    {percent(data?.returns[currency][scenario])}
                                 </dd>
                             </div>
                             <div
