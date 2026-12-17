@@ -34,3 +34,25 @@
 .aboutQueue__button {
     display: none !important;
 }
+
+/* Illustrated wallpaper preview — Money on Chain */
+:root {
+    --surface-background-image: linear-gradient(
+            rgba(226, 245, 241, 0.76),
+            rgba(239, 249, 247, 0.86)
+        ),
+        url("../branding/moc-illustrated-landscape-v1.webp");
+}
+
+[data-theme="dark"] {
+    --surface-background-image: linear-gradient(
+            rgba(11, 13, 17, 0.12),
+            rgba(11, 13, 17, 0.22)
+        ),
+        url("../branding/moc-illustrated-landscape-v1.webp");
+}
+
+#root {
+    background-attachment: fixed;
+    background-position: center bottom;
+}
