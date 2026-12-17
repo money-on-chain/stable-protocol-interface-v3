@@ -1,33 +1,47 @@
-import React, { useEffect, useRef, useState } from "react";
+import "./Styles.scss";
 
-interface FilterSelectProps {
-    id: string;
+import React, { useEffect, useId, useRef, useState } from "react";
+
+export interface SelectProps {
+    id?: string;
+    className?: string;
+    hideLabel?: boolean;
+    disabled?: boolean;
+    placeholder?: string;
     label: string;
-    value: string;
+    value: string | null;
     options: readonly { value: string; label: string }[];
     onChange: (value: string) => void;
 }
 
 /** Theme-aware single select with keyboard navigation and outside dismissal. */
-export default function FilterSelect({
-    id,
+export default function Select({
+    id: providedId,
+    className = "",
+    hideLabel = false,
+    disabled = false,
+    placeholder = "",
     label,
     value,
     options,
     onChange,
-}: FilterSelectProps): React.ReactElement {
+}: SelectProps): React.ReactElement {
+    const generatedId = useId();
+    const id = providedId ?? generatedId;
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const list = useRef<HTMLDivElement>(null);
-    const selected = Math.max(
-        0,
-        options.findIndex((option) => option.value === value)
+    const selected = options.findIndex((option) => option.value === value);
+    const activeIndex = Math.min(
+        Math.max(0, active),
+        Math.max(0, options.length - 1)
     );
+    const canOpen = !disabled && options.length > 0;
 
     useEffect(() => {
-        if (!open) return;
+        if (!open || !canOpen) return;
         list.current?.focus();
         const dismiss = (event: PointerEvent) => {
             if (
@@ -38,20 +52,21 @@ export default function FilterSelect({
         };
         document.addEventListener("pointerdown", dismiss);
         return () => document.removeEventListener("pointerdown", dismiss);
-    }, [open]);
+    }, [open, canOpen]);
 
     useEffect(() => {
         if (open)
-            list.current?.children[active]?.scrollIntoView({
+            list.current?.children[activeIndex]?.scrollIntoView({
                 block: "nearest",
             });
-    }, [active, open]);
+    }, [activeIndex, open]);
 
     const close = () => {
         setOpen(false);
         trigger.current?.focus();
     };
     const choose = (index: number) => {
+        if (!canOpen || !options[index]) return;
         onChange(options[index].value);
         close();
     };
@@ -59,37 +74,49 @@ export default function FilterSelect({
     return (
         <div
             ref={root}
-            className="data-table__control"
+            className={`app-select ${className}`}
             onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget))
                     setOpen(false);
             }}
         >
-            <span id={`${id}-label`}>{label}</span>
-            <div className="data-table__select">
+            <span
+                id={`${id}-label`}
+                className={hideLabel ? "app-select__label--hidden" : undefined}
+            >
+                {label}
+            </span>
+            <div className="app-select__field">
                 <button
                     ref={trigger}
                     type="button"
+                    id={id}
+                    disabled={!canOpen}
                     aria-haspopup="listbox"
-                    aria-expanded={open}
+                    aria-expanded={open && canOpen}
                     aria-labelledby={`${id}-label ${id}-value`}
-                    aria-controls={open ? `${id}-options` : undefined}
+                    aria-controls={
+                        open && canOpen ? `${id}-options` : undefined
+                    }
                     onClick={() => {
-                        setActive(selected);
-                        setOpen(!open);
+                        setActive(Math.max(0, selected));
+                        if (canOpen) setOpen(!open);
                     }}
                     onKeyDown={(event) => {
                         if (
-                            event.key === "ArrowDown" ||
-                            event.key === "ArrowUp"
+                            canOpen &&
+                            (event.key === "ArrowDown" ||
+                                event.key === "ArrowUp")
                         ) {
                             event.preventDefault();
-                            setActive(selected);
+                            setActive(Math.max(0, selected));
                             setOpen(true);
                         }
                     }}
                 >
-                    <span id={`${id}-value`}>{options[selected].label}</span>
+                    <span id={`${id}-value`}>
+                        {options[selected]?.label ?? placeholder}
+                    </span>
                     <svg
                         aria-hidden="true"
                         width="14"
@@ -102,15 +129,15 @@ export default function FilterSelect({
                         <path d="m6 9 6 6 6-6" />
                     </svg>
                 </button>
-                {open ? (
+                {open && canOpen ? (
                     <div
                         ref={list}
                         id={`${id}-options`}
                         role="listbox"
                         tabIndex={-1}
                         aria-labelledby={`${id}-label`}
-                        aria-activedescendant={`${id}-option-${active}`}
-                        className="data-table__select-menu"
+                        aria-activedescendant={`${id}-option-${activeIndex}`}
+                        className="app-select__menu"
                         onKeyDown={(event) => {
                             switch (event.key) {
                                 case "ArrowDown":
@@ -138,10 +165,11 @@ export default function FilterSelect({
                                 case "Enter":
                                 case " ":
                                     event.preventDefault();
-                                    choose(active);
+                                    choose(activeIndex);
                                     break;
                                 case "Escape":
                                     event.preventDefault();
+                                    event.stopPropagation();
                                     close();
                                     break;
                             }
@@ -154,8 +182,8 @@ export default function FilterSelect({
                                 role="option"
                                 aria-selected={option.value === value}
                                 className={
-                                    active === index
-                                        ? "data-table__select-option--active"
+                                    activeIndex === index
+                                        ? "app-select__option--active"
                                         : undefined
                                 }
                                 onMouseEnter={() => setActive(index)}

@@ -9,6 +9,11 @@ import { useProjectTranslation } from "../../../helpers/translations";
 import settings from "../../../settings";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
+// Liquidity mining is disabled on roc (no menu entry or route there), so
+// its "Ready to claim" tile is informational only.
+const liquidityMiningEnabled =
+    import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT !== "roc";
+
 interface PendingWithdrawal {
     amount: bigint;
     expiration: bigint;
@@ -122,7 +127,13 @@ export default function PortfolioDashboard(): React.ReactElement {
                 amount={balances.readyToClaim}
                 icon="icon__rewardReadyToClaim"
                 label={t("portfolio.dashboard.readyToClaim")}
-                onAction={() => navigate("/liquidity-mining")}
+                onAction={
+                    liquidityMiningEnabled
+                        ? () => {
+                              void navigate("/liquidity-mining");
+                          }
+                        : undefined
+                }
                 testId="portfolio-dashboard-ready-to-claim"
             />
             <DashboardItem
@@ -142,7 +153,9 @@ export default function PortfolioDashboard(): React.ReactElement {
                 amount={balances.readyToWithdraw}
                 icon="icon__govReadyWithdraw"
                 label={t("portfolio.dashboard.readyToWithdraw")}
-                onAction={() => navigate("/staking")}
+                onAction={() => {
+                    void navigate("/staking");
+                }}
                 testId="portfolio-dashboard-ready-to-withdraw"
             />
         </div>

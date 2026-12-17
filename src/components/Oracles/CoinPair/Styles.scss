@@ -15,19 +15,28 @@
     }
 
     .coinPair__subscriptionsTable {
-        .ant-table {
+        &.data-table {
+            margin-bottom: 32px;
+            font-weight: 600;
+            letter-spacing: 0.61px;
             background: transparent;
             color: var(--color-txt-primary);
         }
 
-        .ant-table-container table {
-            border-spacing: 0 4px;
+        .data-table__results {
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
         }
 
-        .ant-table-thead > tr > th {
+        .data-table__results > table {
+            border-spacing: 0 4px;
+            table-layout: auto;
+        }
+
+        .data-table__results > table > thead > tr > th {
             border: 0 !important;
             background: transparent;
-            padding: 12px 10px 4px;
+            padding: 3px 8px;
             color: var(--color-txt-secondary);
             font-weight: 600;
             font-size: 10px;
@@ -36,47 +45,50 @@
             text-transform: uppercase;
         }
 
-        .ant-table-thead > tr > th::before {
+        .data-table__results > table > thead > tr > th::before {
             display: none;
         }
 
-        .ant-table-tbody > tr.ant-table-row > td {
+        .data-table__results > table > tbody > tr > td {
             border: 0 !important;
             background: var(--surface-color-2);
             padding: 16px 10px;
             vertical-align: middle;
         }
 
-        .ant-table-tbody > tr.ant-table-row > td:first-child {
+        .data-table__results > table > tbody > tr > td:first-child {
             border-radius: var(--card-border-radius) 0 0
                 var(--card-border-radius);
         }
 
-        .ant-table-tbody > tr.ant-table-row > td:last-child {
+        .data-table__results > table > tbody > tr > td:last-child {
             border-radius: 0 var(--card-border-radius) var(--card-border-radius)
                 0;
         }
 
-        .ant-table-tbody > tr.ant-table-row:hover > td,
-        .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+        .data-table__results > table > tbody > tr:hover > td {
             background: var(--surface-color-2) !important;
         }
 
-        .ant-table-expanded-row > td,
-        .ant-table-expanded-row:hover > td {
+        .data-table__expanded-row > td,
+        .data-table__expanded-row:hover > td {
             border: 0 !important;
             background: transparent !important;
             padding: 0 0 4px !important;
         }
 
-        .ant-table-tbody
-            > tr.coinPair__row--expanded.ant-table-row
+        .data-table__results
+            > table
+            > tbody
+            > tr.coinPair__row--expanded
             > td:first-child {
             border-bottom-left-radius: 0;
         }
 
-        .ant-table-tbody
-            > tr.coinPair__row--expanded.ant-table-row
+        .data-table__results
+            > table
+            > tbody
+            > tr.coinPair__row--expanded
             > td:last-child {
             border-bottom-right-radius: 0;
         }
@@ -378,37 +390,23 @@
     }
 
     .coinPair__oraclesTable {
-        .ant-table {
+        &.data-table {
             margin-bottom: 0;
         }
 
-        .ant-table-tbody > tr.coinPair__oracleRow--own > td:first-child {
+        .data-table__results
+            > table
+            > tbody
+            > tr.coinPair__oracleRow--own
+            > td:first-child {
             box-shadow: inset 3px 0 0 var(--color-controls-foreground-on);
         }
 
-        .ant-table-tbody > tr.ant-table-placeholder > td {
-            border: 0 !important;
+        .data-table__message {
             border-radius: var(--card-border-radius);
-            background: var(--surface-color-2) !important;
             padding: 24px 12px !important;
-            color: var(--color-txt-secondary) !important;
+            color: var(--color-txt-secondary);
             font-weight: 600;
-        }
-
-        .ant-table-tbody > tr.ant-table-placeholder > td * {
-            color: inherit !important;
-        }
-
-        .ant-table-placeholder:hover > td {
-            background: var(--surface-color-2) !important;
-        }
-
-        .ant-empty {
-            margin: 0;
-        }
-
-        .ant-empty-description {
-            color: var(--color-txt-secondary) !important;
         }
 
         .address-section {
@@ -515,8 +513,8 @@
         }
 
         .coinPair__subscriptionsTable {
-            .ant-table-thead > tr > th,
-            .ant-table-tbody > tr.ant-table-row > td {
+            .data-table__results > table > thead > tr > th,
+            .data-table__results > table > tbody > tr > td {
                 padding-right: 8px;
                 padding-left: 8px;
             }
@@ -569,4 +567,20 @@
 
 .coinPair__missedRounds--disabled {
     color: var(--color-txt-secondary);
+}
+
+.coinPair .coinPair__subscriptionsTable {
+    > .data-table__results > table {
+        min-width: 760px;
+    }
+
+    > .data-table__results > table > tbody > .data-table__expanded-row > td {
+        > .data-table__expanded-content > .data-table__expanded-inner {
+            padding: 0;
+        }
+    }
+}
+
+.coinPair .coinPair__oraclesTable > .data-table__results > table {
+    min-width: 560px;
 }

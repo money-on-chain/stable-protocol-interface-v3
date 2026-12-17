@@ -7,7 +7,7 @@ Pagination, search, filters, and height reservation are independent opt-in featu
 ## Files and styling
 
 - `index.tsx`: public types, search/filter composition, rendering, local pagination, and measured height reservation.
-- `FilterSelect.tsx`: internal themed single-select dropdown.
+- `../../Select`: shared themed single-select dropdown.
 - `Styles.scss`: shared surfaces, typography, controls, pagination, and responsive layout.
 
 Keep section-specific column layouts, status styling, links, and mobile row content in the consumer stylesheet. Use `className` and `headerClassName` as integration hooks. Shared styles use existing theme variables for fonts, text/link colors, surfaces, dividers, and card radii; they work in light and dark themes.
@@ -175,10 +175,16 @@ Filter menus support arrows, Home/End, Enter/Space, Escape, Tab, and pointer sel
 
 Pagination, filtering, and search are local operations over `items`. The component never fetches data and cannot search records that have not been loaded.
 
-For a parent-managed infinite list, leave pagination disabled and let the parent append records and manage its loading trigger. DataTable currently has no built-in infinite-scroll observer, server-side pagination, controlled search/filter/page state, sorting, expandable rows, row selection, or configurable scrolling. These are separate capabilities; do not emulate them using arbitrary page sizes or domain logic inside the table.
+For a parent-managed infinite list, leave pagination disabled and let the parent append records and manage its loading trigger. DataTable currently has no built-in infinite-scroll observer, controlled search/filter state, sorting, row selection, or configurable scrolling. These are separate capabilities; do not emulate them using arbitrary page sizes or domain logic inside the table.
 
 Provide actionable elements inside cell renderers rather than making entire rows clickable. Keep user-facing strings in project translations. Synchronize project locale sources with their active runtime copies whenever translated strings change.
 
 ## Verification
 
 Run `npm run typecheck` and lint changed TypeScript files. Review unpaginated rendering, both row modes, search scopes, combined filters, zero matches, page-size changes, keyboard focus, height reservation, and responsive appearance in the running dapp when changing this component.
+
+## Server pagination and expanded details
+
+For API-backed lists, set `pagination.remote: { page, total, onChange }` alongside the usual page size and labels. `items` must contain only the requested page: the table does not slice it again. The parent owns fetching, loading, errors, and resetting the page when the dataset changes. Search and filters remain local to supplied items; omit them for server lists unless that behavior is intended.
+
+`expandedRow: { isExpanded(item), render(item) }` adds a detail row spanning all columns. The consumer owns expanded keys and the accessible toggle. Optional `rowTestId(item, index)` labels data rows for integration checks.

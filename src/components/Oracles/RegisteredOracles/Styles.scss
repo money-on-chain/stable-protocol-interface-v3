@@ -14,19 +14,29 @@
         }
     }
 
-    .ant-table {
+    .registeredOracles__table {
+        margin-bottom: 32px;
+        font-weight: 600;
+        letter-spacing: 0.61px;
         background: transparent;
         color: var(--color-txt-primary);
     }
 
-    .ant-table-container table {
-        border-spacing: 0 4px;
+    .data-table__results {
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
     }
 
-    .ant-table-thead > tr > th {
+    .data-table__results > table {
+        border-spacing: 0 4px;
+        min-width: 960px;
+        table-layout: auto;
+    }
+
+    .data-table__results > table > thead > tr > th {
         border: 0 !important;
         background: transparent;
-        padding: 12px 10px 4px;
+        padding: 3px 8px;
         color: var(--color-txt-secondary);
         font-weight: 600;
         font-size: 10px;
@@ -35,27 +45,26 @@
         text-transform: uppercase;
     }
 
-    .ant-table-thead > tr > th::before {
+    .data-table__results > table > thead > tr > th::before {
         display: none;
     }
 
-    .ant-table-tbody > tr.ant-table-row > td {
+    .data-table__results > table > tbody > tr > td {
         border: 0 !important;
         background: var(--surface-color-2);
         padding: 16px 10px;
         vertical-align: middle;
     }
 
-    .ant-table-tbody > tr.ant-table-row > td:first-child {
+    .data-table__results > table > tbody > tr > td:first-child {
         border-radius: var(--card-border-radius) 0 0 var(--card-border-radius);
     }
 
-    .ant-table-tbody > tr.ant-table-row > td:last-child {
+    .data-table__results > table > tbody > tr > td:last-child {
         border-radius: 0 var(--card-border-radius) var(--card-border-radius) 0;
     }
 
-    .ant-table-tbody > tr.ant-table-row:hover > td,
-    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+    .data-table__results > table > tbody > tr:hover > td {
         background: var(--surface-color-2) !important;
     }
 
@@ -137,7 +146,11 @@
         text-decoration: underline dotted;
     }
 
-    .ant-table-tbody > tr.registeredOracles__row--own > td:first-child {
+    .data-table__results
+        > table
+        > tbody
+        > tr.registeredOracles__row--own
+        > td:first-child {
         box-shadow: inset 3px 0 0 var(--color-controls-foreground-on);
     }
 }
@@ -149,8 +162,8 @@
             gap: 12px;
         }
 
-        .ant-table-thead > tr > th,
-        .ant-table-tbody > tr.ant-table-row > td {
+        .data-table__results > table > thead > tr > th,
+        .data-table__results > table > tbody > tr > td {
             padding-right: 8px;
             padding-left: 8px;
         }

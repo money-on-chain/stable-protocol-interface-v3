@@ -1,4 +1,5 @@
 import {
+    readContract,
     simulateContract,
     waitForTransactionReceipt,
     writeContract,
@@ -72,7 +73,7 @@ const approveTP = async (
     onReceipt: OnReceipt
 ): Promise<TransactionReceipt | undefined> => {
     const { address, contracts } = interfaceContext;
-    if (!contracts?.LendingManager) return;
+    if (!contracts?.LendingManager) throw new Error("Lending manager is not configured");
 
     const { request } = await simulateContract(config, {
         address: tpToken.address,
@@ -86,6 +87,15 @@ const approveTP = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForSuccessfulReceipt(txHash, "approveTP");
+    const approvedAmount = await readContract(config, {
+        address: tpToken.address,
+        abi: tpToken.abi,
+        functionName: "allowance",
+        args: [address, contracts.LendingManager.address],
+    });
+    if (typeof approvedAmount !== "bigint" || approvedAmount < amount) {
+        throw new Error(`Lending approval ${txHash} did not establish the requested allowance`);
+    }
     if (onReceipt) onReceipt(receipt);
 
     return receipt;

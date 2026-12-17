@@ -549,3 +549,25 @@ icons.css contains all the css code for Icons across the Dapp
     width: 12px;
     height: 12px;
 }
+
+// Expand/collapse controls. Masks use the active theme color, not the SVG ink.
+.icon-circle-ctrl-down,
+.icon-circle-ctrl-up {
+    display: inline-block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    background-color: var(--color-controls-foreground-on);
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    vertical-align: middle;
+}
+
+.icon-circle-ctrl-down {
+    mask-image: url("../icons/circle-ctrl-down.svg");
+}
+
+.icon-circle-ctrl-up {
+    mask-image: url("../icons/circle-ctrl-up.svg");
+}

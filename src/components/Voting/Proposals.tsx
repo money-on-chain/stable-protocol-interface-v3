@@ -1,4 +1,3 @@
-import { Input } from "antd";
 import React, { Fragment, useCallback, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
@@ -6,6 +5,7 @@ import { TokenSettings } from "../../helpers/currencies";
 import { divPrecision } from "../../helpers/precision";
 import { formatTimestamp } from "../../helpers/staking";
 import { useProjectTranslation } from "../../helpers/translations";
+import Input from "../Input";
 import VotingStatusModal from "../Modals/VotingStatusModal/VotingStatusModal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import PreVote from "./PreVote";

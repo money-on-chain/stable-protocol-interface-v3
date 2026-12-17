@@ -55,7 +55,7 @@ export default function CollateralV1(): React.ReactElement {
                     </div>
                     <div className="info">
                         <div className="amount">
-                            {status
+                            {status?.getBucketNBTC != null
                                 ? PrecisionNumbers({
                                       amount: status.getBucketNBTC,
                                       token: TokenSettings("CA_0"),

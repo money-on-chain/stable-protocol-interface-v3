@@ -18,6 +18,9 @@ export interface NotificationCenterItem
     /** Unique identifier for the notification inside the center */
     id: string;
 
+    /** In-page protocol notice by default, or a floating transient message. */
+    placement?: "center" | "toast";
+
     /**
      * Optional grace period before removing a notification when its source
      * component unmounts. Useful to avoid flicker during transient state flips.

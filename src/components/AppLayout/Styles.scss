@@ -1,0 +1,33 @@
+.app-layout {
+    display: flex;
+    flex: auto;
+    flex-direction: column;
+    min-width: 0;
+    margin-right: auto;
+    margin-left: auto;
+    background: transparent;
+    width: 1184px;
+    min-height: 100vh;
+
+    &,
+    * {
+        box-sizing: border-box;
+    }
+
+    &__content {
+        flex: auto;
+        min-height: 0;
+    }
+
+    &__footer {
+        flex: 0 0 auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-layout {
+        padding-bottom: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+}

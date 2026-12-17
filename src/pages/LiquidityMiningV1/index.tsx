@@ -1,9 +1,9 @@
 import "../LiquidityMining/Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment } from "react";
 
 import LiquidityMiningClaimV1 from "../../components/LiquidityMiningClaimV1";
+import Skeleton from "../../components/Skeleton";
 import { useWalletContext } from "../../context/Wallet";
 
 // v1 fork of pages/LiquidityMining — gates on isConnected instead of v3's
@@ -21,7 +21,7 @@ export default function SectionLiquidityMiningV1(): React.ReactElement {
                     {isConnected ? (
                         <LiquidityMiningClaimV1 />
                     ) : (
-                        <Skeleton active />
+                        <Skeleton variant="liquidity" active />
                     )}
                 </div>
             </div>

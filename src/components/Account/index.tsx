@@ -1,4 +1,3 @@
-import { Input, Select, Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { readContract } from "viem/actions";
@@ -14,8 +13,9 @@ import {
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
 import CopyAddress from "../CopyAddress";
-
-const { Option } = Select;
+import Input from "../Input";
+import Select from "../Select";
+import Switch from "../Switch";
 
 // Type definitions
 interface AccountDialogProps {
@@ -289,10 +289,10 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
 
     return (
         <div className="wallet__settings">
-            <div className="ant-modal-header">
+            <div className="app-modal__header">
                 <h1>{t("wallet.modalTitle")}</h1>
             </div>
-            <div className="ant-modal-body tx-amount-group">
+            <div className="app-modal__body tx-amount-group">
                 <div className="address wallet__columns">
                     <div className="tx-id-container">
                         <div className="tx-id-data">
@@ -323,6 +323,7 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                 "undefined" && (
                 <div className="switch switch__vesting">
                     <Switch
+                        label={t("wallet.useVesting")}
                         checked={vestingOn}
                         onChange={onChangeShowVesting}
                     />
@@ -338,20 +339,17 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                     <div className="wallet__vesting__address__dropdown">
                         <Select
                             className="wallet__vesting__address__selector"
+                            label={t("wallet.inputLabel")}
+                            hideLabel
                             onChange={(value) =>
                                 void onChangeSelectVesting(value)
                             }
                             value={vestingAddressDefault}
-                        >
-                            {vestingAddresses.map((possibleOption: string) => (
-                                <Option
-                                    key={possibleOption}
-                                    value={possibleOption}
-                                >
-                                    {possibleOption}
-                                </Option>
-                            ))}
-                        </Select>
+                            options={vestingAddresses.map((value) => ({
+                                value,
+                                label: value,
+                            }))}
+                        />
                         {vestingAddressDefault ? (
                             <CopyAddress
                                 address={vestingAddressDefault}

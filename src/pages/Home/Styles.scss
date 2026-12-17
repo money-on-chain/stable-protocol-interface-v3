@@ -80,17 +80,8 @@
     margin-top: 24px;
 }
 // Portfolio table
-.tokens-card-content .ant-table-tbody > tr.ant-table-row:hover > td,
-.tokens-card-content .ant-table-tbody > tr > td.ant-table-cell-row-hover {
-    // background: #d0d0d0;
-    background: var(--surface-color-1) !important;
-}
 
 // Performance Pegged-Tokens table
-.card-tps .ant-table-tbody > tr.ant-table-row:hover > td,
-.ccard-tps .ant-table-tbody > tr > td.ant-table-cell-row-hover {
-    background: var(--surface-color-1) !important;
-}
 
 // Variation Indicator
 .variation-indicator {
@@ -129,9 +120,6 @@
             width: 100%;
             max-width: 100%;
 
-            .ant-table-cell {
-                padding: 4px 0px !important;
-            }
             .tokens__table__mobile,
             .token {
                 margin-left: 0;

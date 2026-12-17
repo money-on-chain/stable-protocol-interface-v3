@@ -869,6 +869,12 @@
             "explanation": "Stake MOC tokens — it’s quick and simple!"
         },
         "claimsTable": {
+            "statusConfirming": "Confirming",
+            "statusFailed": "Failed",
+            "statusUnknown": "Unknown",
+            "claimEvent": "Claim",
+            "connectWallet": "Connect your wallet to view your claims.",
+            "loadError": "Unable to load claims. Please try again later.",
             "date": "Date",
             "asset": "Asset",
             "amount": "Amount",
@@ -1155,6 +1161,7 @@
         }
     },
     "common": {
+        "loadingContent": "Loading content…",
         "dataTable": {
             "loading": "Loading records…",
             "pagination": "Table pages",

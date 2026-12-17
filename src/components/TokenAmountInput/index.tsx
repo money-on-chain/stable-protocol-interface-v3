@@ -1,10 +1,10 @@
 import "./Styles.scss";
 
-import { Modal } from "antd";
 import React from "react";
 
 import { getCurrenciesDetail, TokenSettings } from "../../helpers/currencies";
 import { useProjectTranslation } from "../../helpers/translations";
+import Modal from "../Modal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 
 export interface TokenAmountInputOption {

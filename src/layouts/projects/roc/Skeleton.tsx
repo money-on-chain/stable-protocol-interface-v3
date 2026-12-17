@@ -1,7 +1,7 @@
-import { Layout } from "antd";
 import React, { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
+import AppLayout from "../../../components/AppLayout";
 import DappFooter from "../../../components/Footer/index";
 import SectionHeader from "../../../components/Header";
 import MenuBar from "../../../components/MenuBar";
@@ -11,7 +11,6 @@ import RpcErrorAlert from "../../../components/Notification/RpcErrorAlert";
 import {
     AppNotification,
     GlobalNotificationCenter,
-    NotificationProvider,
 } from "../../../components/Notifications";
 import RifProMigration from "../../../components/RifProMigration";
 import ModalTokenMigration from "../../../components/TokenMigration/Modal";
@@ -28,8 +27,6 @@ type InlineNotificationState = Pick<
     React.ComponentProps<typeof AppNotification>,
     "type" | "title" | "content" | "actions"
 >;
-
-const { Content, Footer } = Layout;
 
 export default function Skeleton(): JSX.Element {
     const { t } = useProjectTranslation();
@@ -184,69 +181,55 @@ export default function Skeleton(): JSX.Element {
     }, [userBalance.data]);
 
     return (
-        <NotificationProvider>
-            <Layout>
-                <MenuBar />
-                <SectionHeader />
+        <AppLayout
+            navigation={<MenuBar />}
+            header={<SectionHeader />}
+            notifications={<GlobalNotificationCenter />}
+            footer={<DappFooter />}
+        >
+            <NetworkGuard />
+            <UpdateToast />
 
-                {/* Global notification center, always rendered below the header */}
-                <GlobalNotificationCenter />
-
-                <Content>
-                    <NetworkGuard />
-                    <UpdateToast />
-
-                    {rpcError.hasError && (
-                        <RpcErrorAlert
-                            error={rpcError}
-                            onRetry={() => void retryConnection()}
-                            onDismiss={clearRpcError}
-                        />
-                    )}
-                    {/* Protocol health notification (inline, non-dismissible on purpose) */}
-                    {protocolNotification && (
-                        <AppNotification
-                            {...protocolNotification}
-                            deliveryMode="center"
-                            dismissible={false}
-                            notificationId="protocol-health-alert"
-                            lingerMs={4000}
-                        />
-                    )}
-                    {priceNotValidStatus && (
-                        <AppNotification
-                            {...priceNotValidStatus}
-                            deliveryMode="center"
-                            dismissible={false}
-                            notificationId="price-not-valid-alert"
-                            lingerMs={4000}
-                        />
-                    )}
-                    {/* Veto withdrawal notification with primary CTA */}
-                    {vetoNotification && (
-                        <AppNotification
-                            {...vetoNotification}
-                            deliveryMode="center"
-                            dismissible={false}
-                            notificationId="veto-withdrawal-alert"
-                            lingerMs={4000}
-                        />
-                    )}
-                    {/* Token migration modal */}
-                    {legacyTpAvailable && <ModalTokenMigration />}
-                    {legacyRifProAvailable && <RifProMigration />}
-                    {isConnected && !isWrongNetwork ? (
-                        <Outlet />
-                    ) : (
-                        <NotConnected />
-                    )}
-                </Content>
-                <Footer>
-                    <div className="footer-container">
-                        <DappFooter />
-                    </div>
-                </Footer>
-            </Layout>
-        </NotificationProvider>
+            {rpcError.hasError && (
+                <RpcErrorAlert
+                    error={rpcError}
+                    onRetry={() => void retryConnection()}
+                    onDismiss={clearRpcError}
+                />
+            )}
+            {/* Protocol health notification (inline, non-dismissible on purpose) */}
+            {protocolNotification && (
+                <AppNotification
+                    {...protocolNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="protocol-health-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {priceNotValidStatus && (
+                <AppNotification
+                    {...priceNotValidStatus}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="price-not-valid-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {/* Veto withdrawal notification with primary CTA */}
+            {vetoNotification && (
+                <AppNotification
+                    {...vetoNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="veto-withdrawal-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {/* Token migration modal */}
+            {legacyTpAvailable && <ModalTokenMigration />}
+            {legacyRifProAvailable && <RifProMigration />}
+            {isConnected && !isWrongNetwork ? <Outlet /> : <NotConnected />}
+        </AppLayout>
     );
 }

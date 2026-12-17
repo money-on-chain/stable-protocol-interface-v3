@@ -1,8 +1,8 @@
 import "./Styles.scss";
 
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 
-import { useProjectTranslation } from "../../helpers/translations";
+import CopyButton from "../CopyButton";
 
 interface CopyAddressProps {
     address?: string;
@@ -13,10 +13,6 @@ interface CopyAddressProps {
 type AddressType = "tx" | "address" | "";
 
 export default function CopyAddress(props: CopyAddressProps): JSX.Element {
-    const { t } = useProjectTranslation();
-    const [copiedAt, setCopiedAt] = useState<number | null>(null);
-    const hideCopiedTimer = useRef<number | null>(null);
-
     const { address = "", showAddress = true, type = "" } = props;
 
     const truncateAddress = (address: string): string => {
@@ -26,36 +22,6 @@ export default function CopyAddress(props: CopyAddressProps): JSX.Element {
             "..." +
             address.substring(address.length - 4, address.length)
         );
-    };
-
-    useEffect(
-        () => () => {
-            if (hideCopiedTimer.current !== null) {
-                window.clearTimeout(hideCopiedTimer.current);
-            }
-        },
-        []
-    );
-
-    const onClick = async (
-        event: React.MouseEvent<HTMLButtonElement>
-    ): Promise<void> => {
-        event.stopPropagation();
-
-        try {
-            await navigator.clipboard.writeText(address);
-            setCopiedAt(Date.now());
-
-            if (hideCopiedTimer.current !== null) {
-                window.clearTimeout(hideCopiedTimer.current);
-            }
-            hideCopiedTimer.current = window.setTimeout(() => {
-                setCopiedAt(null);
-                hideCopiedTimer.current = null;
-            }, 1400);
-        } catch (error) {
-            console.error("Could not copy address to clipboard", error);
-        }
     };
 
     let urlExplorer: string =
@@ -86,23 +52,7 @@ export default function CopyAddress(props: CopyAddressProps): JSX.Element {
                     </a>
                 </span>
             ) : null}
-            <button
-                aria-label={t("feedback.clipboardAction")}
-                className="copyAddress__button"
-                onClick={(event) => void onClick(event)}
-                type="button"
-            >
-                <i className="icon-copy" aria-hidden="true"></i>
-                {copiedAt !== null ? (
-                    <span
-                        className="copyAddress__copied"
-                        key={copiedAt}
-                        role="status"
-                    >
-                        {t("feedback.clipboardCopy")}
-                    </span>
-                ) : null}
-            </button>
+            <CopyButton value={address} className="copyAddress__button" />
         </div>
     );
 }

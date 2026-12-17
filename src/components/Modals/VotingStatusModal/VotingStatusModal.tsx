@@ -1,8 +1,8 @@
-import Modal from "antd/lib/modal/Modal";
 import React from "react";
 
 import { useProjectTranslation } from "../../../helpers/translations";
 import CopyAddress from "../../CopyAddress";
+import Modal from "../../Modal";
 
 interface VotingStatusModalProps {
     className?: string;

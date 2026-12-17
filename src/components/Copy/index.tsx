@@ -1,6 +1,6 @@
-import { notification } from "antd";
 import React from "react";
 
+import CopyButton from "../CopyButton";
 import IconCopy from "./../../assets/icons/CopyOutline.svg";
 
 interface CopyProps {
@@ -19,19 +19,6 @@ export default function Copy(props: CopyProps): JSX.Element {
         fastBTC = false,
         typeUrl = "",
     } = props;
-
-    const onClick = (): void => {
-        void navigator.clipboard.writeText(textToCopy);
-        notification.open({
-            message: "Copied",
-            description: `${textToCopy} to clipboard`,
-            placement: "bottomRight",
-            onClose: () => {
-                // Destruye el contenedor cuando se cierra la notificación
-                notification.destroy();
-            },
-        });
-    };
 
     let url_set: string =
         import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL +
@@ -52,19 +39,12 @@ export default function Copy(props: CopyProps): JSX.Element {
         <>
             <div>
                 {textToCopy && (
-                    <img
-                        onClick={onClick}
-                        width={17}
-                        height={17}
-                        src={IconCopy}
-                        alt=""
-                        style={{
-                            marginRight: 10,
-                            cursor: "pointer",
-                            flexGrow: "0",
-                            marginTop: "3px",
-                        }}
-                    />
+                    <CopyButton
+                        value={textToCopy}
+                        className="copy-button--legacy"
+                    >
+                        <img width={17} height={17} src={IconCopy} alt="" />
+                    </CopyButton>
                 )}
                 <span style={{ display: fastBTC ? "flex" : "inline" }}>
                     <a

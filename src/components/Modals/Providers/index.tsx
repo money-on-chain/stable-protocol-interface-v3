@@ -1,6 +1,6 @@
-import Modal from "antd/lib/modal/Modal";
 import React, { Fragment, useEffect } from "react";
 
+import Modal from "../../Modal";
 import Providers from "../../Providers";
 
 interface ModalProvidersProps {

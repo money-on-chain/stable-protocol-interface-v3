@@ -1,0 +1,20 @@
+.copy-button__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.copy-button--legacy {
+    display: inline-flex;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 3px 10px 0 0;
+    cursor: pointer;
+    flex: 0 0 auto;
+}

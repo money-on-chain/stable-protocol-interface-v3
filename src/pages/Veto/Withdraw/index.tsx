@@ -1,8 +1,8 @@
 import "../Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
+import Skeleton from "../../../components/Skeleton";
 import VetoWithdraw from "../../../components/Voting/Veto/Withdraw";
 import { useWalletContext } from "../../../context/Wallet";
 
@@ -35,7 +35,7 @@ export default function SectionVetoWithdraw(): React.ReactElement {
                 {usingVestingAddress !== "" && (
                     <div className={"content-page"}></div>
                 )}
-                {ready ? <VetoWithdraw /> : <Skeleton active />}
+                {ready ? <VetoWithdraw /> : <Skeleton variant="veto" active />}
             </div>
         </Fragment>
     );

@@ -138,9 +138,9 @@ export function collateralDistributionV1(
         status;
     const docRbtc =
         getBitcoinPrice > 0n
-            ? divPrecision(getBucketNDoc, getBitcoinPrice)
+            ? divPrecision(getBucketNDoc ?? 0n, getBitcoinPrice)
             : 0n;
-    const bproRbtc = mulPrecision(getBucketNBPro, bproTecPrice);
+    const bproRbtc = mulPrecision(getBucketNBPro ?? 0n, bproTecPrice);
     const total = docRbtc + bproRbtc;
 
     const toPercent = (part: bigint): number =>

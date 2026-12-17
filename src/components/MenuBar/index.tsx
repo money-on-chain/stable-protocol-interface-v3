@@ -34,11 +34,11 @@ export default function MenuBar({
     useLayoutEffect(() => {
         const shell = shellRef.current;
         if (!shell) return;
-        // clientWidth excludes the vertical scrollbar, unlike 100vw.
+        // The root rectangle also excludes a stable scrollbar gutter while a modal locks scrolling.
         const syncViewportWidth = () =>
             shell.style.setProperty(
                 "--menu-viewport-width",
-                `${document.documentElement.clientWidth}px`
+                `${document.documentElement.getBoundingClientRect().width}px`
             );
         syncViewportWidth();
         const observer = new ResizeObserver(syncViewportWidth);

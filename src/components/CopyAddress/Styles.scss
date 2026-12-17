@@ -24,69 +24,7 @@
     }
 }
 
-.copyAddress__copied {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    z-index: 10;
-    animation: copyAddress-copied 1.4s ease forwards;
-    box-shadow: var(--surface-shadow-1);
-    border-radius: 4px;
-    background: var(--color-txt-primary);
-    padding: 5px 8px;
-    color: var(--surface-color-1);
-    font-weight: 600;
-    font-size: 11px;
-    line-height: 1;
-    font-family: var(--main-font);
-    white-space: nowrap;
-    pointer-events: none;
-
-    &::after {
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        border-top: 4px solid var(--color-txt-primary);
-        border-right: 4px solid transparent;
-        border-left: 4px solid transparent;
-        content: "";
-    }
-}
-
-@keyframes copyAddress-copied {
-    0% {
-        transform: translate(-50%, 3px);
-        opacity: 0;
-    }
-
-    12%,
-    70% {
-        transform: translate(-50%, 0);
-        opacity: 1;
-    }
-
-    100% {
-        transform: translate(-50%, -2px);
-        opacity: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .copyAddress__copied {
-        animation-name: copyAddress-copied-reduced;
-    }
-}
-
-@keyframes copyAddress-copied-reduced {
-    0%,
-    70% {
-        transform: translateX(-50%);
-        opacity: 1;
-    }
-
-    100% {
-        transform: translateX(-50%);
-        opacity: 0;
-    }
+.address-section > .app-tooltip-anchor {
+    margin-left: auto;
+    flex: 0 0 auto;
 }

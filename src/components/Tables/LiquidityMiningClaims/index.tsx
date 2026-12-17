@@ -1,342 +1,85 @@
 import "./Styles.scss";
 
-import { Table } from "antd";
-import React from "react";
+import React, { useState } from "react";
+import Moment from "react-moment";
 
+import { useWalletContext } from "../../../context/Wallet";
+import { TokenSettings } from "../../../helpers/currencies";
+import date from "../../../helpers/date";
+import type { IncentiveClaimStatus } from "../../../helpers/incentives";
+import { claimStatus } from "../../../helpers/incentives";
 import { useProjectTranslation } from "../../../helpers/translations";
+import { useIncentivesClaims } from "../../../hooks/useIncentives";
+import { API_INCENTIVES_BASE } from "../../../services/apiConfig";
+import { PrecisionNumbers } from "../../PrecisionNumbers";
+import DataTable from "../DataTable";
 
-interface TempDataItem {
-    key: number;
-    event: string;
-    amount: number;
-    date: string;
-    status: string;
-}
-
-interface TableDataItem {
-    key: number;
-    renderRow: React.ReactNode;
-}
+const PAGE_SIZE = 10;
 
 export default function LiquidityMiningClaims(): React.ReactElement {
-    const { t } = useProjectTranslation();
-
-    const tableColumns = [
-        {
-            dataIndex: "renderRow",
-        },
-    ];
-
-    // THIS TABLE IS FOR EMULATING DATA ONLY, IT SHOULD BE REMOVED ONCE THE BACKEND IS DONE
-    const tempData: TempDataItem[] = [
-        {
-            key: 0,
-            event: "claim",
-            amount: 34234.3423423,
-            date: "2022-10-05 22:47:00",
-            status: t("liquidityMining.claimsTable.statusReceived"),
-        },
-        {
-            key: 1,
-            event: "claim",
-            amount: 74567.4563,
-            date: "2022-10-05 22:47:00",
-            status: t("liquidityMining.claimsTable.statusInProgress"),
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-        {
-            key: 2,
-            event: "claim",
-            amount: 5243.457633,
-            date: "2022-10-05 22:47:00",
-            status: "Received",
-        },
-    ];
-
-    const tableData: TableDataItem[] = (tempData || []).map(
-        (item, itemIndex) => ({
-            key: itemIndex,
-            renderRow: (
-                <div className="renderRow">
-                    <div className="date">{item.date}</div>
-                    <div className="amount">{item.amount}</div>
-                    <div className="event">{item.event}</div>
-                    <div className="status">{item.status}</div>
+    const { t, i18n } = useProjectTranslation();
+    const { address, isConnected } = useWalletContext();
+    const wallet = isConnected ? address : undefined;
+    const [selection, setSelection] = useState({ wallet, page: 1 });
+    const page = selection.wallet === wallet ? selection.page : 1;
+    const { claims, hasNextPage, isLoading, error } = useIncentivesClaims(
+        wallet,
+        page,
+        PAGE_SIZE
+    );
+    const statusKeys: Record<IncentiveClaimStatus, string> = {
+        sent: "statusReceived",
+        confirming: "statusConfirming",
+        processing: "statusInProgress",
+        failed: "statusFailed",
+        unknown: "statusUnknown",
+    };
+    // The API supplies no total; a full page may have a following page.
+    const total = hasNextPage
+        ? page * PAGE_SIZE + 1
+        : (page - 1) * PAGE_SIZE + Math.max(claims.length, page > 1 ? 1 : 0);
+    const tableData = claims.map((claim, index) => ({
+        key: `${claim.creationUnix}-${claim.hash ?? claim.sentHash ?? index}`,
+        renderRow: (
+            <div className="renderRow">
+                <div className="date">
+                    <Moment
+                        unix
+                        format={
+                            i18n.language === "en" ? date.DATE_EN : date.DATE_ES
+                        }
+                    >
+                        {claim.creationUnix}
+                    </Moment>
                 </div>
-            ),
-        })
+                <div className="amount">
+                    {PrecisionNumbers({
+                        amount: claim.mocs,
+                        token: TokenSettings("TG"),
+                        decimals: 6,
+                        i18n,
+                        compact: true,
+                        useNoLimit: true,
+                    })}
+                </div>
+                <div className="event">
+                    {t("liquidityMining.claimsTable.claimEvent")}
+                </div>
+                <div className="status">
+                    {t(
+                        `liquidityMining.claimsTable.${statusKeys[claimStatus(claim.state, claim.result)]}`
+                    )}
+                </div>
+            </div>
+        ),
+    }));
+    const unavailable = !API_INCENTIVES_BASE || !!error;
+    const emptyText = !wallet ? (
+        t("liquidityMining.claimsTable.connectWallet")
+    ) : unavailable ? (
+        <span role="alert">{t("liquidityMining.claimsTable.loadError")}</span>
+    ) : (
+        t("operations.empty")
     );
 
     return (
@@ -359,12 +102,46 @@ export default function LiquidityMiningClaims(): React.ReactElement {
                         {t("liquidityMining.claimsTable.status")}
                     </div>
                 </div>
-                <Table
-                    columns={tableColumns}
-                    dataSource={tableData}
-                    pagination={{ pageSize: 10 }}
-                    showHeader={false}
-                    scroll={{ y: "auto" }}
+                {wallet && unavailable && tableData.length > 0 ? (
+                    <p role="alert">
+                        {t("liquidityMining.claimsTable.loadError")}
+                    </p>
+                ) : null}
+                <DataTable
+                    className="liquidity-mining-claims-table"
+                    testId="liquidity-mining-claims-table"
+                    label={t("liquidityMining.cardTitle")}
+                    emptyText={emptyText}
+                    loading={!!wallet && isLoading}
+                    loadingText={t("common.dataTable.loading")}
+                    resetKey={wallet}
+                    key={wallet ?? "disconnected"}
+                    items={tableData}
+                    rowKey={(item) => item.key}
+                    renderRow={(item) => item.renderRow}
+                    pagination={{
+                        pageSize: PAGE_SIZE,
+                        remote: {
+                            page,
+                            total,
+                            onChange: (page) => setSelection({ wallet, page }),
+                        },
+                        labels: {
+                            navigation: t("common.dataTable.pagination"),
+                            previous: t("common.dataTable.previous"),
+                            next: t("common.dataTable.next"),
+                            page: (page) =>
+                                t("common.dataTable.page", { page }),
+                            range: (first, last, total) =>
+                                t("common.dataTable.range", {
+                                    first,
+                                    last,
+                                    total,
+                                }),
+                            summary: (page, total) =>
+                                t("common.dataTable.summary", { page, total }),
+                        },
+                    }}
                 />
             </div>
         </div>

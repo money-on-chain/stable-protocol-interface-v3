@@ -1,17 +1,4 @@
-.alert {
-    // outline: 4px dashed blue;
 
-    .ant-alert-message {
-        padding: 0;
-        color: var(--notification-error-text);
-        font-weight: 600;
-        // outline: 4px dashed cyan;
-    }
-
-    .ant-alert-icon {
-        filter: var(--notification-error-filter);
-    }
-}
 .alert-rpc-error {
     display: flex;
     position: relative;

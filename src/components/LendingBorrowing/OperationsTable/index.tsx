@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Table } from "antd";
 import React, { useMemo, useState } from "react";
 
 import { useProjectTranslation } from "../../../helpers/translations";
+import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
 
 export type LendingOperationCategory = "lending" | "borrowing";
 
@@ -77,10 +77,17 @@ export default function OperationsTable({
 }: OperationsTableProps): React.ReactElement {
     const { i18n, t } = useProjectTranslation();
     const [filter, setFilter] = useState<OperationFilter>("all");
-    const explorerUrl = String(import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL || "").replace(/\/$/, "");
+    const explorerUrl = String(
+        import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL || ""
+    ).replace(/\/$/, "");
 
     const filteredOperations = useMemo(
-        () => (filter === "all" ? operations : operations.filter((operation) => operation.category === filter)),
+        () =>
+            filter === "all"
+                ? operations
+                : operations.filter(
+                      (operation) => operation.category === filter
+                  ),
         [filter, operations]
     );
 
@@ -97,7 +104,9 @@ export default function OperationsTable({
         <div className="lb-operations-table__market">
             <span>{operation.tpTicker}</span>
             {operation.collateralTicker ? (
-                <span className="lb-operations-table__market-collateral">/ {operation.collateralTicker}</span>
+                <span className="lb-operations-table__market-collateral">
+                    / {operation.collateralTicker}
+                </span>
             ) : null}
         </div>
     );
@@ -117,15 +126,22 @@ export default function OperationsTable({
     );
 
     const renderStatus = (status: LendingOperationStatus): React.ReactNode => (
-        <span className={`lb-operations-table__status lb-operations-table__status--${status}`}>
-            <span className="lb-operations-table__status-icon" aria-hidden="true" />
+        <span
+            className={`lb-operations-table__status lb-operations-table__status--${status}`}
+        >
+            <span
+                className="lb-operations-table__status-icon"
+                aria-hidden="true"
+            />
             {t(`lendingBorrowing.operations.status.${status}`, {
                 defaultValue: DEFAULT_STATUS_LABELS[status],
             })}
         </span>
     );
 
-    const renderTransaction = (operation: LendingOperation): React.ReactNode => {
+    const renderTransaction = (
+        operation: LendingOperation
+    ): React.ReactNode => {
         const content = (
             <>
                 {truncateHash(operation.transactionHash)}
@@ -147,60 +163,79 @@ export default function OperationsTable({
         );
     };
 
-    const columns = [
+    const columns: DataTableColumn<LendingOperation>[] = [
         {
-            title: t("lendingBorrowing.operations.columns.date", { defaultValue: "Date" }),
-            dataIndex: "timestamp",
-            key: "timestamp",
+            header: t("lendingBorrowing.operations.columns.date", {
+                defaultValue: "Date",
+            }),
+            id: "timestamp",
             width: "18%",
-            render: (_value: string, operation: LendingOperation) => (
-                <span className="lb-operations-table__date">{formatDate(operation.timestamp)}</span>
+            render: (operation) => (
+                <span className="lb-operations-table__date">
+                    {formatDate(operation.timestamp)}
+                </span>
             ),
         },
         {
-            title: t("lendingBorrowing.operations.columns.operation", { defaultValue: "Operation" }),
-            dataIndex: "type",
-            key: "type",
+            header: t("lendingBorrowing.operations.columns.operation", {
+                defaultValue: "Operation",
+            }),
+            id: "type",
             width: "22%",
-            render: (_value: LendingOperationType, operation: LendingOperation) => (
+            render: (operation) => (
                 <div className="lb-operations-table__operation">
                     <span>
-                        {t(`lendingBorrowing.operations.types.${operation.type}`, {
-                            defaultValue: DEFAULT_TYPE_LABELS[operation.type],
-                        })}
+                        {t(
+                            `lendingBorrowing.operations.types.${operation.type}`,
+                            {
+                                defaultValue:
+                                    DEFAULT_TYPE_LABELS[operation.type],
+                            }
+                        )}
                     </span>
                     <span className="lb-operations-table__category">
-                        {t(`lendingBorrowing.operations.filters.${operation.category}`, {
-                            defaultValue: DEFAULT_FILTER_LABELS[operation.category],
-                        })}
+                        {t(
+                            `lendingBorrowing.operations.filters.${operation.category}`,
+                            {
+                                defaultValue:
+                                    DEFAULT_FILTER_LABELS[operation.category],
+                            }
+                        )}
                     </span>
                 </div>
             ),
         },
         {
-            title: t("lendingBorrowing.operations.columns.market", { defaultValue: "Market" }),
-            key: "market",
+            header: t("lendingBorrowing.operations.columns.market", {
+                defaultValue: "Market",
+            }),
+            id: "market",
             width: "13%",
-            render: (_value: unknown, operation: LendingOperation) => renderMarket(operation),
+            render: (operation) => renderMarket(operation),
         },
         {
-            title: t("lendingBorrowing.operations.columns.movement", { defaultValue: "Movement" }),
-            key: "movement",
+            header: t("lendingBorrowing.operations.columns.movement", {
+                defaultValue: "Movement",
+            }),
+            id: "movement",
             width: "18%",
-            render: (_value: unknown, operation: LendingOperation) => renderMovements(operation),
+            render: (operation) => renderMovements(operation),
         },
         {
-            title: t("lendingBorrowing.operations.columns.status", { defaultValue: "Status" }),
-            dataIndex: "status",
-            key: "status",
+            header: t("lendingBorrowing.operations.columns.status", {
+                defaultValue: "Status",
+            }),
+            id: "status",
             width: "15%",
-            render: (status: LendingOperationStatus) => renderStatus(status),
+            render: ({ status }) => renderStatus(status),
         },
         {
-            title: t("lendingBorrowing.operations.columns.transaction", { defaultValue: "Transaction" }),
-            key: "transactionHash",
+            header: t("lendingBorrowing.operations.columns.transaction", {
+                defaultValue: "Transaction",
+            }),
+            id: "transactionHash",
             width: "14%",
-            render: (_value: unknown, operation: LendingOperation) => renderTransaction(operation),
+            render: (operation) => renderTransaction(operation),
         },
     ];
 
@@ -208,75 +243,117 @@ export default function OperationsTable({
         <section className="layout-card lb-operations-table">
             <div className="lb-operations-table__header">
                 <div className="layout-card-title">
-                    <h1>{t("lendingBorrowing.operations.title", { defaultValue: "Activity" })}</h1>
+                    <h1>
+                        {t("lendingBorrowing.operations.title", {
+                            defaultValue: "Activity",
+                        })}
+                    </h1>
                     <p>
                         {t("lendingBorrowing.operations.description", {
-                            defaultValue: "Your latest lending and borrowing transactions.",
+                            defaultValue:
+                                "Your latest lending and borrowing transactions.",
                         })}
                     </p>
                 </div>
                 <div
-                    aria-label={t("lendingBorrowing.operations.filterLabel", { defaultValue: "Filter activity" })}
+                    aria-label={t("lendingBorrowing.operations.filterLabel", {
+                        defaultValue: "Filter activity",
+                    })}
                     className="lb-operations-table__filters"
                     role="group"
                 >
-                    {(["all", "lending", "borrowing"] as OperationFilter[]).map((value) => (
-                        <button
-                            aria-pressed={filter === value}
-                            className={
-                                filter === value
-                                    ? "lb-operations-table__filter lb-operations-table__filter--active"
-                                    : "lb-operations-table__filter"
-                            }
-                            key={value}
-                            onClick={() => setFilter(value)}
-                            type="button"
-                        >
-                            {t(`lendingBorrowing.operations.filters.${value}`, {
-                                defaultValue: DEFAULT_FILTER_LABELS[value],
-                            })}
-                        </button>
-                    ))}
+                    {(["all", "lending", "borrowing"] as OperationFilter[]).map(
+                        (value) => (
+                            <button
+                                aria-pressed={filter === value}
+                                className={
+                                    filter === value
+                                        ? "lb-operations-table__filter lb-operations-table__filter--active"
+                                        : "lb-operations-table__filter"
+                                }
+                                key={value}
+                                onClick={() => setFilter(value)}
+                                type="button"
+                            >
+                                {t(
+                                    `lendingBorrowing.operations.filters.${value}`,
+                                    {
+                                        defaultValue:
+                                            DEFAULT_FILTER_LABELS[value],
+                                    }
+                                )}
+                            </button>
+                        )
+                    )}
                 </div>
             </div>
 
             <div className="lb-operations-table__desktop">
-                <Table<LendingOperation>
-                    className="vertical-middle"
+                <DataTable<LendingOperation>
+                    className="lb-operations-table__data"
                     columns={columns}
-                    data-testid="lending-borrowing-operations-table"
-                    dataSource={filteredOperations}
+                    testId="lending-borrowing-operations-table"
+                    label={t("lendingBorrowing.operations.title", {
+                        defaultValue: "Activity",
+                    })}
+                    items={filteredOperations}
                     loading={loading}
-                    locale={{
-                        emptyText: t("lendingBorrowing.operations.empty", {
-                            defaultValue: "No transactions to display.",
-                        }),
-                    }}
+                    loadingText={t("common.dataTable.loading")}
+                    emptyText={t("lendingBorrowing.operations.empty", {
+                        defaultValue: "No transactions to display.",
+                    })}
+                    resetKey={filter}
                     pagination={{
-                        hideOnSinglePage: true,
                         pageSize: 8,
-                        position: ["bottomRight"],
-                        showSizeChanger: false,
+                        labels: {
+                            navigation: t("common.dataTable.pagination"),
+                            previous: t("common.dataTable.previous"),
+                            next: t("common.dataTable.next"),
+                            page: (page) =>
+                                t("common.dataTable.page", { page }),
+                            range: (first, last, total) =>
+                                t("common.dataTable.range", {
+                                    first,
+                                    last,
+                                    total,
+                                }),
+                            summary: (page, total) =>
+                                t("common.dataTable.summary", { page, total }),
+                        },
                     }}
-                    rowKey="id"
-                    tableLayout="fixed"
+                    rowKey={(item) => item.id}
                 />
             </div>
 
             <div className="lb-operations-table__mobile">
                 {filteredOperations.map((operation) => (
-                    <article className="lb-operations-table__mobile-row" key={operation.id}>
+                    <article
+                        className="lb-operations-table__mobile-row"
+                        key={operation.id}
+                    >
                         <div className="lb-operations-table__mobile-heading">
                             <div className="lb-operations-table__operation">
                                 <span>
-                                    {t(`lendingBorrowing.operations.types.${operation.type}`, {
-                                        defaultValue: DEFAULT_TYPE_LABELS[operation.type],
-                                    })}
+                                    {t(
+                                        `lendingBorrowing.operations.types.${operation.type}`,
+                                        {
+                                            defaultValue:
+                                                DEFAULT_TYPE_LABELS[
+                                                    operation.type
+                                                ],
+                                        }
+                                    )}
                                 </span>
                                 <span className="lb-operations-table__category">
-                                    {t(`lendingBorrowing.operations.filters.${operation.category}`, {
-                                        defaultValue: DEFAULT_FILTER_LABELS[operation.category],
-                                    })}
+                                    {t(
+                                        `lendingBorrowing.operations.filters.${operation.category}`,
+                                        {
+                                            defaultValue:
+                                                DEFAULT_FILTER_LABELS[
+                                                    operation.category
+                                                ],
+                                        }
+                                    )}
                                 </span>
                             </div>
                             {renderStatus(operation.status)}
@@ -284,29 +361,43 @@ export default function OperationsTable({
                         <div className="lb-operations-table__mobile-details">
                             <div className="lb-operations-table__mobile-field">
                                 <span className="lb-operations-table__mobile-label">
-                                    {t("lendingBorrowing.operations.columns.market", { defaultValue: "Market" })}
+                                    {t(
+                                        "lendingBorrowing.operations.columns.market",
+                                        { defaultValue: "Market" }
+                                    )}
                                 </span>
                                 {renderMarket(operation)}
                             </div>
                             <div className="lb-operations-table__mobile-field lb-operations-table__mobile-field--right">
                                 <span className="lb-operations-table__mobile-label">
-                                    {t("lendingBorrowing.operations.columns.movement", {
-                                        defaultValue: "Movement",
-                                    })}
+                                    {t(
+                                        "lendingBorrowing.operations.columns.movement",
+                                        {
+                                            defaultValue: "Movement",
+                                        }
+                                    )}
                                 </span>
                                 {renderMovements(operation)}
                             </div>
                             <div className="lb-operations-table__mobile-field">
                                 <span className="lb-operations-table__mobile-label">
-                                    {t("lendingBorrowing.operations.columns.date", { defaultValue: "Date" })}
+                                    {t(
+                                        "lendingBorrowing.operations.columns.date",
+                                        { defaultValue: "Date" }
+                                    )}
                                 </span>
-                                <span className="lb-operations-table__date">{formatDate(operation.timestamp)}</span>
+                                <span className="lb-operations-table__date">
+                                    {formatDate(operation.timestamp)}
+                                </span>
                             </div>
                             <div className="lb-operations-table__mobile-field lb-operations-table__mobile-field--right">
                                 <span className="lb-operations-table__mobile-label">
-                                    {t("lendingBorrowing.operations.columns.transaction", {
-                                        defaultValue: "Transaction",
-                                    })}
+                                    {t(
+                                        "lendingBorrowing.operations.columns.transaction",
+                                        {
+                                            defaultValue: "Transaction",
+                                        }
+                                    )}
                                 </span>
                                 {renderTransaction(operation)}
                             </div>
@@ -315,7 +406,9 @@ export default function OperationsTable({
                 ))}
                 {!loading && filteredOperations.length === 0 ? (
                     <div className="lb-operations-table__empty">
-                        {t("lendingBorrowing.operations.empty", { defaultValue: "No transactions to display." })}
+                        {t("lendingBorrowing.operations.empty", {
+                            defaultValue: "No transactions to display.",
+                        })}
                     </div>
                 ) : null}
             </div>

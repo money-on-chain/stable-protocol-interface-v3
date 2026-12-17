@@ -1,7 +1,7 @@
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
 import Exchange from "../../components/Exchange";
+import Skeleton from "../../components/Skeleton";
 import LastOperations from "../../components/Tables/LastOperations";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
@@ -32,7 +32,7 @@ export default function SectionCombinedOperations(): React.ReactElement {
                         {ready ? (
                             <Exchange isCombinedOperation={true} />
                         ) : (
-                            <Skeleton active />
+                            <Skeleton variant="combined" active />
                         )}
                     </div>
                 </div>

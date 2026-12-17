@@ -8,7 +8,7 @@ import React, {
     useState,
 } from "react";
 
-import FilterSelect from "./FilterSelect";
+import Select from "../../Select";
 
 export interface DataTableColumn<T> {
     id: string;
@@ -34,6 +34,8 @@ export interface DataTableSearch<T> {
 
 export interface DataTablePagination {
     pageSize?: number;
+    /** Server pagination: items contains only the requested page. */
+    remote?: { page: number; total: number; onChange: (page: number) => void };
     /** Keep the range visible on a single page. Defaults to false. */
     showOnSinglePage?: boolean;
     labels: {
@@ -135,6 +137,11 @@ export interface DataTableBaseProps<T> {
     /** Omit or pass false to render every matching item without pagination. */
     pagination?: false | DataTablePagination;
     rowClassName?: (item: T) => string;
+    rowTestId?: (item: T, index: number) => string;
+    expandedRow?: {
+        isExpanded: (item: T) => boolean;
+        render: (item: T) => React.ReactNode;
+    };
     /** Reserve the measured results height and footer across filtering and pages. */
     preserveHeight?: boolean;
     /** Dataset identity: resets pagination/height, but retains search and filters. */
@@ -153,6 +160,36 @@ export type DataTableProps<T> = DataTableBaseProps<T> &
           }
         | { columns?: never; renderRow: (item: T) => React.ReactNode }
     );
+
+/** Measure the natural detail height so opening also moves following rows smoothly. */
+function ExpandedRowContent({ children }: { children: React.ReactNode }) {
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const content = contentRef.current;
+        if (
+            !content ||
+            typeof content.animate !== "function" ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+            return;
+
+        const animation = content.animate(
+            [
+                { height: "0px", opacity: 0 },
+                { height: `${content.scrollHeight}px`, opacity: 1 },
+            ],
+            { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+        );
+        return () => animation.cancel();
+    }, []);
+
+    return (
+        <div ref={contentRef} className="data-table__expanded-content">
+            <div className="data-table__expanded-inner">{children}</div>
+        </div>
+    );
+}
 
 /**
  * Client-side table with one full-width cell per record and optional search/filters.
@@ -174,6 +211,8 @@ export default function DataTable<T>({
     pagination = false,
     columns,
     rowClassName,
+    rowTestId,
+    expandedRow,
     preserveHeight = false,
     resetKey,
     className = "",
@@ -209,18 +248,24 @@ export default function DataTable<T>({
         ? Math.max(1, Math.floor(pageSize))
         : 8;
     const [selection, setSelection] = useState({ page: 1, resetKey, size });
-    const totalPages = Math.max(1, Math.ceil(filteredItems.length / size));
-    const page =
-        selection.resetKey === resetKey && selection.size === size
-            ? pagination
-                ? Math.min(selection.page, totalPages)
-                : 1
-            : 1;
-    const visibleItems = pagination
-        ? filteredItems.slice((page - 1) * size, page * size)
-        : filteredItems;
-    const selectPage = (value: number) =>
-        setSelection({ page: value, resetKey, size });
+    const remote = pagination ? pagination.remote : undefined;
+    const totalItems = remote ? remote.total : filteredItems.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / size));
+    const page = remote
+        ? Math.max(1, Math.min(remote.page, totalPages))
+        : selection.resetKey === resetKey && selection.size === size
+          ? pagination
+              ? Math.min(selection.page, totalPages)
+              : 1
+          : 1;
+    const visibleItems =
+        pagination && !remote
+            ? filteredItems.slice((page - 1) * size, page * size)
+            : filteredItems;
+    const selectPage = (value: number) => {
+        if (remote) remote.onChange(value);
+        else setSelection({ page: value, resetKey, size });
+    };
     const tableRef = useRef<HTMLTableElement>(null);
     const [reservedSize, setReservedSize] = useState({
         key: resetKey,
@@ -267,7 +312,8 @@ export default function DataTable<T>({
                 >
                     <div className="data-table__filters">
                         {filters.map((filter) => (
-                            <FilterSelect
+                            <Select
+                                className="data-table__control"
                                 key={filter.id}
                                 id={`${controlsId}-${filter.id}`}
                                 label={filter.label}
@@ -412,27 +458,43 @@ export default function DataTable<T>({
                                 </td>
                             </tr>
                         ) : (
-                            visibleItems.map((item) => (
-                                <tr
-                                    key={rowKey(item)}
-                                    className={rowClassName?.(item)}
-                                >
-                                    {columns ? (
-                                        columns.map((column) => (
+                            visibleItems.map((item, index) => (
+                                <React.Fragment key={rowKey(item)}>
+                                    <tr
+                                        data-testid={rowTestId?.(item, index)}
+                                        className={rowClassName?.(item)}
+                                    >
+                                        {columns ? (
+                                            columns.map((column) => (
+                                                <td
+                                                    key={column.id}
+                                                    className={column.className}
+                                                    style={{
+                                                        textAlign: column.align,
+                                                    }}
+                                                >
+                                                    {column.render(item)}
+                                                </td>
+                                            ))
+                                        ) : (
+                                            <td>{renderRow(item)}</td>
+                                        )}
+                                    </tr>
+                                    {expandedRow?.isExpanded(item) ? (
+                                        <tr className="data-table__expanded-row">
                                             <td
-                                                key={column.id}
-                                                className={column.className}
-                                                style={{
-                                                    textAlign: column.align,
-                                                }}
+                                                colSpan={Math.max(
+                                                    1,
+                                                    columns?.length ?? 1
+                                                )}
                                             >
-                                                {column.render(item)}
+                                                <ExpandedRowContent>
+                                                    {expandedRow.render(item)}
+                                                </ExpandedRowContent>
                                             </td>
-                                        ))
-                                    ) : (
-                                        <td>{renderRow(item)}</td>
-                                    )}
-                                </tr>
+                                        </tr>
+                                    ) : null}
+                                </React.Fragment>
                             ))
                         )}
                     </tbody>
@@ -448,11 +510,9 @@ export default function DataTable<T>({
                 >
                     <span className="data-table__range">
                         {pagination.labels.range(
-                            filteredItems.length === 0
-                                ? 0
-                                : (page - 1) * size + 1,
-                            Math.min(page * size, filteredItems.length),
-                            filteredItems.length
+                            totalItems === 0 ? 0 : (page - 1) * size + 1,
+                            Math.min(page * size, totalItems),
+                            totalItems
                         )}
                     </span>
                     <button

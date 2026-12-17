@@ -1,4 +1,3 @@
-import type { RadioChangeEvent } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -40,6 +39,7 @@ import type { CommissionItem, CommissionsState } from "../../types/status";
 import CommissionsSelector from "../CommissionsSelector";
 import ModalConfirmOperation from "../Modals/ConfirmOperation";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import type { RadioChangeEvent } from "../Radio";
 import { SlippageTolerance } from "../SlippageTolerance";
 import TokenAmountInput from "../TokenAmountInput";
 const { slippage } = settings;

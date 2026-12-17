@@ -1,8 +1,6 @@
 import "../LastOperations/Styles.scss";
 
-import { DownCircleOutlined, UpCircleOutlined } from "@ant-design/icons";
-import { Modal, Skeleton, Table } from "antd";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Moment from "react-moment";
 
 import { useWalletContext } from "../../../context/Wallet";
@@ -15,12 +13,20 @@ import {
     statusLabelKeyV1,
     truncateAddressV1,
 } from "../../../helpers/operationsV1";
+import {
+    pendingOperationTokenV1,
+    removePendingOperationsV1,
+    usePendingOperationsV1,
+} from "../../../helpers/pendingOperationsV1";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { useOperationsV1 } from "../../../hooks/useOperationsV1";
 import settings from "../../../settings";
 import type { TokenConfig } from "../../../types/hooks";
+import Modal from "../../Modal";
 import AboutQueue from "../../Modals/AboutQueue";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import Skeleton from "../../Skeleton";
+import DataTable from "../DataTable";
 import RowDetailMobile from "../RowDetailMobile";
 
 interface ListOperationsV1Props {
@@ -37,7 +43,7 @@ const PAGE_SIZE = 10;
 
 // v1 port of the old dapp's ListOperations, rendered with v3's LastOperations
 // UI (row layout, expand/collapse, status icons, About Queue modal) instead
-// of the old antd-Progress-bar table look. Data comes from moc-v1's legacy
+// of the old progress-bar table look. Data comes from moc-v1's legacy
 // `webapp/transactions/list/` endpoint (see hooks/useOperationsV1) — a much
 // simpler event set than v3's caIndex-shaped operations (mint/redeem BPro or
 // DOC, plus plain transfers).
@@ -46,7 +52,7 @@ export default function ListOperationsV1(
 ): React.ReactElement {
     const { token } = props;
     const { t, i18n, ns } = useProjectTranslation();
-    const { isConnected } = useWalletContext();
+    const { isConnected, address } = useWalletContext();
 
     const [current, setCurrent] = useState(1);
     const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
@@ -56,6 +62,41 @@ export default function ListOperationsV1(
         token,
         current,
         PAGE_SIZE
+    );
+
+    // Just-sent operations the indexer has not returned yet (it processes
+    // events a few blocks late) — see helpers/pendingOperationsV1.
+    const pending = usePendingOperationsV1(isConnected ? address : undefined);
+    const apiHashes = useMemo(
+        () =>
+            new Set(
+                operations
+                    .map((op) => op.transactionHash?.toLowerCase())
+                    .filter((hash): hash is string => !!hash)
+            ),
+        [operations]
+    );
+    const matchedHashes = pending
+        .filter((op) => apiHashes.has(op.hash))
+        .map((op) => op.hash)
+        .join(",");
+    useEffect(() => {
+        // The API row has arrived: the placeholder is no longer needed.
+        if (matchedHashes) removePendingOperationsV1(matchedHashes.split(","));
+    }, [matchedHashes]);
+    const pendingRaw = useMemo(
+        () =>
+            current === 1
+                ? pending
+                      .filter(
+                          (op) =>
+                              !apiHashes.has(op.hash) &&
+                              (token === "all" ||
+                                  pendingOperationTokenV1(op.raw) === token)
+                      )
+                      .map((op) => op.raw)
+                : [],
+        [pending, apiHashes, current, token]
     );
 
     const explorerUrl = String(
@@ -73,17 +114,12 @@ export default function ListOperationsV1(
         []
     );
 
-    const ExpandIcon: React.FC<{ expanded: boolean; onClick: () => void }> = ({
-        expanded,
-        onClick,
-    }) => (
-        <div onClick={onClick} style={{ cursor: "pointer" }}>
-            {expanded ? <UpCircleOutlined /> : <DownCircleOutlined />}
-        </div>
-    );
-
     const renderSide = (
-        side: { amount: bigint; token: TokenConfig | undefined; tokenId: string },
+        side: {
+            amount: bigint;
+            token: TokenConfig | undefined;
+            tokenId: string;
+        },
         title: string
     ) => {
         const { iconClass } = getAssetV1(side.tokenId);
@@ -122,7 +158,7 @@ export default function ListOperationsV1(
     const processedData = useMemo<TableRowData[]>(() => {
         const rows: TableRowData[] = [];
 
-        operations.forEach((raw) => {
+        [...pendingRaw, ...operations].forEach((raw) => {
             const parsed = parseOperationV1(raw);
             if (!parsed) return;
 
@@ -130,7 +166,8 @@ export default function ListOperationsV1(
                 parsed.statusRaw,
                 parsed.confirmingPercent
             );
-            const confirmed = statusKey === "operations.actions.statusConfirmed";
+            const confirmed =
+                statusKey === "operations.actions.statusConfirmed";
             const exchangeTitle = t(
                 confirmed
                     ? "operations.actions.exchanged"
@@ -230,15 +267,32 @@ export default function ListOperationsV1(
                 renderRow: (
                     <div className="lastOp__row">
                         <div className="LastOp__expand-collapse">
-                            <ExpandIcon
-                                expanded={expandedKeys.includes(parsed.key)}
+                            <button
+                                type="button"
+                                className="last-operations__expand"
+                                aria-label={t("operationProgressList.openLink")}
+                                aria-expanded={expandedKeys.includes(
+                                    parsed.key
+                                )}
                                 onClick={() =>
                                     handleExpand(
                                         !expandedKeys.includes(parsed.key),
                                         { key: parsed.key }
                                     )
                                 }
-                            />
+                            >
+                                {expandedKeys.includes(parsed.key) ? (
+                                    <span
+                                        className="icon-circle-ctrl-up"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <span
+                                        className="icon-circle-ctrl-down"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </button>
                         </div>
                         <div
                             className={`LastOp__group__details LastOp__group__details--v1-wide-destination ${
@@ -282,8 +336,7 @@ export default function ListOperationsV1(
                                                         )}
                                                     </div>
                                                     <div className="lastOp__detail__address">
-                                                        {parsed.address ||
-                                                            "--"}
+                                                        {parsed.address || "--"}
                                                     </div>
                                                 </div>
                                             </div>
@@ -334,9 +387,15 @@ export default function ListOperationsV1(
 
         return rows;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [operations, expandedKeys, i18n, t, explorerUrl, handleExpand]);
-
-    const tableColumns = [{ dataIndex: "renderRow" }];
+    }, [
+        pendingRaw,
+        operations,
+        expandedKeys,
+        i18n,
+        t,
+        explorerUrl,
+        handleExpand,
+    ]);
 
     const showModal = (): void => setQueueModal(true);
     const hideModal = (): void => setQueueModal(false);
@@ -368,34 +427,51 @@ export default function ListOperationsV1(
                 )}
             </div>
             {ready || processedData.length > 0 ? (
-                <Table
-                    className="vertical-middle custom-border-spacing-table custom-table"
-                    showHeader={false}
-                    expandable={{
-                        expandedRowKeys: expandedKeys,
-                        onExpand: handleExpand,
-                        expandedRowRender: (record) => (
+                <DataTable
+                    className="last-operations-table"
+                    testId="last-operations-v1-table"
+                    label={t("operations.sectionTitle")}
+                    emptyText={t("operations.empty")}
+                    items={isConnected ? processedData : []}
+                    rowKey={(record) => record.key}
+                    renderRow={(record) => record.renderRow}
+                    expandedRow={{
+                        isExpanded: (record) =>
+                            expandedKeys.includes(record.key),
+                        render: (record) => (
                             <div className="table-expanded-row">
                                 {record.description}
                             </div>
                         ),
-                        expandIconColumnIndex: -1,
                     }}
                     pagination={{
                         pageSize: PAGE_SIZE,
-                        position: ["bottomRight"],
-                        defaultCurrent: 1,
-                        onChange: setCurrent,
-                        total,
-                        showSizeChanger: false,
+                        remote: { page: current, total, onChange: setCurrent },
+                        labels: {
+                            navigation: t("common.dataTable.pagination"),
+                            previous: t("common.dataTable.previous"),
+                            next: t("common.dataTable.next"),
+                            page: (page) =>
+                                t("common.dataTable.page", { page }),
+                            range: (first, last, total) =>
+                                t("common.dataTable.range", {
+                                    first,
+                                    last,
+                                    total,
+                                }),
+                            summary: (page, total) =>
+                                t("common.dataTable.summary", { page, total }),
+                        },
                     }}
-                    columns={tableColumns}
-                    dataSource={isConnected ? processedData : undefined}
-                    scroll={{ y: "auto" }}
                     loading={!ready && processedData.length === 0}
+                    loadingText={t("common.dataTable.loading")}
                 />
             ) : (
-                <Skeleton active={true} paragraph={{ rows: 4 }}></Skeleton>
+                <Skeleton
+                    variant="operations"
+                    active={true}
+                    paragraph={{ rows: 4 }}
+                ></Skeleton>
             )}
         </>
     );

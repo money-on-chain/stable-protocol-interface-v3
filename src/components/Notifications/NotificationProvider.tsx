@@ -10,6 +10,7 @@ import React, {
 } from "react";
 
 import type { AppNotificationVisibilityChangeReason } from "./BaseAppNotification";
+import { NotificationToastViewport } from "./NotificationToastViewport";
 import type {
     CreateNotificationOptions,
     NotificationCenterItem,
@@ -52,6 +53,11 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     useEffect(() => {
         notificationsRef.current = notifications;
     }, [notifications]);
+
+    useEffect(() => {
+        const timers = dismissTimersRef.current;
+        return () => timers.forEach((timerId) => window.clearTimeout(timerId));
+    }, []);
 
     const cancelPendingDismiss = useCallback((id: string) => {
         const timerId = dismissTimersRef.current.get(id);
@@ -146,6 +152,12 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     return (
         <NotificationContext.Provider value={value}>
             {children}
+            <NotificationToastViewport
+                notifications={notifications.filter(
+                    (item) => item.placement === "toast"
+                )}
+                onNotificationDismiss={dismiss}
+            />
         </NotificationContext.Provider>
     );
 };

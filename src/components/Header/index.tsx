@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Layout } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -17,8 +16,6 @@ import ThemeMode from "../ThemeMode";
 import TokenPriceStrip from "../TokenPriceStrip";
 import Brand from "./Brand";
 import HeaderCenter from "./HeaderCenter";
-
-const { Header } = Layout;
 
 interface MenuOption {
     path: string;
@@ -125,7 +122,7 @@ export default function SectionHeader(): JSX.Element {
     if (!showDashboard && !hasTokenPriceStrip) return <></>;
 
     return (
-        <Header
+        <header
             className={`app-header app-header--supporting${showDashboard ? " app-header--dashboard" : ""}${!hasTokenPriceStrip ? " app-header--without-price-strip" : ""}`}
         >
             <TokenPriceStrip />
@@ -314,6 +311,6 @@ export default function SectionHeader(): JSX.Element {
                     </>
                 )}
             </div>
-        </Header>
+        </header>
     );
 }

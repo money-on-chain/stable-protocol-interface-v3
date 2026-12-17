@@ -3,6 +3,7 @@
 // directly against MoC.sol (see src/hooks/useReadContractsV1.ts for discovery).
 import {
     getGasPrice,
+    readContract,
     sendTransaction,
     simulateContract,
     waitForTransactionReceipt,
@@ -221,6 +222,18 @@ const allowanceMoc = async (
     if (onTransaction) onTransaction(txHash);
 
     const receipt = await waitForTransactionReceipt(config, { hash: txHash });
+    if (receipt.status !== "success") {
+        throw new Error(`MoC v1 approval ${txHash} reverted`);
+    }
+    const approvedAmount = await readContract(config, {
+        address: contracts.MoCToken.address,
+        abi: contracts.MoCToken.abi as Abi,
+        functionName: "allowance",
+        args: [address, contracts.Moc.address],
+    });
+    if (typeof approvedAmount !== "bigint" || approvedAmount < amount) {
+        throw new Error(`MoC v1 approval ${txHash} did not establish the requested allowance`);
+    }
     if (onReceipt) onReceipt(receipt);
 
     return receipt;
