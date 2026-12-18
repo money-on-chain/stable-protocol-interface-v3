@@ -1,0 +1,509 @@
+// Ported from the Money on Chain website TimeSeriesChart.
+.bpro-history {
+    --chart-history-color: #ff9b38;
+    --chart-simulation-color: #68b7e8;
+    --accent: var(--color-btn-primary-background-default);
+    --text: var(--color-txt-primary);
+    --muted: var(--color-txt-secondary);
+    --surface: var(--surface-color-1);
+    --bg: var(--surface-color-2);
+    --border: var(--color-txt-secondary);
+    --body: var(--main-font);
+    --chart-height: 320px;
+    --chart-color: var(--accent);
+
+    .time-chart {
+        --chart-ui-color: var(--accent);
+        --metric-help-accent: var(--chart-ui-color);
+        min-width: 0;
+        color: var(--text);
+    }
+    .chart-heading {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .export-menu {
+        position: relative;
+        margin-left: auto;
+    }
+    .export-menu summary {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        color: var(--muted);
+        cursor: pointer;
+        list-style: none;
+        font: 700 24px/1 var(--body);
+    }
+    .export-menu summary::-webkit-details-marker {
+        display: none;
+    }
+    .export-menu summary:hover {
+        color: var(--chart-ui-color);
+        border-color: var(--chart-ui-color);
+    }
+    .export-menu summary:focus-visible {
+        outline: 2px solid var(--chart-ui-color);
+        outline-offset: 3px;
+    }
+    .export-options {
+        position: absolute;
+        z-index: 5;
+        top: 42px;
+        right: 0;
+        width: 180px;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface);
+        box-shadow: 0 8px 24px #0006;
+    }
+    .export-options button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+    }
+    h4 {
+        font: 700 15px/1.5 var(--display);
+        color: var(--chart-ui-color);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .instructions {
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin-top: 14px;
+        font-size: 14px;
+    }
+    .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .legend .legend-axis {
+        display: flex;
+        flex-direction: column;
+    }
+    .legend .legend-axis[data-axis="right"] {
+        margin-left: auto;
+    }
+    .legend .legend-axis-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+    }
+    .legend i {
+        width: 22px;
+        height: 3px;
+        display: inline-block;
+        background: var(--series-color);
+    }
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 20px 0 12px;
+    }
+    .scale-switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: 8px;
+        min-height: 36px;
+        color: var(--muted);
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .scale-switch input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+    .scale-track {
+        width: 32px;
+        height: 20px;
+        border-radius: 12px;
+        background: var(--border);
+        flex: none;
+    }
+    .scale-track::after {
+        content: "";
+        display: block;
+        width: 14px;
+        height: 14px;
+        margin: 3px;
+        border-radius: 50%;
+        background: var(--text);
+        transition: transform 150ms;
+    }
+    .scale-switch input:checked + .scale-track {
+        background: var(--chart-ui-color);
+    }
+    .scale-switch input:checked + .scale-track::after {
+        transform: translateX(12px);
+        background: var(--bg);
+    }
+    .scale-switch input:focus-visible + .scale-track {
+        outline: 2px solid var(--text);
+        outline-offset: 3px;
+    }
+    button {
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--text);
+        min-height: 36px;
+        padding: 6px 12px;
+        cursor: pointer;
+        font: 600 14px var(--body);
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+        border-color: var(--chart-ui-color);
+        color: var(--chart-ui-color);
+    }
+    button:focus-visible {
+        outline: 2px solid var(--chart-ui-color);
+        outline-offset: 3px;
+    }
+    .plot:focus {
+        outline: none;
+    }
+    .plot:focus-visible:not([data-pointer-focus]) {
+        box-shadow: inset 0 0 0 1px var(--muted);
+        border-radius: 3px;
+    }
+    button:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+    output {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+    [role="status"] {
+        color: var(--muted);
+        font-size: 14px;
+    }
+    [role="status"]:empty {
+        display: none;
+    }
+    .plot {
+        position: relative;
+        height: var(--chart-height);
+        touch-action: none;
+        user-select: none;
+        cursor: crosshair;
+    }
+    svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+    .tooltip {
+        position: absolute;
+        top: 12px;
+        max-width: calc(100% - 24px);
+        pointer-events: none;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font: 600 14px/1.5 var(--body);
+        white-space: pre-line;
+        box-shadow: 0 5px 18px #0005;
+    }
+    [hidden] {
+        display: none;
+    }
+    .last-value {
+        position: absolute;
+        right: 2%;
+        transform: translateY(-50%);
+        padding: 3px 7px;
+        border-radius: 3px;
+        background: var(--chart-color);
+        color: var(--bg);
+        font: 700 13px var(--body);
+        pointer-events: none;
+    }
+    .navigator {
+        position: relative;
+        margin: 14px 2.2% 0 14%;
+    }
+    .cursor-date {
+        position: absolute;
+        bottom: 4px;
+        padding: 4px 8px;
+        background: var(--text);
+        color: var(--bg);
+        font: 600 12px/1.4 var(--body);
+        pointer-events: none;
+        white-space: nowrap;
+    }
+    .nav-window {
+        position: absolute;
+        top: 0;
+        height: 54px;
+        display: flex;
+        min-width: 0;
+        touch-action: none;
+    }
+    .nav-window button {
+        padding: 0;
+        min-height: 0;
+        border-radius: 0;
+        touch-action: none;
+    }
+    .nav-handle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 2;
+        width: 18px;
+        border: 1px solid var(--chart-ui-color);
+        background: var(--chart-ui-color);
+        color: var(--bg);
+        cursor: ew-resize;
+    }
+    .nav-handle[data-nav-edge="start"] {
+        left: -9px;
+    }
+    .nav-handle[data-nav-edge="end"] {
+        right: -9px;
+    }
+    .nav-handle:hover {
+        color: var(--bg);
+        background: var(--chart-ui-color);
+        filter: brightness(1.15);
+    }
+    .nav-center {
+        width: 100%;
+        min-width: 0;
+        background: transparent;
+        border: 0;
+        cursor: grab;
+    }
+    .nav-center:active {
+        cursor: grabbing;
+    }
+    .navigator svg {
+        height: 54px;
+        background: var(--bg);
+    }
+    .instructions {
+        margin-top: 8px;
+    }
+    @media (max-width: 600px) {
+        .plot {
+            height: 280px;
+        }
+        output {
+            width: 100%;
+            margin-left: 0;
+        }
+    }
+}
+
+.bpro-history .plot [data-status]:not(:empty) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 0;
+    background: var(--surface-color-3);
+    border: 1px solid
+        color-mix(in srgb, var(--color-txt-secondary) 25%, transparent);
+    border-radius: 8px;
+}
+.bpro-history [data-loading="true"] .plot [data-status]::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    border: 3px solid
+        color-mix(in srgb, var(--color-txt-secondary) 25%, transparent);
+    border-top-color: var(--chart-ui-color);
+    border-radius: 50%;
+    animation: time-chart-loading 800ms linear infinite;
+}
+@keyframes time-chart-loading {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bpro-history [data-loading="true"] .plot [data-status]::before {
+        animation: none;
+    }
+}
+
+.bpro-history .legend i.legend-area {
+    width: 13px;
+    height: 13px;
+    border: 1px solid var(--series-color);
+    border-radius: 2px;
+    background: color-mix(
+        in srgb,
+        var(--series-color) 28%,
+        var(--surface-color-3)
+    );
+}
+
+// Use the application's button palette for chart controls, independently of series colors.
+.bpro-panel .bpro-history {
+    .toolbar button,
+    .export-menu summary,
+    .export-options button {
+        border: 1px solid var(--color-btn-secondary-txt-default);
+        border-radius: var(--btn-compact-radius);
+        background: var(--color-btn-secondary-background-default);
+        color: var(--color-btn-secondary-txt-default);
+        box-shadow: none;
+        transition:
+            background-color var(--btn-transition),
+            color var(--btn-transition),
+            border-color var(--btn-transition);
+    }
+    .toolbar button[aria-pressed="true"] {
+        border-color: var(--color-btn-primary-background-default);
+        background: var(--color-btn-primary-background-default);
+        color: var(--color-btn-primary-txt-default);
+        box-shadow: none;
+    }
+    .toolbar button:not(:disabled):hover,
+    .export-menu summary:hover,
+    .export-options button:not(:disabled):hover {
+        border-color: var(--color-btn-primary-background-hover);
+        background: var(--color-btn-primary-background-hover);
+        color: var(--color-btn-primary-txt-hover);
+    }
+    .toolbar button:not(:disabled):active,
+    .export-options button:not(:disabled):active {
+        border-color: var(--color-btn-primary-background-active);
+        background: var(--color-btn-primary-background-active);
+        color: var(--color-btn-primary-txt-active);
+    }
+    .toolbar button:disabled,
+    .export-options button:disabled {
+        border-color: var(--color-btn-secondary-txt-disabled);
+        background: var(--color-btn-secondary-background-disabled);
+        color: var(--color-btn-secondary-txt-disabled);
+        opacity: 1;
+        box-shadow: none;
+        cursor: default;
+    }
+    .toolbar button:focus-visible,
+    .export-menu summary:focus-visible,
+    .export-options button:focus-visible {
+        outline-color: var(--color-btn-primary-background-default);
+    }
+    .scale-switch input:checked + .scale-track {
+        background: var(--color-btn-primary-background-default);
+    }
+    .scale-switch input:checked + .scale-track::after {
+        background: var(--color-btn-primary-txt-default);
+    }
+    .scale-switch input:focus-visible + .scale-track {
+        outline-color: var(--color-btn-primary-background-default);
+    }
+}
+
+// Fit the drawer while preserving all chart controls and a scroll fallback.
+.bpro-panel .bpro-history {
+    --chart-height: clamp(300px, 49vh, 600px);
+    .chart-heading h4 {
+        font-size: 13px;
+    }
+    .legend {
+        margin-top: 6px;
+        gap: 8px 16px;
+        font-size: 12px;
+    }
+    .toolbar {
+        margin: 10px 0 8px;
+        gap: 6px;
+    }
+    .toolbar button {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+    .scale-switch {
+        min-height: 30px;
+        font-size: 12px;
+    }
+    .plot {
+        height: var(--chart-height);
+    }
+    .navigator {
+        margin-top: 8px;
+    }
+    .navigator svg,
+    .nav-window {
+        height: 36px;
+    }
+    .chart-instructions {
+        margin: 6px 0 8px;
+        color: var(--muted);
+        font-size: 11px;
+    }
+    .chart-instructions p {
+        margin: 6px 0;
+        font-size: 12px;
+    }
+}
+
+[data-theme="dark"] .bpro-history {
+    --chart-negative-fill-opacity: 0.34;
+}
+
+.bpro-panel .bpro-history {
+    padding: 12px 16px;
+    border: 1px solid var(--dividers);
+    border-radius: var(--card-border-radius);
+    background: var(--surface-color-1);
+    box-shadow: var(--surface-shadow-1);
+
+    .chart-instructions {
+        margin: 8px 0 0;
+    }
+    .chart-instructions p {
+        margin: 0;
+        line-height: 1.4;
+    }
+    .chart-instructions p + p {
+        margin-top: 2px;
+    }
+}
+@media (max-width: 600px) {
+    .bpro-panel .bpro-history {
+        padding: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .bpro-panel .bpro-history {
+        --chart-height: clamp(260px, 40vh, 400px);
+    }
+}
