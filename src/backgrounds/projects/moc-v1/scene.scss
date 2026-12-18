@@ -1,5 +1,6 @@
 /* Money on Chain landscape. Static composition is the default/fallback. */
 :root[data-background-scene="moc-v1"] {
+    --moc-accent-orange: hsl(32.6 65% 58%);
     --moc-landscape-wash: linear-gradient(
         rgba(237, 249, 245, 0.1),
         rgba(237, 249, 245, 0.18)
@@ -246,9 +247,11 @@
         width: 56px;
         height: calc(var(--beam-length) + 32px);
         opacity: 0;
-        animation:
-            moc-ufo-visit 60s ease-in-out -37s infinite,
-            moc-ufo-side 120s steps(1, end) -37s infinite;
+        animation: moc-ufo-visit 60s ease-in-out -36s 1 both;
+    }
+
+    .moc-ufo-encounter[data-side="right"] {
+        left: calc(100% - var(--encounter-x) - 56px);
     }
 
     // The light and passenger inherit exactly the same sway as the saucer.
@@ -267,6 +270,28 @@
             center / contain no-repeat;
     }
 
+    // BPRO orange accents share the craft's hover, outside its night color filter.
+    .moc-ufo-hover::before,
+    .moc-ufo-hover::after {
+        content: "";
+        position: absolute;
+        top: 17px;
+        width: 6px;
+        height: 2px;
+        border-radius: 50%;
+        background: var(--moc-accent-orange);
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .moc-ufo-hover::before {
+        left: 22%;
+    }
+
+    .moc-ufo-hover::after {
+        right: 22%;
+    }
+
     .moc-ufo-beam {
         position: absolute;
         top: 24px;
@@ -276,21 +301,19 @@
         transform-origin: center top;
         clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
         background: linear-gradient(
-            rgba(240, 248, 204, 0.7),
-            rgba(124, 208, 183, 0.22)
+            hsl(32.6 65% 66% / 0.5),
+            hsl(32.6 65% 58% / 0.16)
         );
-        animation: moc-ufo-beam 60s ease-in-out -37s infinite;
+        animation: moc-ufo-beam 60s ease-in-out -36s 1 both;
     }
 
     .moc-ufo-rays {
         position: absolute;
         inset: 0;
-        background: repeating-linear-gradient(
-            90deg,
-            transparent 0 14%,
-            rgba(255, 255, 235, 0.4) 15% 17%,
-            transparent 18% 25%
-        );
+        display: block;
+        width: 100%;
+        height: 100%;
+        fill: hsl(32.6 65% 78% / 0.35);
         animation: moc-ufo-ray-pulse 2.9s ease-in-out -0.6s infinite alternate;
     }
 
@@ -300,7 +323,7 @@
         left: 17px;
         width: 22px;
         height: 36px;
-        animation: moc-ufo-lift 60s linear -37s infinite;
+        animation: moc-ufo-lift 60s linear -36s 1 both;
     }
 
     .moc-ufo-person-size {
@@ -308,15 +331,15 @@
         width: 100%;
         height: 100%;
         transform-origin: 50% 20%;
-        animation: moc-ufo-person-size 60s linear -37s infinite;
+        animation: moc-ufo-person-size 60s linear -36s 1 both;
     }
 
     .moc-ufo-person {
         display: block;
         width: 100%;
         height: 100%;
-        color: #426365;
-        opacity: 0.72;
+        color: #152125;
+        opacity: 0.88;
         filter: blur(0.65px);
         transform-origin: 50% 40%;
         animation: moc-ufo-float 3.1s ease-in-out -1.2s infinite alternate;
@@ -326,10 +349,6 @@
     [data-theme="dark"] .moc-reentry,
     :root:not([data-theme="dark"]) .moc-ufo-encounter {
         display: none;
-    }
-
-    [data-theme="dark"] .moc-ufo-person {
-        color: #a2b5b0;
     }
 
     [data-theme="dark"] .moc-ufo-craft {
@@ -355,7 +374,7 @@
     63% {
         opacity: 1;
     }
-    69% {
+    66% {
         opacity: 1;
         transform: translate3d(3px, 0, 0);
     }
@@ -389,10 +408,10 @@
 
 @keyframes moc-ufo-beam {
     0%,
-    70% {
+    66.5% {
         opacity: 0;
     }
-    72%,
+    67.5%,
     88% {
         opacity: 0.7;
     }
@@ -454,23 +473,9 @@
 @keyframes moc-ufo-ray-pulse {
     from {
         opacity: 0.4;
-        transform: scaleX(0.98);
     }
     to {
         opacity: 0.85;
-        transform: scaleX(1.02);
-    }
-}
-
-// Switch only at the invisible boundary between visits, never during the scene.
-@keyframes moc-ufo-side {
-    0%,
-    49.999% {
-        left: var(--encounter-x);
-    }
-    50%,
-    100% {
-        left: calc(100% - var(--encounter-x) - 56px);
     }
 }
 
@@ -480,11 +485,16 @@
         --reentry-open-y: max(220px, 38vh);
         position: absolute;
         top: 0;
-        left: clamp(0px, calc((100vw - 1184px) / 4 - 29px), 160px);
+        --reentry-x: clamp(0px, calc((100vw - 1184px) / 4 - 29px), 160px);
+        left: var(--reentry-x);
         width: 72px;
         height: 101px;
         opacity: 0;
-        animation: moc-reentry-descent 76s linear -48s infinite;
+        animation: moc-reentry-descent 76s linear -49.4s 1 both;
+    }
+
+    .moc-reentry[data-side="right"] {
+        left: calc(100% - var(--reentry-x) - 72px);
     }
 
     .moc-reentry-system {
@@ -501,25 +511,25 @@
     .moc-reentry-attitude {
         transform-box: view-box;
         transform-origin: 50px 112px;
-        animation: moc-reentry-attitude 76s ease-in-out -48s infinite;
+        animation: moc-reentry-attitude 76s ease-in-out -49.4s 1 both;
     }
 
     .moc-reentry-pendulum {
         transform-box: view-box;
         transform-origin: 50px 18px;
-        animation: moc-reentry-pendulum 76s ease-in-out -48s infinite;
+        animation: moc-reentry-pendulum 76s ease-in-out -49.4s 1 both;
     }
 
     .moc-reentry-body {
         transform-box: view-box;
         transform-origin: 50px 100px;
-        animation: moc-reentry-load-lag 76s ease-in-out -48s infinite;
+        animation: moc-reentry-load-lag 76s ease-in-out -49.4s 1 both;
     }
 
     .moc-reentry-trail {
         transform-box: view-box;
         transform-origin: 50px 123px;
-        animation: moc-reentry-heat 76s linear -48s infinite;
+        animation: moc-reentry-heat 76s linear -49.4s 1 both;
     }
 
     .moc-reentry-plasma {
@@ -532,7 +542,7 @@
     .moc-reentry-parachute {
         transform-box: view-box;
         transform-origin: 50px 100px;
-        animation: moc-reentry-chute 76s ease-out -48s infinite;
+        animation: moc-reentry-chute 76s ease-out -49.4s 1 both;
     }
 }
 

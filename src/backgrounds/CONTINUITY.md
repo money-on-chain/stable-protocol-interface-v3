@@ -148,3 +148,14 @@ oscuro rgb(18,21,26), background-image none, ningún nodo de decoración y cero
 requests de tipo image para la escena. Al pasar a 1366x768 se recupera la escena.
 Build, ESLint y TypeScript correctos. El usuario pidió texto de commit en inglés,
 no ejecutar el commit. Se mantiene sin commit ni push.
+
+### Apariciones aleatorias
+
+Las visitas ahora las programa `projects/moc-v1/useSkyVisit.ts`: primera espera
+6–12 s; después de cada secuencia, pausa aleatoria de 25–55 s. Cada visita elige
+lado con probabilidad 50/50 (puede repetirse). Solo se monta el evento del tema
+activo y todas sus fases CSS se reproducen una vez con desfase sincronizado.
+UFO: offset -36 s sobre 60 s; cápsula: -49.4 s sobre 76 s. El evento animationend
+del contenedor raíz programa la siguiente visita; eventos de hijos se ignoran.
+Se cancelan timers/visitas al cambiar de tema, ocultar pestaña o activar movimiento
+reducido. Mobile sigue sin montar escena. Sin cambios en el paisaje ni en sus capas.
