@@ -119,21 +119,28 @@ function MocLandscape(): ReactElement {
                         <span className="moc-ufo-rays" />
                     </span>
                     <span className="moc-ufo-passenger">
-                        <svg
-                            className="moc-ufo-person"
-                            viewBox="0 0 24 36"
-                            focusable="false"
-                        >
-                            <circle cx="13" cy="5" r="3" fill="currentColor" />
-                            <path
-                                d="M12 10Q10 15 11 21M11 12Q5 13 3 19M12 12Q18 15 21 12M11 21Q7 24 8 31M11 21Q16 24 19 29"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
+                        <span className="moc-ufo-person-size">
+                            <svg
+                                className="moc-ufo-person"
+                                viewBox="0 0 24 36"
+                                focusable="false"
+                            >
+                                <circle
+                                    cx="13"
+                                    cy="5"
+                                    r="3"
+                                    fill="currentColor"
+                                />
+                                <path
+                                    d="M12 10Q10 15 11 21M11 12Q5 13 3 19M12 12Q18 15 21 12M11 21Q7 24 8 31M11 21Q16 24 19 29"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="3"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                        </span>
                     </span>
                     <span className="moc-ufo-craft" />
                 </div>
