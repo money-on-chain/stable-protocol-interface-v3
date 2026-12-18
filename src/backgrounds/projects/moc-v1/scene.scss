@@ -345,6 +345,30 @@
         animation: moc-ufo-float 3.1s ease-in-out -1.2s infinite alternate;
     }
 
+    .moc-ufo-limb {
+        transform-box: view-box;
+        animation: moc-ufo-limb-drift 4.8s ease-in-out -1.3s infinite alternate;
+    }
+
+    .moc-ufo-limb--left-arm {
+        transform-origin: 11px 10px;
+    }
+    .moc-ufo-limb--right-arm {
+        transform-origin: 13px 10px;
+        animation-direction: alternate-reverse;
+        animation-duration: 5.3s;
+    }
+    .moc-ufo-limb--left-leg {
+        transform-origin: 11px 21px;
+        animation-delay: -2.4s;
+        animation-duration: 5.7s;
+    }
+    .moc-ufo-limb--right-leg {
+        transform-origin: 13px 21px;
+        animation-direction: alternate-reverse;
+        animation-delay: -0.8s;
+    }
+
     [data-theme="dark"] .moc-day-cloud,
     [data-theme="dark"] .moc-reentry,
     :root:not([data-theme="dark"]) .moc-ufo-encounter {
@@ -727,5 +751,14 @@
     to {
         opacity: 0.9;
         transform: scale(1.03, 0.96);
+    }
+}
+
+@keyframes moc-ufo-limb-drift {
+    from {
+        transform: rotate(-4deg);
+    }
+    to {
+        transform: rotate(6deg);
     }
 }
