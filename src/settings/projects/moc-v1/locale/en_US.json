@@ -70,6 +70,12 @@
         "columns": {
             "date": "Date"
         },
+        "revertReasonsV1": {
+            "gasPriceAboveMax": "Your wallet's gas price was above the maximum the protocol allows. Set a custom gas price in your wallet and try again.",
+            "amountNotEnough": "The RBTC sent didn't cover the amount plus fees, probably because the price changed. Please try again.",
+            "protectionMode": "The protocol is in protection mode (low coverage), so this operation is not allowed.",
+            "invalidState": "The protocol's current state doesn't allow this operation."
+        },
         "columns_detailed": {
             "event": "Event",
             "created": "Created",
@@ -179,7 +185,9 @@
             "confirmExchangeTitle": "Confirm Exchange",
             "confirmDescriptionRedeem": "This amount will be burned and the equivalent RBTC sent to your wallet.",
             "allowanceMocReason": "This allowance lets the protocol charge the operation's fee in MOC instead of RBTC.",
-            "allowanceMocRevokeReason": "This revokes the protocol's permission to charge the operation's fee in MOC, since you're paying the fee in RBTC instead."
+            "allowanceMocRevokeReason": "This revokes the protocol's permission to charge the operation's fee in MOC, since you're paying the fee in RBTC instead.",
+            "maxGasPriceWarning": "The protocol rejects mint and redeem transactions with a gas price above {{maxGasPrice}} gwei. If your wallet changes the gas price, set a custom one at or below this value, or the transaction will fail and you will still pay its network fee.",
+            "maxGasPriceWarningRabby": "Rabby uses its own gas price: on the signing screen choose Custom and enter {{maxGasPrice}} gwei or less."
         },
         "limit": {
             "minimumToReceive": "Minimum to receive",

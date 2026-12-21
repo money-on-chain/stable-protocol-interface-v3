@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { TokenSettings } from "../../helpers/currencies";
 import {
     addPendingOperationV1,
     pendingTransferRawV1,
+    settlePendingAfterErrorV1,
     settlePendingOperationV1,
 } from "../../helpers/pendingOperationsV1";
 import { toBigIntPrecision } from "../../helpers/precision";
@@ -49,10 +50,12 @@ export default function ConfirmSendV1(
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
     const [txID, setTxID] = useState<string>("");
+    const sentHash = useRef("");
 
     const onTransaction = (transactionHash: string): void => {
         setStatus("WAITING");
         setTxID(transactionHash);
+        sentHash.current = transactionHash;
         // Show it in the operations list until the indexer catches up
         // (RBTC sends are not listed by the legacy API, so none for those).
         const raw = pendingTransferRawV1({
@@ -79,6 +82,7 @@ export default function ConfirmSendV1(
 
     const onSendTransaction = (): void => {
         setStatus("SIGN");
+        sentHash.current = "";
         const amountYouExchangeWei: bigint =
             toBigIntPrecision(amountYouExchange);
 
@@ -91,6 +95,7 @@ export default function ConfirmSendV1(
             ).catch((error: unknown) => {
                 console.error("ConfirmSendV1 transfer error:", error);
                 setStatus("ERROR");
+                void settlePendingAfterErrorV1(sentHash.current);
             });
         } else {
             void interfaceTransferTokenV1(
@@ -102,6 +107,7 @@ export default function ConfirmSendV1(
             ).catch((error: unknown) => {
                 console.error("ConfirmSendV1 transfer error:", error);
                 setStatus("ERROR");
+                void settlePendingAfterErrorV1(sentHash.current);
             });
         }
     };

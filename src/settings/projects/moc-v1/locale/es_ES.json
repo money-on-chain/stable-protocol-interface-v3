@@ -66,6 +66,12 @@
         "columns": {
             "date": "Fecha"
         },
+        "revertReasonsV1": {
+            "gasPriceAboveMax": "El precio de gas de tu billetera superó el máximo que permite el protocolo. Configura un precio de gas personalizado en tu billetera y vuelve a intentarlo.",
+            "amountNotEnough": "El RBTC enviado no alcanzó para cubrir el monto más las comisiones, probablemente porque cambió el precio. Vuelve a intentarlo.",
+            "protectionMode": "El protocolo está en modo protección (cobertura baja), por lo que esta operación no está permitida.",
+            "invalidState": "El estado actual del protocolo no permite esta operación."
+        },
         "columns_detailed": {
             "event": "Evento",
             "created": "Creado",
@@ -178,7 +184,9 @@
             "confirmExchangeTitle": "Confirmar Intercambio",
             "confirmDescriptionRedeem": "Este monto será quemado y el RBTC equivalente enviado a tu billetera.",
             "allowanceMocReason": "Esta autorización permite que el protocolo cobre la comisión de la operación en MOC en lugar de RBTC.",
-            "allowanceMocRevokeReason": "Esto revoca el permiso del protocolo para cobrar la comisión de la operación en MOC, ya que estás pagando la comisión en RBTC."
+            "allowanceMocRevokeReason": "Esto revoca el permiso del protocolo para cobrar la comisión de la operación en MOC, ya que estás pagando la comisión en RBTC.",
+            "maxGasPriceWarning": "El protocolo rechaza las transacciones de minteo y redención con un precio de gas mayor a {{maxGasPrice}} gwei. Si tu billetera cambia el precio de gas, configura uno personalizado igual o menor a este valor; si no, la transacción fallará y igual pagarás su comisión de red.",
+            "maxGasPriceWarningRabby": "Rabby usa su propio precio de gas: en la pantalla de firma elige Custom e ingresa {{maxGasPrice}} gwei o menos."
         },
 
         "limit": {
