@@ -3,16 +3,15 @@ export interface HistoryPoint {
     value: number | null;
 }
 
-function decimal(value: unknown): number {
+function decimal(value: unknown): number | null {
     if (
         typeof value !== "number" &&
         (typeof value !== "string" ||
             !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value))
     )
-        throw new Error("Invalid Warehouse value");
+        return null;
     const number = Number(value);
-    if (!Number.isFinite(number) || number <= 0)
-        throw new Error("Invalid Warehouse price");
+    if (!Number.isFinite(number) || number <= 0) return null;
     return number;
 }
 
@@ -32,28 +31,26 @@ export function parseWarehouseHistory(
         predicted: HistoryPoint[] = [];
     const dates = new Set<number>();
     for (const row of raw as unknown[]) {
-        if (!row || typeof row !== "object" || Array.isArray(row))
-            throw new Error("Invalid Warehouse snapshot");
+        if (!row || typeof row !== "object" || Array.isArray(row)) continue;
         const snapshot = row as Record<string, unknown>;
         const date = snapshot.market_data_date;
         if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date))
-            throw new Error("Invalid snapshot date");
+            continue;
         const time = Date.parse(`${date}T00:00:00Z`);
         if (
             !Number.isFinite(time) ||
             new Date(time).toISOString().slice(0, 10) !== date ||
             dates.has(time)
         )
-            throw new Error("Invalid or duplicate snapshot date");
+            continue;
+        const observedPrice = decimal(
+            currency === "usd"
+                ? snapshot.current_bpro_technical_price_usd
+                : snapshot.bpro_technical_price_btc
+        );
+        if (observedPrice === null) continue;
         dates.add(time);
-        observed.push({
-            time,
-            value: decimal(
-                currency === "usd"
-                    ? snapshot.current_bpro_technical_price_usd
-                    : snapshot.bpro_technical_price_btc
-            ),
-        });
+        observed.push({ time, value: observedPrice });
         const price = snapshot[`ema120_${scenario}_price_${currency}`];
         predicted.push({
             time,
@@ -62,7 +59,7 @@ export function parseWarehouseHistory(
     }
     observed.sort((a, b) => a.time - b.time);
     predicted.sort((a, b) => a.time - b.time);
-    if (!predicted.some((point) => point.value !== null))
+    if (observed.length < 2 || !predicted.some((point) => point.value !== null))
         throw new Error("No historical predictions");
     // A common observed-price baseline preserves the gap between both curves.
     const base = observed[0].value!;

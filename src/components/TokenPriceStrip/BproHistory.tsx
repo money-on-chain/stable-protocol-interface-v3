@@ -25,7 +25,6 @@ export default function BproHistory({
             })}
             historyEndpoint={HISTORY_URL}
             scenario={scenario}
-            unit="%"
             currency={currency}
             description={t("bproForecast.percentHistoryExplanation", {
                 currency: currency.toUpperCase(),
@@ -33,7 +32,6 @@ export default function BproHistory({
                     "Observed and four-year projected BPRO value in {{currency}}, expressed as percentage changes from the first observed price in the history. Both curves share the same baseline and snapshot dates.",
             })}
             locale={i18n.resolvedLanguage || i18n.language}
-            endpoint="https://api.moneyonchain.com/api/report/mocMainnet2/ProVsCollateral1yr?format=plotly"
         />
     );
 }

@@ -1,8 +1,9 @@
 import "../CardHeaderMetrics/Styles.scss";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
+import { transformTransitionMs } from "../../helpers/transitionDuration";
 import { useProjectTranslation } from "../../helpers/translations";
 import {
     BPRO_CURRENCIES,
@@ -38,12 +39,45 @@ export default function BproPanel({
     const [entered, setEntered] = useState(false);
     const [closing, setClosing] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+    const closeCompleted = useRef(false);
+    const finishClose = useCallback(() => {
+        if (closeCompleted.current) return;
+        closeCompleted.current = true;
+        onCloseRef.current();
+    }, []);
+    useEffect(() => {
+        if (!closing) return;
+        const surface = ref.current?.querySelector<HTMLElement>(
+            ".bpro-panel__surface"
+        );
+        const style = surface ? getComputedStyle(surface) : null;
+        const duration = style
+            ? transformTransitionMs(
+                  style.transitionProperty,
+                  style.transitionDuration,
+                  style.transitionDelay
+              )
+            : 0;
+        // transitionend is not guaranteed (hidden tab, CSS changes, reduced motion).
+        const timer = window.setTimeout(finishClose, duration + 100);
+        const onVisibility = () => {
+            if (document.hidden) finishClose();
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        onVisibility();
+        return () => {
+            window.clearTimeout(timer);
+            document.removeEventListener("visibilitychange", onVisibility);
+        };
+    }, [closing, finishClose]);
     const close = () => {
         if (
             !entered ||
             window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ) {
-            onClose();
+            finishClose();
             return;
         }
         setClosing(true);
@@ -168,7 +202,7 @@ export default function BproPanel({
                         event.target === event.currentTarget &&
                         event.propertyName === "transform"
                     )
-                        onClose();
+                        finishClose();
                 }}
             >
                 <div className="bpro-panel__scroll">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
 import { useBproForecast } from "../../hooks/useBproForecast";
@@ -10,6 +10,7 @@ export default function BproForecast({
     children: React.ReactNode;
 }): JSX.Element {
     const { t, i18n } = useProjectTranslation();
+    const openHintId = useId();
     const [index, setIndex] = useState(1);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [origin, setOrigin] = useState<
@@ -33,7 +34,7 @@ export default function BproForecast({
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={Boolean(anchor)}
-                aria-label={label("open", "Open BPRO estimate details")}
+                aria-describedby={openHintId}
                 onClick={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect();
                     setOrigin(
@@ -94,12 +95,16 @@ export default function BproForecast({
                                 </svg>
                             </strong>
                             <span>
-                                Forecast · {label("horizonBtc", "4y BTC est.")}
+                                {label("forecast", "Forecast")} ·{" "}
+                                {label("horizonBtc", "4y BTC est.")}
                             </span>
                         </span>
                     </span>
                 </span>
             </button>
+            <span id={openHintId} className="token-price-strip__open-hint">
+                {label("open", "Open BPRO estimate details")}
+            </span>
             {anchor && (
                 <BproPanel
                     anchor={anchor}

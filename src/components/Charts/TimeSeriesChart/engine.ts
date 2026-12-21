@@ -1,47 +1,15 @@
+import { createRequestSignal } from "../../../helpers/requestSignal";
 import {
     chartCsv,
     chartJpeg,
     downloadChart,
     standaloneChartSvg,
 } from "./chartExport";
+import { type ChartMountOptions,createChartRoot } from "./markup";
 import { parseWarehouseHistory } from "./warehouseHistory";
 export interface ChartPoint {
     time: number;
     value: number | null;
-}
-export function parseChartTrace(raw: unknown, trace: string): ChartPoint[] {
-    const series = (
-        raw as { traces?: Record<string, { x?: unknown[]; y?: unknown[] }> }
-    )?.traces?.[trace];
-    if (
-        !Array.isArray(series?.x) ||
-        !Array.isArray(series?.y) ||
-        series.x.length !== series.y.length
-    )
-        throw new Error("Invalid chart series");
-    const points = series.x
-        .map((x, i) => {
-            if (typeof x !== "string") throw new Error("Invalid chart date");
-            const time = Date.parse(
-                /[zZ]$|[+-]\d\d:\d\d$/.test(x) ? x : `${x}Z`
-            );
-            const value = series.y![i];
-            if (
-                !Number.isFinite(time) ||
-                (value !== null &&
-                    (typeof value !== "number" || !Number.isFinite(value)))
-            )
-                throw new Error("Invalid chart point");
-            return { time, value: value };
-        })
-        .sort((a, b) => a.time - b.time);
-    if (
-        points.length < 2 ||
-        points.filter((p) => p.value !== null).length < 2 ||
-        points.some((p, i) => i > 0 && p.time === points[i - 1].time)
-    )
-        throw new Error("Insufficient chart data");
-    return points;
 }
 export function clampRange(
     start: number,
@@ -148,13 +116,15 @@ export function splitComparison(source: ChartPoint[], reference: ChartPoint[]) {
     return { above, below };
 }
 
-export function mountTimeSeriesChart(root: HTMLElement) {
-    if (root.dataset.mounted) return;
-    root.dataset.mounted = "true";
+export function mountTimeSeriesChart(
+    host: HTMLElement,
+    options: ChartMountOptions
+) {
+    const root = createChartRoot(options);
+    host.append(root);
     const lifecycle = new AbortController();
-    const initialMarkup = root.innerHTML;
-    const copy = JSON.parse(root.dataset.copy!) as Record<string, string>;
-    const locale = root.dataset.locale === "es" ? "es-ES" : "en-US";
+    const copy = options.copy;
+    const locale = options.locale;
     const date = new Intl.DateTimeFormat(locale, {
         day: "numeric",
         month: "short",
@@ -179,7 +149,6 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         retry = $<HTMLButtonElement>("[data-retry]");
     const miniTemplate = $("[data-mini]");
     const configs = JSON.parse(root.dataset.series!) as {
-        trace: string;
         prediction?: boolean;
         compare?: boolean;
         belowLabel?: string;
@@ -1220,33 +1189,24 @@ export function mountTimeSeriesChart(root: HTMLElement) {
         controls.forEach((b) => (b.disabled = true));
         retry.hidden = true;
         status.textContent = copy.loading;
+        const request = createRequestSignal(lifecycle.signal);
         try {
-            const response = await fetch(
-                root.dataset.historyEndpoint || root.dataset.endpoint!,
-                {
-                    credentials: "omit",
-                    signal: AbortSignal.any([
-                        lifecycle.signal,
-                        AbortSignal.timeout(10000),
-                    ]),
-                }
-            );
+            const response = await fetch(options.historyEndpoint, {
+                credentials: "omit",
+                signal: request.signal,
+            });
             if (!response.ok) throw new Error("Chart request failed");
             const raw: unknown = await response.json();
             if (lifecycle.signal.aborted) return;
-            const history = root.dataset.historyEndpoint
-                ? parseWarehouseHistory(
-                      raw,
-                      root.dataset.scenario ?? "neutral",
-                      root.dataset.currency ?? "btc"
-                  )
-                : null;
+            const history = parseWarehouseHistory(
+                raw,
+                options.scenario,
+                options.currency
+            );
             layers.forEach((layer) => {
-                layer.points = history
-                    ? layer.config.prediction
-                        ? history.predicted
-                        : history.observed
-                    : parseChartTrace(raw, layer.config.trace);
+                layer.points = layer.config.prediction
+                    ? history.predicted
+                    : history.observed;
             });
             points = layers
                 .flatMap((layer) => layer.points)
@@ -1264,6 +1224,7 @@ export function mountTimeSeriesChart(root: HTMLElement) {
                 retry.hidden = false;
             }
         } finally {
+            request.dispose();
             if (!lifecycle.signal.aborted) {
                 root.dataset.loading = "false";
                 root.setAttribute("aria-busy", "false");
@@ -1275,7 +1236,6 @@ export function mountTimeSeriesChart(root: HTMLElement) {
     return () => {
         lifecycle.abort();
         observer.disconnect();
-        delete root.dataset.mounted;
-        root.innerHTML = initialMarkup;
+        root.remove();
     };
 }
