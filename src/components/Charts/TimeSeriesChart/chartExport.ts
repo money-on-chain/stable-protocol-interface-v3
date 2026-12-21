@@ -21,6 +21,25 @@ const escapeXml = (text: string) =>
             })[char]!
     );
 
+/** Resolve CSS variables through an actual SVG paint property before serializing. */
+export function resolveExportColor(
+    source: SVGSVGElement,
+    value: string
+): string {
+    const probe = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path"
+    );
+    probe.setAttribute("fill", value);
+    probe.setAttribute("visibility", "hidden");
+    source.append(probe);
+    try {
+        return getComputedStyle(probe).fill;
+    } finally {
+        probe.remove();
+    }
+}
+
 // Embed computed SVG paint values so downloaded files do not depend on site CSS.
 export function standaloneChartSvg(
     source: SVGSVGElement,
@@ -75,18 +94,22 @@ export function standaloneChartSvg(
     clone.setAttribute("width", "1152");
     clone.setAttribute("height", "415");
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    const bg =
-        getComputedStyle(source).getPropertyValue("--surface").trim() ||
-        "#171a1c";
+    const bg = resolveExportColor(source, "var(--surface, #171a1c)");
+    const text = resolveExportColor(source, "var(--text, #f2f2f2)");
+    const muted = resolveExportColor(source, "var(--muted, #b5b5b5)");
+    const accent = resolveExportColor(
+        source,
+        "var(--chart-history-color, #f7931a)"
+    );
     const legend = options.legend
         .map((item, i) => {
             const x = 24 + (i % 2) * 576,
                 y = 580 + Math.floor(i / 2) * 27;
-            return `<path d="M${x} ${y - 4}h22" stroke="${escapeXml(item.color)}" stroke-width="3"/><text x="${x + 32}" y="${y}" fill="#f2f2f2" font-size="14">${escapeXml(item.label)}: ${escapeXml(item.value)}</text>`;
+            return `<path d="M${x} ${y - 4}h22" stroke="${escapeXml(resolveExportColor(source, item.color))}" stroke-width="3"/><text x="${x + 32}" y="${y}" fill="${escapeXml(text)}" font-size="14">${escapeXml(item.label)}: ${escapeXml(item.value)}</text>`;
         })
         .join("");
     const footerY = 600 + Math.ceil(options.legend.length / 2) * 27;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${footerY + 42}" viewBox="0 0 1200 ${footerY + 42}" font-family="Arial, sans-serif"><rect width="100%" height="100%" fill="${escapeXml(bg)}"/><text x="24" y="38" fill="#f7931a" font-size="22" font-weight="700">${escapeXml(options.title)}</text><text x="24" y="69" fill="#b5b5b5" font-size="14">${escapeXml(options.range)}</text>${new XMLSerializer().serializeToString(clone)}${legend}<text x="1176" y="${footerY}" text-anchor="end" fill="#b5b5b5" font-size="13">Money On Chain</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${footerY + 42}" viewBox="0 0 1200 ${footerY + 42}" font-family="Arial, sans-serif"><rect width="100%" height="100%" fill="${escapeXml(bg)}"/><text x="24" y="38" fill="${escapeXml(accent)}" font-size="22" font-weight="700">${escapeXml(options.title)}</text><text x="24" y="69" fill="${escapeXml(muted)}" font-size="14">${escapeXml(options.range)}</text>${new XMLSerializer().serializeToString(clone)}${legend}<text x="1176" y="${footerY}" text-anchor="end" fill="${escapeXml(muted)}" font-size="13">Money On Chain</text></svg>`;
 }
 export async function chartJpeg(svg: string): Promise<Blob> {
     const url = URL.createObjectURL(

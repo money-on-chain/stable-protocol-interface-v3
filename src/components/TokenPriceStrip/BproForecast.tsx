@@ -1,15 +1,8 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
 import { useBproForecast } from "../../hooks/useBproForecast";
 import BproPanel from "./BproPanel";
-
-// Temporary preview fallback; live API values always take precedence.
-const DUMMY_RETURNS = {
-    usd: { pessimistic: -0.0343846, neutral: 1.5936364, optimistic: 2.6789837 },
-    btc: { pessimistic: -0.0343846, neutral: 0.0524618, optimistic: 0.0692896 },
-};
-const DUMMY_ENABLED = import.meta.env.REACT_APP_BPRO_FORECAST_DUMMY !== "false";
 
 export default function BproForecast({
     children,
@@ -17,6 +10,7 @@ export default function BproForecast({
     children: React.ReactNode;
 }): JSX.Element {
     const { t, i18n } = useProjectTranslation();
+    const openHintId = useId();
     const [index, setIndex] = useState(1);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [origin, setOrigin] = useState<
@@ -26,16 +20,13 @@ export default function BproForecast({
     const scenario = "neutral";
     const currency = "btc";
 
-    const isDummy = DUMMY_ENABLED && !data;
-    const value = isDummy
-        ? DUMMY_RETURNS[currency][scenario]
-        : data?.returns[currency][scenario];
+    const value = data?.returns[currency][scenario];
     const label = (key: string, fallback: string) =>
         t(`bproForecast.${key}`, { defaultValue: fallback });
     const status = isPending
         ? label("loading", "Loading estimate")
         : label("unavailable", "Estimate unavailable");
-    const title = `${isDummy ? `${label("dummy", "Demo data")} · ` : ""}${label("descriptionBtc", "Estimated BTC return over 4 years · EMA120")}${data && !isError ? ` · ${data.date}` : ` · ${status}`}`;
+    const title = `${label("descriptionBtc", "Estimated BTC return over 4 years · EMA120")}${data && !isError ? ` · ${data.date}` : ` · ${status}`}`;
 
     return (
         <>
@@ -43,7 +34,7 @@ export default function BproForecast({
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={Boolean(anchor)}
-                aria-label={label("open", "Open BPRO estimate details")}
+                aria-describedby={openHintId}
                 onClick={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect();
                     setOrigin(
@@ -104,12 +95,16 @@ export default function BproForecast({
                                 </svg>
                             </strong>
                             <span>
-                                Forecast · {label("horizonBtc", "4y BTC est.")}
+                                {label("forecast", "Forecast")} ·{" "}
+                                {label("horizonBtc", "4y BTC est.")}
                             </span>
                         </span>
                     </span>
                 </span>
             </button>
+            <span id={openHintId} className="token-price-strip__open-hint">
+                {label("open", "Open BPRO estimate details")}
+            </span>
             {anchor && (
                 <BproPanel
                     anchor={anchor}
@@ -121,23 +116,7 @@ export default function BproForecast({
                         setIndex(1);
                     }}
                     data={data}
-                    returns={
-                        isDummy
-                            ? DUMMY_RETURNS
-                            : (data?.returns ?? {
-                                  usd: {
-                                      pessimistic: null,
-                                      neutral: null,
-                                      optimistic: null,
-                                  },
-                                  btc: {
-                                      pessimistic: null,
-                                      neutral: null,
-                                      optimistic: null,
-                                  },
-                              })
-                    }
-                    isDummy={isDummy}
+                    isPending={isPending}
                     isError={isError}
                 />
             )}

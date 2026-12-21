@@ -1,11 +1,13 @@
 import React, { Fragment, useEffect, useState } from "react";
-import type { TransactionReceipt } from "viem";
+import { formatGwei, type TransactionReceipt } from "viem";
+import { useAccount } from "wagmi";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { TokenSettings } from "../../../helpers/currencies";
 import {
     addPendingOperationV1,
     pendingExchangeRawV1,
+    settlePendingAfterErrorV1,
     settlePendingOperationV1,
 } from "../../../helpers/pendingOperationsV1";
 import { useProjectTranslation } from "../../../helpers/translations";
@@ -118,7 +120,9 @@ export default function ExchangeOptionsModalV1(
         userBalanceV1,
         userBaseCoinBalance,
         address,
+        contractProtocolStatusV1,
     } = useWalletContext();
+    const { connector } = useAccount();
 
     const [status, setStatus] = useState<TxStatus>("confirm");
     const [txHash, setTxHash] = useState<string>("");
@@ -139,6 +143,20 @@ export default function ExchangeOptionsModalV1(
     }, [data]);
 
     if (!data) return null;
+
+    // MoC rejects mints/redeems above its maxGasPrice, and some wallets
+    // (Rabby above all) replace the capped gasPrice the dapp sends with
+    // their own, so the tx reverts and the user still pays the gas.
+    const maxGasPrice = contractProtocolStatusV1.data?.maxGasPrice;
+    const maxGasPriceGwei =
+        maxGasPrice !== undefined && maxGasPrice > 0n
+            ? formatGwei(maxGasPrice)
+            : undefined;
+    const isRabby =
+        connector?.id === "io.rabby" ||
+        (connector?.id === "injected" &&
+            !!(window as unknown as { ethereum?: { isRabby?: boolean } })
+                .ethereum?.isRabby);
 
     const {
         mode,
@@ -174,7 +192,9 @@ export default function ExchangeOptionsModalV1(
         setStatus("sign");
         onConfirm("sign", "");
 
+        let sentHash = "";
         const onTransaction = (hash: string): void => {
+            sentHash = hash;
             setTxHash(hash);
             setStatus("pending");
             onConfirm("pending", hash);
@@ -226,6 +246,7 @@ export default function ExchangeOptionsModalV1(
             console.error(error);
             setStatus("error");
             onConfirm("error", "");
+            void settlePendingAfterErrorV1(sentHash);
             return;
         }
 
@@ -351,6 +372,31 @@ export default function ExchangeOptionsModalV1(
                         {t("exchange.v1.confirmDescriptionRedeem")}
                     </div>
                 )}
+
+                {maxGasPriceGwei &&
+                    (status === "confirm" || status === "sign") && (
+                        <div
+                            className="cta-info-detail cta-info-detail--warning"
+                            data-testid="exchange-v1-max-gas-price-warning"
+                        >
+                            {t("exchange.v1.maxGasPriceWarning", {
+                                maxGasPrice: maxGasPriceGwei,
+                            })}
+                            {isRabby && (
+                                <>
+                                    {" "}
+                                    <strong>
+                                        {t(
+                                            "exchange.v1.maxGasPriceWarningRabby",
+                                            {
+                                                maxGasPrice: maxGasPriceGwei,
+                                            }
+                                        )}
+                                    </strong>
+                                </>
+                            )}
+                        </div>
+                    )}
 
                 <div className="tx-fees-container">
                     <div className="tx-fees-data">

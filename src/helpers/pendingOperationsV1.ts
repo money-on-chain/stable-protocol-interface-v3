@@ -6,9 +6,11 @@
 //
 // Entries are synthesized RawOperationV1 objects, so the list renders them
 // through the same parseOperationV1 path as real API rows.
+import { getTransactionReceipt } from "@wagmi/core";
 import { useMemo, useSyncExternalStore } from "react";
 
 import type { ExchangeModeV1 } from "../components/Modals/ExchangeOptionsModalV1";
+import { config } from "../wagmiConfig";
 import type { RawOperationV1 } from "./operationsV1";
 
 // Safety net for rows the API never returns under the same hash (e.g. a
@@ -99,18 +101,7 @@ export function settlePendingOperationV1(hash: string, receipt: unknown): void {
                           ...op.raw,
                           ...(status === "success"
                               ? { status: "confirming", confirmingPercent: 50 }
-                              : // Mirror the API's own row for a reverted tx
-                                // (event "ERROR", no amounts) so the parser
-                                // renders it as a failed operation.
-                                {
-                                    event: "ERROR",
-                                    status: "reverted",
-                                    confirmingPercent: 0,
-                                    amount: undefined,
-                                    RBTCAmount: undefined,
-                                    mocCommissionValue: undefined,
-                                    rbtcCommission: undefined,
-                                }),
+                              : revertedRawV1(op.raw)),
                           ...(blockNumber !== undefined &&
                           Number.isFinite(blockNumber)
                               ? { blockNumber }
@@ -119,6 +110,53 @@ export function settlePendingOperationV1(hash: string, receipt: unknown): void {
                   }
         )
     );
+}
+
+/**
+ * For the catch of a sent tx. wagmi's waitForTransactionReceipt throws when
+ * the tx reverted, but also when the RPC fails while the tx is still fine, so
+ * the outcome is read from the chain. Without a receipt the row stays Queued.
+ */
+export async function settlePendingAfterErrorV1(hash: string): Promise<void> {
+    if (!hash) return; // rejected in the wallet: never sent
+    try {
+        settlePendingOperationV1(
+            hash,
+            await getTransactionReceipt(config, {
+                hash: hash as `0x${string}`,
+            })
+        );
+    } catch (error) {
+        console.error("settlePendingAfterErrorV1:", error);
+    }
+}
+
+// Function each placeholder event stands for (what the dapp calls).
+const REVERTED_FUNCTION: Record<string, string> = {
+    RiskProMint: "mintBProVendors",
+    StableTokenMint: "mintDocVendors",
+    RiskProRedeem: "redeemBProVendors",
+    FreeStableTokenRedeem: "redeemFreeDocVendors",
+    Transfer: "transfer",
+};
+
+/**
+ * The row the indexer saves for a reverted tx (event "ERROR" plus the decoded
+ * call): keeps what the user sent, drops the estimated amount received and
+ * the commissions, which were never charged.
+ */
+function revertedRawV1(raw: RawOperationV1): Partial<RawOperationV1> {
+    const isMint = raw.event.endsWith("Mint");
+    return {
+        event: "ERROR",
+        revertedFunction: REVERTED_FUNCTION[raw.event],
+        status: "reverted",
+        confirmingPercent: 0,
+        amount: isMint ? undefined : raw.amount,
+        RBTCAmount: isMint ? raw.RBTCAmount : undefined,
+        mocCommissionValue: undefined,
+        rbtcCommission: undefined,
+    };
 }
 
 /** Drop entries the API now returns (or whose send failed before mining). */
@@ -165,6 +203,10 @@ export function pendingExchangeRawV1(data: {
     const isMint = data.mode === "mintBPro" || data.mode === "mintDoc";
     return {
         event: EXCHANGE_EVENT[data.mode],
+        tokenInvolved:
+            data.mode === "mintBPro" || data.mode === "redeemBPro"
+                ? "RISKPRO"
+                : "STABLE",
         status: "",
         confirmingPercent: 0,
         amount: (isMint ? data.receiveAmount : data.amount).toString(),
@@ -208,10 +250,7 @@ export function pendingTransferRawV1(data: {
 
 /** The ListOperationsV1 `token` filter value a pending operation belongs to. */
 export function pendingOperationTokenV1(raw: RawOperationV1): string {
-    if (raw.event.startsWith("RiskPro")) return "TC";
-    if (raw.event === "Transfer") {
-        if (raw.tokenInvolved === "RISKPRO") return "TC";
-        if (raw.tokenInvolved === "MOC") return "TG";
-    }
+    if (raw.tokenInvolved === "RISKPRO") return "TC";
+    if (raw.tokenInvolved === "MOC") return "TG";
     return "TP";
 }

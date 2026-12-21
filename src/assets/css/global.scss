@@ -593,6 +593,12 @@ h2 {
     color: var(--color-txt-secondary);
 }
 
+.cta-info-detail--warning {
+    border-left: 3px solid var(--color-semantic-neutral);
+    padding-left: 8px;
+    margin: 8px 0;
+}
+
 .cta-container {
     // CTA container
     display: flex;
