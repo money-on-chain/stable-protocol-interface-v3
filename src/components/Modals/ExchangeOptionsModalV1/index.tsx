@@ -7,6 +7,7 @@ import { TokenSettings } from "../../../helpers/currencies";
 import {
     addPendingOperationV1,
     pendingExchangeRawV1,
+    settlePendingAfterErrorV1,
     settlePendingOperationV1,
 } from "../../../helpers/pendingOperationsV1";
 import { useProjectTranslation } from "../../../helpers/translations";
@@ -191,7 +192,9 @@ export default function ExchangeOptionsModalV1(
         setStatus("sign");
         onConfirm("sign", "");
 
+        let sentHash = "";
         const onTransaction = (hash: string): void => {
+            sentHash = hash;
             setTxHash(hash);
             setStatus("pending");
             onConfirm("pending", hash);
@@ -243,6 +246,7 @@ export default function ExchangeOptionsModalV1(
             console.error(error);
             setStatus("error");
             onConfirm("error", "");
+            void settlePendingAfterErrorV1(sentHash);
             return;
         }
 

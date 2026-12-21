@@ -6,9 +6,11 @@
 //
 // Entries are synthesized RawOperationV1 objects, so the list renders them
 // through the same parseOperationV1 path as real API rows.
+import { getTransactionReceipt } from "@wagmi/core";
 import { useMemo, useSyncExternalStore } from "react";
 
 import type { ExchangeModeV1 } from "../components/Modals/ExchangeOptionsModalV1";
+import { config } from "../wagmiConfig";
 import type { RawOperationV1 } from "./operationsV1";
 
 // Safety net for rows the API never returns under the same hash (e.g. a
@@ -108,6 +110,25 @@ export function settlePendingOperationV1(hash: string, receipt: unknown): void {
                   }
         )
     );
+}
+
+/**
+ * For the catch of a sent tx. wagmi's waitForTransactionReceipt throws when
+ * the tx reverted, but also when the RPC fails while the tx is still fine, so
+ * the outcome is read from the chain. Without a receipt the row stays Queued.
+ */
+export async function settlePendingAfterErrorV1(hash: string): Promise<void> {
+    if (!hash) return; // rejected in the wallet: never sent
+    try {
+        settlePendingOperationV1(
+            hash,
+            await getTransactionReceipt(config, {
+                hash: hash as `0x${string}`,
+            })
+        );
+    } catch (error) {
+        console.error("settlePendingAfterErrorV1:", error);
+    }
 }
 
 // Function each placeholder event stands for (what the dapp calls).
