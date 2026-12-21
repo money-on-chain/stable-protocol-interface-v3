@@ -283,10 +283,22 @@ const REVERT_REASON_KEYS_V1: Record<string, string> = {
         "operations.revertReasonsV1.protectionMode",
     "Function cannot be called at this state.":
         "operations.revertReasonsV1.invalidState",
+    "ERC20: transfer amount exceeds balance":
+        "operations.revertReasonsV1.notEnoughBalance",
+    contract_is_paused: "operations.revertReasonsV1.contractPaused",
 };
 
-export function revertReasonKeyV1(reason: string): string | undefined {
-    return REVERT_REASON_KEYS_V1[reason.trim()];
+export function revertReasonKeyV1(
+    reason: string,
+    kind: OperationKindV1
+): string | undefined {
+    const text = reason.trim();
+    // Generic math error: it only means "not enough balance" on a transfer
+    // (how the older DOC/BPro tokens reject it).
+    if (kind === "transfer" && text === "SafeMath: subtraction overflow") {
+        return "operations.revertReasonsV1.notEnoughBalance";
+    }
+    return REVERT_REASON_KEYS_V1[text];
 }
 
 // Best-effort status mapping: the legacy backend doesn't expose the same

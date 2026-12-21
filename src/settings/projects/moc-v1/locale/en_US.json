@@ -74,7 +74,9 @@
             "gasPriceAboveMax": "Your wallet's gas price was above the maximum the protocol allows. Set a custom gas price in your wallet and try again.",
             "amountNotEnough": "The RBTC sent didn't cover the amount plus fees, probably because the price changed. Please try again.",
             "protectionMode": "The protocol is in protection mode (low coverage), so this operation is not allowed.",
-            "invalidState": "The protocol's current state doesn't allow this operation."
+            "invalidState": "The protocol's current state doesn't allow this operation.",
+            "notEnoughBalance": "You didn't have enough balance for this operation.",
+            "contractPaused": "The protocol was paused at that moment. Try again later."
         },
         "columns_detailed": {
             "event": "Event",

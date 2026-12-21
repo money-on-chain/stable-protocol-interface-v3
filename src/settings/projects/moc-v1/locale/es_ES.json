@@ -70,7 +70,9 @@
             "gasPriceAboveMax": "El precio de gas de tu billetera superó el máximo que permite el protocolo. Configura un precio de gas personalizado en tu billetera y vuelve a intentarlo.",
             "amountNotEnough": "El RBTC enviado no alcanzó para cubrir el monto más las comisiones, probablemente porque cambió el precio. Vuelve a intentarlo.",
             "protectionMode": "El protocolo está en modo protección (cobertura baja), por lo que esta operación no está permitida.",
-            "invalidState": "El estado actual del protocolo no permite esta operación."
+            "invalidState": "El estado actual del protocolo no permite esta operación.",
+            "notEnoughBalance": "No tenías saldo suficiente para esta operación.",
+            "contractPaused": "El protocolo estaba pausado en ese momento. Vuelve a intentarlo más tarde."
         },
         "columns_detailed": {
             "event": "Evento",

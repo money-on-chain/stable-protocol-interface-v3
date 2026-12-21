@@ -253,7 +253,10 @@ export default function ListOperationsV1(
                 msg: "--",
                 reason: parsed.revertReason
                     ? (() => {
-                          const key = revertReasonKeyV1(parsed.revertReason);
+                          const key = revertReasonKeyV1(
+                              parsed.revertReason,
+                              parsed.kind
+                          );
                           return key ? t(key) : parsed.revertReason;
                       })()
                     : "--",
