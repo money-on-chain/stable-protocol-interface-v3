@@ -1,31 +1,31 @@
-# Escenarios por proyecto y tema
+# Scenes per project and theme
 
-`ProjectBackground` carga únicamente el módulo del proyecto seleccionado por
-`REACT_APP_ENVIRONMENT_APP_PROJECT`. No usa las copias de branding generadas por
-`prepare_target.sh`: cada escena referencia los assets originales de su proyecto.
+`ProjectBackground` loads only the module of the project selected by
+`REACT_APP_ENVIRONMENT_APP_PROJECT`. It does not use the branding copies generated
+by `prepare_target.sh`: each scene references its project's original assets.
 
-Un proyecto puede registrar un componente para `light`, para `dark`, o para ambos.
-Sin módulo, o sin definición para el tema activo, no se monta ninguna escena ni se
-aplica `data-background-scene`. Se conserva el background definido actualmente en
-los estilos del proyecto. También se conserva si falla la carga del módulo.
+A project can register a component for `light`, for `dark`, or for both. Without a
+module, or without a definition for the active theme, no scene is mounted and
+`data-background-scene` is not set. The background currently defined in the
+project's styles is kept. It is also kept if the module fails to load.
 
-Money on Chain (`moc-v1`) tiene las dos escenas. RIF on Chain (`roc`) conserva sus
-fondos actuales hasta que se agregue su módulo.
+Money on Chain (`moc-v1`) has both scenes. RIF on Chain (`roc`) keeps its current
+backgrounds until its module is added.
 
-## Agregar una escena
+## Adding a scene
 
-Crear `src/backgrounds/projects/<project>/index.tsx`. El módulo se descubre
-automáticamente al iniciar Vite o compilar; no hay que editar el router ni un
-registro central. Vite resuelve el alias `@project-background` al módulo del
-proyecto o a una definición vacía. Así tampoco se incluyen escenas ajenas en el
-bundle ni en la precaché PWA. Reiniciar Vite al agregar un módulo nuevo.
+Create `src/backgrounds/projects/<project>/index.tsx`. The module is discovered
+automatically when Vite starts or builds; there is no need to edit the router or a
+central registry. Vite resolves the `@project-background` alias to the project's
+module or to an empty definition. This also keeps other projects' scenes out of the
+bundle and the PWA precache. Restart Vite after adding a new module.
 
 ```tsx
 import "./scene.scss";
 import type { BackgroundDefinition } from "../../types";
 
 function DayScene() {
-    // Puede retornar null si el escenario solo necesita un fondo CSS estático.
+    // Can return null if the scene only needs a static CSS background.
     return null;
 }
 
@@ -34,11 +34,11 @@ export default {
 } satisfies BackgroundDefinition;
 ```
 
-En este ejemplo, `dark` continúa usando el fondo actual. Para definirlo después,
-agregar `dark: NightScene` (o compartir el componente entre ambos temas).
+In this example, `dark` keeps using the current background. To define it later, add
+`dark: NightScene` (or share one component between both themes).
 
-Los estilos que alteren el fondo o las superficies deben estar limitados al
-proyecto y, cuando corresponda, al tema:
+Styles that change the background or the surfaces must be scoped to the project and,
+where applicable, to the theme:
 
 ```scss
 :root[data-background-scene="roc"][data-theme="light"] {
@@ -46,13 +46,13 @@ proyecto y, cuando corresponda, al tema:
 }
 ```
 
-Usar clases propias para decoraciones y animaciones. Mantener las cards opacas y
-las decoraciones sin interacción, con `aria-hidden`. Cada escena debe ofrecer una
-composición estática con `prefers-reduced-motion`. En mobile el renderer usa una
-superficie lisa del tema y no monta la escena ni descarga sus imágenes. Eso es distinto del
-fallback al fondo original cuando no existe una definición para el tema.
+Use dedicated classes for decorations and animations. Keep cards opaque and
+decorations non-interactive, with `aria-hidden`. Every scene must provide a static
+composition for `prefers-reduced-motion`. On mobile, the renderer uses a plain theme
+surface and neither mounts the scene nor downloads its images. This is different from
+the fallback to the original background when the theme has no definition.
 
-La escena de MoC mantiene el paisaje fijo en ambos temas, sin parallax. El orden
-de capas es: fondo lejano, atmósfera (`z-index: -3`), montañas y edificios (`-2`),
-primer plano (`-1`) y contenido. Las imágenes ocultan las animaciones mediante
-sus propias siluetas opacas; no se usan máscaras de recorte.
+The MoC scene keeps the landscape fixed in both themes, without parallax. The layer
+order is: distant background, atmosphere (`z-index: -3`), mountains and buildings
+(`-2`), foreground (`-1`) and content. The images hide the animations with their own
+opaque silhouettes; no clipping masks are used.
