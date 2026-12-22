@@ -13,6 +13,7 @@ src/assets/branding/logo-app.svg
 src/assets/branding/logo-app-dark.svg
 src/assets/branding/logo-app-small.svg
 src/assets/branding/logo-app-small-dark.svg
+src/assets/branding/moc-*.webp
 src/assets/css/customization.scss
 src/assets/css/customize1Defaults.scss
 src/assets/css/customize2Light.scss
