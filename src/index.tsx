@@ -16,6 +16,7 @@ import { HashRouter } from "react-router-dom";
 import { WagmiProvider } from "wagmi";
 
 import IconLoading from "./assets/icons/LoaderAnim.svg";
+import ProjectBackground from "./backgrounds/ProjectBackground";
 import { NotificationProvider } from "./components/Notifications";
 import { WalletProvider } from "./context/Wallet";
 import Router from "./router";
@@ -80,6 +81,7 @@ const root = ReactDOM.createRoot(rootElement);
 
 root.render(
     <React.StrictMode>
+        <ProjectBackground />
         <I18nextProvider i18n={i18next}>
             <WagmiProvider config={config}>
                 <QueryClientProvider client={queryClient}>
