@@ -42,6 +42,7 @@ export default function OperationProgressModal({
             open={visible}
             onCancel={handleCancel}
             closable={false}
+            centered={true}
             keyboard={false}
             maskClosable={false}
         >

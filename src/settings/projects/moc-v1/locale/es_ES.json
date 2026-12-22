@@ -1142,8 +1142,19 @@
         }
     },
     "beforeAfterCard": {
-        "before": "Actual",
-        "after": "Siguiente"
+        "before": "Valor actual",
+        "after": "Después de confirmar",
+        "tooltips": {
+            "liquidationPrice": "Precio del colateral a partir del cual tu posición de deuda puede liquidarse.",
+            "distanceToLiquidation": "Porcentaje que puede caer el precio del colateral antes de alcanzar el precio de liquidación.",
+            "borrowAvailable": "Monto adicional que puedes pedir prestado con el colateral depositado en esta posición.",
+            "borrowUsage": "Porcentaje de tu capacidad total de préstamo utilizado por tu deuda.",
+            "deposits": "Tu saldo depositado, incluidas las ganancias acumuladas.",
+            "withdrawableDeposits": "Tu saldo disponible para retirar, incluidas las ganancias acumuladas.",
+            "requiredCollateral": "Colateral ya depositado y colateral mínimo calculado para el monto solicitado.",
+            "collateralUnchanged": "Colateral ya depositado. El colateral mínimo requerido no se recalcula para esta operación.",
+            "remainingCollateral": "Colateral depositado y monto estimado restante después de repagar con colateral."
+        }
     },
     "tokenAmountInput": {
         "noEnoughBalance": "No hay balance suficiente en tu billetera.",
@@ -1181,7 +1192,7 @@
                 "borrow": "Pedir prestado",
                 "repay": "Repagar",
                 "repay-with-collateral": "Repagar con colateral",
-                "deposit-collateral": "Depositar colateral",
+                "deposit-collateral": "Agregar colateral",
                 "withdraw-collateral": "Retirar colateral",
                 "liquidation": "Liquidación"
             }
@@ -1195,16 +1206,16 @@
         "sectionEarn": {
             "cardTitle": "Depositar",
             "apy": "APY variable",
-            "labelAmountToLend": "Monto a prestar",
+            "labelAmountToLend": "Monto a depositar",
             "summary": {
                 "titleBalanceError": "Balance insuficiente",
-                "titleAmountOK": "Listo para prestar",
-                "titleNoAmount": "No se seleccionó monto para prestar",
+                "titleAmountOK": "Listo para depositar",
+                "titleNoAmount": "No se seleccionó monto para depositar",
                 "txtExceedsBalance": "El monto excede el balance de tu billetera.",
-                "txtAboutToLend": "Estás por prestar",
-                "txtEnterAmount": "Ingresa un monto para prestar."
+                "txtAboutToLend": "Estás por depositar",
+                "txtEnterAmount": "Ingresa un monto para depositar."
             },
-            "cta": { "ok": "Prestar", "noAmount": "Ingresa un monto" }
+            "cta": { "ok": "Depositar", "noAmount": "Ingresa un monto" }
         },
         "sectionWithdraw": {
             "cardTitle": "Retirar",
@@ -1264,7 +1275,7 @@
             "borrow": "Pedir prestado",
             "repay": "Repagar",
             "repayWithCollateral": "Repagar con colateral",
-            "depositCollateral": "Depositar colateral",
+            "depositCollateral": "Agregar colateral",
             "withdrawCollateral": "Retirar colateral"
         },
         "sectionBorrow": {
@@ -1279,7 +1290,7 @@
                 "titleReady": "Listo para continuar",
                 "titleNoAmount": "No se seleccionó monto",
                 "txtBorrowing": "Pidiendo prestado",
-                "txtDepositingCollateral": "Depositando colateral",
+                "txtDepositingCollateral": "Agregando colateral",
                 "txtBorrowAvailableWithDepositedCollateral": "Disponible para pedir con colateral depositado",
                 "txtBorrowLimit": "El monto a pedir prestado excede tu límite disponible.",
                 "txtCollateralBalance": "El monto de colateral excede el balance de tu billetera.",
@@ -1290,12 +1301,12 @@
         },
         "operationProgress": {
             "titles": {
-                "lend": "Prestar {{token}}",
+                "lend": "Depositar {{token}}",
                 "lendWithdraw": "Retirar {{token}}",
                 "borrow": "Pedir prestado {{token}}",
                 "repay": "Repagar {{token}}",
                 "repayWithCollateral": "Repagar {{token}} con colateral",
-                "depositCollateral": "Depositar {{token}} como colateral",
+                "depositCollateral": "Agregar {{token}} como colateral",
                 "withdrawCollateral": "Retirar colateral {{token}}",
                 "injectTP": "Activar inyección de liquidez para {{token}}"
             },
@@ -1307,7 +1318,7 @@
             "borrow": "Pedir prestado",
             "repay": "Repagar",
             "repayWithCollateral": "Repagar con colateral",
-            "depositCollateral": "Depositar colateral",
+            "depositCollateral": "Agregar colateral",
             "withdrawCollateral": "Retirar colateral",
             "injectTP": "Activar inyección",
             "descriptions": {
@@ -1362,13 +1373,13 @@
             }
         },
         "sectionDepositCollateral": {
-            "cardTitle": "Depositar colateral",
-            "labelAmountToDeposit": "Monto a depositar",
+            "cardTitle": "Agregar colateral",
+            "labelAmountToDeposit": "Monto a agregar",
             "summary": {
                 "titleReady": "Listo para continuar",
-                "titleNoAmount": "No se especificó monto a depositar",
-                "txtDepositingCollateral": "Depositando colateral",
-                "txtEnterAmount": "Ingresa un monto de colateral para depositar."
+                "titleNoAmount": "No se especificó monto de colateral",
+                "txtDepositingCollateral": "Agregando colateral",
+                "txtEnterAmount": "Ingresa un monto de colateral para agregar."
             }
         },
         "sectionWithdrawCollateral": {

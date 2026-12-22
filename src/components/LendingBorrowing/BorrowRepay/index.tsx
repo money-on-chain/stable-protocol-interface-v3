@@ -121,10 +121,10 @@ export default function BorrowRepay({
     const currentMaxBorrow = parseAmount(borrowAvailableMetric?.currentValue ?? "0").value;
 
     const {
-        liqPriceAfter, liqPriceAfterTrend,
-        liqDistanceAfter, liqDistanceAfterTrend,
-        borrowAvailableAfter, borrowAvailableAfterTrend,
-        borrowUsageAfter, borrowUsageAfterTrend,
+        liqPriceAfter,
+        liqDistanceAfter,
+        borrowAvailableAfter,
+        borrowUsageAfter,
     } = React.useMemo(() => {
         if (repayValue <= 0) return {};
 
@@ -286,10 +286,7 @@ export default function BorrowRepay({
                                     value: liquidationPriceMetric.currentValue,
                                 }}
                                 title={t("borrowing.labelLiquidationPrice")}
-                                trend={hasPendingChanges && liquidationPriceMetric.showTrend && liqPriceAfterTrend !== undefined
-                                    ? liqPriceAfterTrend
-                                    : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.liquidationPrice")}
                                 useBorder
                             />
                         ) : null}
@@ -309,10 +306,7 @@ export default function BorrowRepay({
                                     value: distanceToLiquidationMetric.currentValue,
                                 }}
                                 title={t("borrowing.labelDistanceToLiquidation")}
-                                trend={hasPendingChanges && distanceToLiquidationMetric.showTrend && liqDistanceAfterTrend !== undefined
-                                    ? liqDistanceAfterTrend
-                                    : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.distanceToLiquidation")}
                                 useBorder
                             />
                         ) : null}
@@ -330,6 +324,7 @@ export default function BorrowRepay({
                                     value: minRequiredCollateralMetric.currentValue,
                                 }}
                                 title={t("borrowing.labelMinRequieredCollateral")}
+                                tooltip={t("beforeAfterCard.tooltips.collateralUnchanged")}
                                 useBorder
                             />
                         ) : null}
@@ -352,10 +347,7 @@ export default function BorrowRepay({
                                     value: borrowAvailableMetric.currentValue,
                                 }}
                                 title={t("borrowing.labelAvailableWithCollateral")}
-                                trend={hasPendingChanges && borrowAvailableMetric.showTrend && borrowAvailableAfterTrend !== undefined
-                                    ? borrowAvailableAfterTrend
-                                    : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.borrowAvailable")}
                                 useBorder
                             />
                         ) : null}
@@ -375,10 +367,7 @@ export default function BorrowRepay({
                                     value: borrowUsageMetric.currentValue,
                                 }}
                                 title={t("borrowing.labelBorrowUsage")}
-                                trend={hasPendingChanges && borrowUsageMetric.showTrend && borrowUsageAfterTrend !== undefined
-                                    ? borrowUsageAfterTrend
-                                    : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.borrowUsage")}
                                 useBorder
                             />
                         ) : null}

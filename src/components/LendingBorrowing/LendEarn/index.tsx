@@ -180,7 +180,7 @@ export default function LendEarn({
                                         : token.depositedAmount,
                                 }}
                                 title={t("lending.labelDeposits")}
-                                trend="positive"
+                                tooltip={t("beforeAfterCard.tooltips.deposits")}
                                 useBorder
                             />
                         </div>

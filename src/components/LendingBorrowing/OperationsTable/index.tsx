@@ -62,7 +62,7 @@ const DEFAULT_TYPE_LABELS: Record<LendingOperationType, string> = {
     borrow: "Borrow",
     repay: "Repay",
     "repay-with-collateral": "Repay with collateral",
-    "deposit-collateral": "Deposit collateral",
+    "deposit-collateral": "Add collateral",
     "withdraw-collateral": "Withdraw collateral",
     liquidation: "Liquidation",
 };

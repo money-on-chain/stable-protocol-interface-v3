@@ -2,6 +2,8 @@ import "./Styles.scss";
 
 import React from "react";
 
+import Tooltip from "../../../Tooltip";
+
 type BeforeAfterTrend = "positive" | "negative" | "neutral";
 
 interface BeforeAfterCardEntry {
@@ -18,6 +20,7 @@ interface BeforeAfterCardProps {
     notchWidth?: number;
     trend?: BeforeAfterTrend;
     title: string;
+    tooltip?: string;
     useBorder?: boolean;
 }
 
@@ -40,6 +43,7 @@ export default function BeforeAfterCard({
     notchHeight,
     notchWidth,
     title,
+    tooltip,
     trend,
     useBorder = false,
 }: BeforeAfterCardProps): React.ReactElement {
@@ -69,7 +73,25 @@ export default function BeforeAfterCard({
                 .join(" ")}
             style={style}
         >
-            <div className="before-after-card__title">{title}</div>
+            <div
+                className={[
+                    "before-after-card__title",
+                    tooltip && "before-after-card__title--with-tooltip",
+                ]
+                    .filter(Boolean)
+                    .join(" ")}
+            >
+                <span>{title}</span>
+                {tooltip && (
+                    <Tooltip title={tooltip}>
+                        <span
+                            aria-label={title}
+                            className="before-after-card__help"
+                            role="img"
+                        />
+                    </Tooltip>
+                )}
+            </div>
 
             {before ? (
                 <div className="before-after-card__section before-after-card__section--before">

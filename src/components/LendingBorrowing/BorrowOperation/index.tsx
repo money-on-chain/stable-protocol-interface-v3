@@ -251,10 +251,10 @@ export default function BorrowOperation({
     ] = card.borrowOperationMetrics;
 
     const {
-        borrowAvailableAfter, borrowAvailableAfterTrend,
-        borrowUsageAfter, borrowUsageAfterTrend,
-        liqPriceAfter, liqPriceAfterTrend,
-        liqDistanceAfter, liqDistanceAfterTrend,
+        borrowAvailableAfter,
+        borrowUsageAfter,
+        liqPriceAfter,
+        liqDistanceAfter,
     } = React.useMemo(() => {
         if (!hasPriceData) return {};
 
@@ -522,13 +522,7 @@ export default function BorrowOperation({
                                         : undefined
                                 }
                                 title={t("borrowing.labelLiquidationPrice")}
-                                trend={
-                                    (hasBorrowTyped || hasCollateralTyped) &&
-                                    liquidationPriceMetric.showTrend &&
-                                    liqPriceAfterTrend !== undefined
-                                        ? liqPriceAfterTrend
-                                        : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.liquidationPrice")}
                                 useBorder
                             />
                         ) : null}
@@ -557,13 +551,7 @@ export default function BorrowOperation({
                                 title={t(
                                     "borrowing.labelDistanceToLiquidation"
                                 )}
-                                trend={
-                                    (hasBorrowTyped || hasCollateralTyped) &&
-                                    distanceToLiquidationMetric.showTrend &&
-                                    liqDistanceAfterTrend !== undefined
-                                        ? liqDistanceAfterTrend
-                                        : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.distanceToLiquidation")}
                                 useBorder
                             />
                         ) : null}
@@ -592,6 +580,7 @@ export default function BorrowOperation({
                                 title={t(
                                     "borrowing.labelMinRequieredCollateral"
                                 )}
+                                tooltip={t("beforeAfterCard.tooltips.requiredCollateral")}
                                 useBorder
                             />
                         ) : null}
@@ -622,13 +611,7 @@ export default function BorrowOperation({
                                 title={t(
                                     "borrowing.labelAvailableWithCollateral"
                                 )}
-                                trend={
-                                    (hasBorrowTyped || hasCollateralTyped) &&
-                                    borrowAvailableMetric.showTrend &&
-                                    borrowAvailableAfterTrend !== undefined
-                                        ? borrowAvailableAfterTrend
-                                        : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.borrowAvailable")}
                                 useBorder
                             />
                         ) : null}
@@ -655,13 +638,7 @@ export default function BorrowOperation({
                                         : undefined
                                 }
                                 title={t("borrowing.labelBorrowUsage")}
-                                trend={
-                                    (hasBorrowTyped || hasCollateralTyped) &&
-                                    borrowUsageMetric.showTrend &&
-                                    borrowUsageAfterTrend !== undefined
-                                        ? borrowUsageAfterTrend
-                                        : undefined
-                                }
+                                tooltip={t("beforeAfterCard.tooltips.borrowUsage")}
                                 useBorder
                             />
                         ) : null}

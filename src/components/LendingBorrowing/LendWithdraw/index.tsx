@@ -201,6 +201,7 @@ export default function LendWithdraw({
                                     value: token.availableToWithdrawAmount,
                                 }}
                                 title={t("lending.labelDeposits")}
+                                tooltip={t("beforeAfterCard.tooltips.withdrawableDeposits")}
                                 useBorder
                             />
                         </div>
