@@ -1,22 +1,22 @@
 import "./Styles.scss";
 
-import { Alert } from "antd";
 import React from "react";
+
+import { AppNotification } from "../../Notifications";
 
 export default function W3ErrorAlert(): React.ReactElement {
     return (
-        <Alert
-            className="alert alert-error"
-            message="Web3 connection Error!"
-            description={
+        <AppNotification
+            type="error"
+            title="Web3 connection Error!"
+            content={
                 <div>
                     There is a problem connecting to the blockchain, please
                     review the internet connection.
                 </div>
             }
-            type="error"
-            showIcon
-            // closable
+            notificationId="w3-error-alert"
+            lingerMs={4000}
         />
     );
 }

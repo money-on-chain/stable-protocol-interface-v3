@@ -253,3 +253,47 @@ $breakpoint-mobile: 600px;
         margin-top: 8px;
     }
 }
+
+// Expiry is separate from transaction progress: a quiet edge that recedes.
+.app-notification {
+    position: relative;
+    &__expiry {
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 0 0 var(--card-border-radius) var(--card-border-radius);
+        pointer-events: none;
+        background: color-mix(
+            in srgb,
+            var(--notification-text-color) 8%,
+            transparent
+        );
+        > span {
+            display: block;
+            width: 100%;
+            height: 100%;
+            transform-origin: left;
+            background: var(--notification-text-color);
+            opacity: 0.55;
+            transition: transform 100ms linear;
+        }
+        &[data-paused="true"] > span {
+            transition: none;
+            opacity: 0.8;
+        }
+    }
+    &__close-wrapper {
+        align-items: center;
+        gap: 6px;
+    }
+    &__countdown {
+        opacity: 0.7;
+        font-variant-numeric: tabular-nums;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-notification__expiry > span {
+        transition: none;
+    }
+}

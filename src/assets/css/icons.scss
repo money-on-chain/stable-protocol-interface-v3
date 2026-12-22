@@ -21,6 +21,27 @@ icons.css contains all the css code for Icons across the Dapp
     filter: var(--color-icon-link-filter);
 }
 
+.icon-stage-complete,
+.icon-stage-stopped {
+    display: block;
+    width: 18px;
+    height: 18px;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    flex-shrink: 0;
+}
+
+.icon-stage-complete {
+    mask-image: url("../icons/d-check.svg");
+    background-color: var(--color-semantic-positive);
+}
+
+.icon-stage-stopped {
+    mask-image: url("../icons/e-remove.svg");
+    background-color: var(--color-semantic-negative);
+}
+
 .icon-external-link {
     width: 22px;
     height: 22px;
@@ -162,11 +183,11 @@ icons.css contains all the css code for Icons across the Dapp
 }
 
 .icon-swap {
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
     display: block;
     background-image: url("../icons/Swap.svg");
-    background-size: 32px 32px;
+    background-size: 24px 24px;
     background-repeat: no-repeat;
 }
 
@@ -186,7 +207,24 @@ icons.css contains all the css code for Icons across the Dapp
     background-repeat: no-repeat;
     display: block;
 }
-
+.icon-edit-value {
+    display: block;
+    filter: var(--color-icon-link-filter);
+    background-image: url("../icons/edit-value.svg");
+    background-size: 24px 24px;
+    background-repeat: no-repeat;
+    width: 24px;
+    height: 24px;
+}
+.icon-accept {
+    display: block;
+    filter: var(--color-icon-link-filter);
+    background-image: url("../icons/accept.svg");
+    background-size: 24px 24px;
+    background-repeat: no-repeat;
+    width: 24px;
+    height: 24px;
+}
 .icon-signifier {
     display: block;
     width: 32px;
@@ -195,79 +233,16 @@ icons.css contains all the css code for Icons across the Dapp
     background-size: 32px 32px;
     background-repeat: no-repeat;
 }
-
+.icon-select-token {
+    display: block;
+    width: 12px;
+    height: 12px;
+    background-image: url("../icons/select-token.svg");
+    background-size: 12px 12px;
+    background-repeat: no-repeat;
+}
 .item-usd {
     padding-right: 8px;
-}
-.icon-token-coinbase {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/coinbase.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-ca_0 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/ca_0.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-ca_1 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/ca_1.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-tc_0 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tc_0.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-.icon-token-tc_1 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tc_1.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-tf {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tf.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-tp_0 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tp_0.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-tp_1 {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tp_1.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
-}
-
-.icon-token-tx {
-    width: var(--icon-token-size);
-    height: var(--icon-token-size);
-    background-image: url("../tokens/tx.svg");
-    background-size: var(--icon-token-size) var(--icon-token-size);
-    background-repeat: no-repeat;
 }
 
 .icon-status-info {
@@ -364,6 +339,22 @@ icons.css contains all the css code for Icons across the Dapp
     width: 32px;
     height: 32px;
 }
+.icon__rewardReadyToClaim {
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../icons/ReadyToWithdrawOutline.svg");
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+.icon__rewardedToday {
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../icons/RewardedTodayOutline.svg");
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
 .icon__govLockedTokensVoting {
     filter: var(--color-nav-icon-filter-default);
     background-image: url("../icons/govLockedVoting.svg");
@@ -406,6 +397,24 @@ icons.css contains all the css code for Icons across the Dapp
     background-repeat: no-repeat;
     width: 16px;
     height: 16px;
+}
+.icon__scroll__left {
+    display: block;
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../icons/ScrollLeft.svg");
+    background-size: 20px 20px;
+    background-repeat: no-repeat;
+    width: 20px;
+    height: 20px;
+}
+.icon__scroll__right {
+    display: block;
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../icons/ScrollRight.svg");
+    background-size: 20px 20px;
+    background-repeat: no-repeat;
+    width: 20px;
+    height: 20px;
 }
 .icon__addProposal {
     background-image: url("../icons/AddProposalOutline.svg");
@@ -453,6 +462,29 @@ icons.css contains all the css code for Icons across the Dapp
     width: 24px;
     height: 24px;
 }
+.icon__DocTotal,
+.icon__DocRedeemable,
+.icon__DocMintable,
+.icon__BproTotal,
+.icon__BproRedeemable {
+    filter: var(--color-icon-link-secondary-filter);
+    background-size: 24px 24px;
+    background-repeat: no-repeat;
+    width: 24px;
+    height: 24px;
+}
+.icon__DocTotal,
+.icon__BproTotal {
+    background-image: url("../icons/Total.svg");
+}
+.icon__DocRedeemable,
+.icon__BproRedeemable {
+    background-image: url("../icons/ArrowDown.svg");
+}
+.icon__DocMintable {
+    background-image: url("../icons/ArrowDown.svg");
+    transform: rotate(180deg);
+}
 .icon__CoverageTarget {
     background-image: url("../icons/CoverageTarget.svg");
     filter: var(--color-icon-link-secondary-filter);
@@ -469,8 +501,24 @@ icons.css contains all the css code for Icons across the Dapp
     width: 24px;
     height: 24px;
 }
+.icon__Ema {
+    background-image: url("../icons/GlobalMetrics_EMA.svg");
+    filter: var(--color-icon-link-secondary-filter);
+    background-size: 24px 24px;
+    background-repeat: no-repeat;
+    width: 24px;
+    height: 24px;
+}
 .icon__Total {
     background-image: url("../icons/Total.svg");
+    filter: var(--color-icon-link-secondary-filter);
+    background-size: 24px 24px;
+    background-repeat: no-repeat;
+    width: 24px;
+    height: 24px;
+}
+.icon__TotalUsd {
+    background-image: url("../icons/GlobalMetrics_TotalUSD.svg");
     filter: var(--color-icon-link-secondary-filter);
     background-size: 24px 24px;
     background-repeat: no-repeat;
@@ -492,4 +540,34 @@ icons.css contains all the css code for Icons across the Dapp
     background-repeat: no-repeat;
     width: 24px;
     height: 24px;
+}
+.icon__navigation-back {
+    background-image: url("../icons/navigation-back.svg");
+    filter: var(--color-icon-link-secondary-filter);
+    background-size: 12px 12px;
+    background-repeat: no-repeat;
+    width: 12px;
+    height: 12px;
+}
+
+// Expand/collapse controls. Masks use the active theme color, not the SVG ink.
+.icon-circle-ctrl-down,
+.icon-circle-ctrl-up {
+    display: inline-block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    background-color: var(--color-controls-foreground-on);
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    vertical-align: middle;
+}
+
+.icon-circle-ctrl-down {
+    mask-image: url("../icons/circle-ctrl-down.svg");
+}
+
+.icon-circle-ctrl-up {
+    mask-image: url("../icons/circle-ctrl-up.svg");
 }

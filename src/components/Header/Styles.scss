@@ -1,15 +1,37 @@
 // Variables
 $breakpoint-mobile: 600px;
 
+.app-header {
+    height: auto;
+    min-height: 80px;
+}
+
+.app-header--supporting {
+    margin-bottom: 0;
+    height: auto;
+    min-height: 0;
+
+    .token-price-strip {
+        margin-bottom: 0;
+    }
+}
+
 .header-container {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
+    gap: var(--layout-module-gap-horizontal);
+
+    > .central-menu,
+    > .header-center-banner {
+        flex: 1 1 auto;
+    }
 
     .wallet-user {
         display: flex;
         position: relative;
+        box-sizing: border-box;
         flex-direction: column;
         justify-content: center;
         align-items: flex-end;
@@ -20,7 +42,7 @@ $breakpoint-mobile: 600px;
         border: var(--card-border);
         border-radius: var(--card-border-radius);
         background: var(--surface-color-1);
-        padding: 8px 16px;
+        padding: 8px var(--card-padding);
         width: 192px;
         height: 80px;
         line-height: 80px;
@@ -34,7 +56,8 @@ $breakpoint-mobile: 600px;
             order: 1;
             gap: 8px;
             padding: 0px;
-            width: 160px;
+            width: 100%;
+            min-width: 0;
             height: 24px;
             color: (var(--color-txt-primary));
             font-style: normal;
@@ -43,6 +66,11 @@ $breakpoint-mobile: 600px;
             line-height: 17px; // identical to box height
             font-family: var(--main-font);
             text-align: center;
+            a {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
         }
 
         .walletDisconnected a {
@@ -104,7 +132,7 @@ $breakpoint-mobile: 600px;
                     filter: var(--color-language-icon-filter-active);
                 }
             }
-            span {
+            .language-label {
                 width: 90%;
             }
         }
@@ -186,6 +214,35 @@ $breakpoint-mobile: 600px;
         }
     }
 }
+
+.header-container--legacy-hidden {
+    display: none;
+}
+
+.header-container--dashboard-only {
+    > .header-logo,
+    > .wallet-user,
+    > .mobile__menu__button {
+        display: none;
+    }
+
+    > .header-center-banner {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-header.app-header--supporting {
+        position: static;
+        margin-top: 16px;
+        margin-bottom: var(--layout-module-gap-vertical);
+        min-height: 0;
+    }
+
+    .app-header--dashboard.app-header--without-price-strip {
+        display: none;
+    }
+}
 /*
     --- Main nav ---
 */
@@ -203,7 +260,6 @@ $breakpoint-mobile: 600px;
     border-radius: var(--card-border-radius);
     background: var(--surface-color-1);
     width: 736px;
-    width: 752px;
     height: 80px;
     line-height: 80px;
 }
@@ -324,6 +380,20 @@ $breakpoint-mobile: 600px;
         width: 32px;
         height: 32px;
     }
+    .logo-exchange-combined {
+        filter: var(--color-nav-icon-filter-hover);
+        background-size: 32px 32px;
+        background-repeat: no-repeat;
+        width: 32px;
+        height: 32px;
+    }
+    .logo-lending-borrowing {
+        filter: var(--color-nav-icon-filter-hover);
+        background-size: 32px 32px;
+        background-repeat: no-repeat;
+        width: 32px;
+        height: 32px;
+    }
 }
 .menu-nav-item-more:hover {
     color: var(--color-nav-txt-hover);
@@ -436,7 +506,6 @@ $breakpoint-mobile: 600px;
 .logo-portfolio-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/PortfolioOutline.svg");
-    // background-image: url('../../assets/icons/PortfolioFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -455,7 +524,6 @@ $breakpoint-mobile: 600px;
 .logo-send-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/SendOutline.svg");
-    // background-image: url('../../assets/icons/SendFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -473,7 +541,6 @@ $breakpoint-mobile: 600px;
 .logo-exchange-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/ExchangeOutline.svg");
-    // background-image: url('../../assets/icons/ExchangeFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -491,7 +558,6 @@ $breakpoint-mobile: 600px;
 .logo-performance-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/PerformanceOutline.svg");
-    // background-image: url('../../assets/icons/PerformanceFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -509,7 +575,6 @@ $breakpoint-mobile: 600px;
 .logo-staking-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/StakeOutline.svg");
-    // background-image: url('../../assets/icons/StakeFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -527,7 +592,6 @@ $breakpoint-mobile: 600px;
 .logo-liquidity-mining-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/LiquidityMiningOutline.svg");
-    // background-image: url('../../assets/icons/LiquidityMiningFilled.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -545,7 +609,6 @@ $breakpoint-mobile: 600px;
 .logo-vesting-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/VestingFilled.svg");
-    // background-image: url('../../assets/icons/VestingOutline.svg');
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -562,7 +625,38 @@ $breakpoint-mobile: 600px;
 .logo-voting-selected {
     filter: var(--color-nav-icon-filter-active);
     background-image: url("../../assets/icons/VotingOutline.svg");
-    // background-image: url('../../assets/icons/VotingFilled.svg');
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+.logo-exchange-combined {
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../../assets/icons/ExchangeCombined.svg");
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+.logo-exchange-combined-selected {
+    filter: var(--color-nav-icon-filter-active);
+    background-image: url("../../assets/icons/ExchangeCombined.svg");
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+.logo-lending-borrowing {
+    filter: var(--color-nav-icon-filter-default);
+    background-image: url("../../assets/icons/LendingBorrowing.svg");
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+.logo-lending-borrowing-selected {
+    filter: var(--color-nav-icon-filter-active);
+    background-image: url("../../assets/icons/LendingBorrowing.svg");
     background-size: 32px 32px;
     background-repeat: no-repeat;
     width: 32px;
@@ -594,7 +688,7 @@ $breakpoint-mobile: 600px;
         margin-top: 10px;
     }
     .ShowTokenMigration {
-        margin-top: 24px;
+        margin-top: var(--layout-module-gap-vertical);
         .NotificationMigration {
             flex-direction: column;
             height: auto;
@@ -608,19 +702,15 @@ $breakpoint-mobile: 600px;
             }
         }
     }
-    .ant-layout-header {
+    .app-header {
         position: sticky;
         top: 0;
         z-index: 500;
         margin-top: 0;
-        height: 56px;
+        height: auto;
+        min-height: 56px;
     }
-    .ant-layout {
-        padding-bottom: 0;
-        width: 100%;
-        max-width: 100%;
-    }
-    .ant-modal-content {
+    .app-modal__content {
         padding: var(--card-padding) var(--card-padding-mobile)
             var(--card-padding) var(--card-padding-mobile) !important;
     }
@@ -629,16 +719,19 @@ $breakpoint-mobile: 600px;
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
+        gap: 0;
         box-shadow: var(--color-mobilenav-header-shadow);
         background-color: var(--color-mobilenav-header-background);
         padding: 0px 12px;
         width: 100%;
-        height: 100%;
+        height: 56px;
 
         .wallet-user {
             margin: 0;
             box-shadow: none;
             background-color: transparent !important;
+            padding: 0;
+            width: auto;
             height: 100%;
             .wallet-address {
                 margin: 0;
@@ -660,19 +753,21 @@ $breakpoint-mobile: 600px;
             height: 32px;
         }
     }
+    .header-container.header-container--legacy-hidden,
+    .header-container.header-container--dashboard-only {
+        display: none;
+    }
     .section-container {
         display: flex;
         flex-direction: column;
-        gap: 24px;
+        gap: var(--layout-module-gap-vertical);
         margin-right: 8px;
         margin-left: 8px;
         max-width: 100%;
     }
     .alert {
         flex-direction: column;
-        .ant-alert-description {
-            line-height: 120%;
-        }
+
     }
     .central-menu {
         display: none;
@@ -701,9 +796,7 @@ $breakpoint-mobile: 600px;
     }
     .content-last-operations {
         min-height: 100dvh;
-        .ant-table-pagination {
-            margin-bottom: 54px;
-        }
+
     }
     .central-menu {
         display: none;
@@ -849,11 +942,7 @@ $breakpoint-mobile: 600px;
             flex-direction: column;
         }
     }
-    .card-tps {
-        .ant-table-thead .ant-table-cell {
-            border-bottom: none;
-        }
-    }
+
     .dash__perfPegged {
         height: 100%;
     }
@@ -915,9 +1004,6 @@ $breakpoint-mobile: 600px;
             width: 100%;
             max-width: 100%;
 
-            .ant-table-cell {
-                padding: 4px 0px !important;
-            }
             .tokens__table__mobile,
             .token {
                 margin-left: 0;
@@ -997,10 +1083,6 @@ $breakpoint-mobile: 600px;
         gap: 12px 8px;
     }
 
-    .ant-notification-topRight {
-        right: auto !important;
-    }
-
     .section__innerCard--big {
         padding: 16px 12px 16px 12px !important;
         width: 100% !important;
@@ -1014,7 +1096,6 @@ $breakpoint-mobile: 600px;
     }
 }
 
-// .ant-notification-notice {
 //     background-color: var(--notification-info-background);
 //     color: var(--notification-info-tex);
 //     border-radius: var(--card-border-radius); /* Redondear esquinas */

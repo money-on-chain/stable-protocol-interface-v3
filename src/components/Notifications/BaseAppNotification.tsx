@@ -3,6 +3,8 @@ import "./Styles.scss";
 import type { CSSProperties, ReactNode } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { notificationTimeout } from "./notificationPolicy";
+
 export type AppNotificationType =
     | "info"
     | "success"
@@ -22,6 +24,7 @@ export interface AppNotificationAction {
     target?: string;
     type?: AppNotificationActionVisualType;
     disabled?: boolean;
+    loading?: boolean;
 }
 
 export interface BaseAppNotificationProps {
@@ -40,6 +43,7 @@ export interface BaseAppNotificationProps {
     dismissible?: boolean;
     onDismiss?: (reason: AppNotificationVisibilityChangeReason) => void;
     autoCloseAfterMs?: number;
+    paused?: boolean;
     compact?: boolean;
     className?: string;
     style?: CSSProperties;
@@ -67,7 +71,8 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
     actions,
     dismissible,
     onDismiss,
-    autoCloseAfterMs,
+    autoCloseAfterMs: requestedTimeout,
+    paused = false,
     compact,
     className,
     style,
@@ -76,6 +81,10 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
     onVisibleChange,
     role = "status",
 }) => {
+    const autoCloseAfterMs = notificationTimeout({
+        actions,
+        autoCloseAfterMs: requestedTimeout,
+    });
     const defaultIcons: Record<AppNotificationType, string> = {
         info: "icon-status-info",
         warning: "icon-status-warning",
@@ -97,10 +106,12 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
     );
 
     const [remainingSeconds, setRemainingSeconds] = useState<number | null>(
-        null
+        autoCloseAfterMs && autoCloseAfterMs > 0
+            ? Math.ceil(autoCloseAfterMs / 1000)
+            : null
     );
 
-    const autoCloseDeadlineRef = useRef<number | null>(null);
+    const [remainingProgress, setRemainingProgress] = useState(1);
 
     const isVisible = isControlled ? visible : internalVisible;
 
@@ -124,57 +135,43 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
         handleVisibilityChange(false, reason);
     };
 
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const remainingMs = useRef(autoCloseAfterMs ?? 0);
+    const callbacks = useRef({ onDismiss, onVisibleChange });
+    callbacks.current = { onDismiss, onVisibleChange };
     useEffect(() => {
-        if (!isVisible) return;
-        if (!autoCloseAfterMs || autoCloseAfterMs <= 0) return;
-
-        const timerId = window.setTimeout(() => {
-            if (!isVisible) return;
-
-            if (!isControlled) {
-                setInternalVisible(false);
-            }
-
-            onDismiss?.("auto");
-            onVisibleChange?.(false, "auto");
-        }, autoCloseAfterMs);
-
-        return () => {
-            window.clearTimeout(timerId);
-        };
-    }, [isVisible, autoCloseAfterMs, isControlled, onDismiss, onVisibleChange]);
-
+        remainingMs.current = autoCloseAfterMs ?? 0;
+    }, [autoCloseAfterMs]);
     useEffect(() => {
-        if (!isVisible || !autoCloseAfterMs || autoCloseAfterMs <= 0) {
-            autoCloseDeadlineRef.current = null;
-            setRemainingSeconds(null);
+        if (
+            !isVisible ||
+            !autoCloseAfterMs ||
+            autoCloseAfterMs <= 0 ||
+            hovered ||
+            focused ||
+            paused
+        )
             return;
-        }
-
-        const now = Date.now();
-        const deadline = now + autoCloseAfterMs;
-        autoCloseDeadlineRef.current = deadline;
-
-        setRemainingSeconds(Math.ceil(autoCloseAfterMs / 1000));
-
-        const intervalId = window.setInterval(() => {
-            if (!autoCloseDeadlineRef.current) return;
-
-            const remainingMs = autoCloseDeadlineRef.current - Date.now();
-
-            if (remainingMs <= 0) {
-                setRemainingSeconds(0);
-                window.clearInterval(intervalId);
-                return;
-            }
-
-            setRemainingSeconds(Math.ceil(remainingMs / 1000));
-        }, 1000);
-
-        return () => {
-            window.clearInterval(intervalId);
+        const deadline = Date.now() + remainingMs.current;
+        const tick = () => {
+            const left = Math.max(0, deadline - Date.now());
+            setRemainingSeconds(Math.ceil(left / 1000));
+            setRemainingProgress(Math.min(1, left / autoCloseAfterMs));
         };
-    }, [isVisible, autoCloseAfterMs]);
+        tick();
+        const interval = window.setInterval(tick, 100);
+        const timeout = window.setTimeout(() => {
+            if (!isControlled) setInternalVisible(false);
+            callbacks.current.onDismiss?.("auto");
+            callbacks.current.onVisibleChange?.(false, "auto");
+        }, remainingMs.current);
+        return () => {
+            remainingMs.current = Math.max(0, deadline - Date.now());
+            window.clearInterval(interval);
+            window.clearTimeout(timeout);
+        };
+    }, [isVisible, autoCloseAfterMs, isControlled, hovered, focused, paused]);
 
     const rootClassName = useMemo(() => {
         const classes = ["app-notification", `app-notification--type-${type}`];
@@ -214,6 +211,7 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
                         target,
                         type: actionType = "primary",
                         disabled,
+                        loading,
                     } = action;
 
                     const actionClassName = [
@@ -237,6 +235,7 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
                                 }
                                 className={actionClassName}
                                 aria-disabled={disabled || undefined}
+                                aria-loading={loading ? "true" : "false"}
                                 onClick={(event) => {
                                     if (disabled) {
                                         event.preventDefault();
@@ -275,11 +274,29 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
 
     return (
         <div
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocusCapture={() => setFocused(true)}
+            onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                    setFocused(false);
+            }}
             className={rootClassName}
             style={style}
             role={role}
             aria-live={role === "alert" ? "assertive" : "polite"}
         >
+            {autoCloseAfterMs !== undefined && autoCloseAfterMs > 0 && (
+                <div
+                    className="app-notification__expiry"
+                    aria-hidden="true"
+                    data-paused={hovered || focused || paused}
+                >
+                    <span
+                        style={{ transform: `scaleX(${remainingProgress})` }}
+                    />
+                </div>
+            )}
             <div className="app-notification__header">
                 {title && (
                     <div className="app-notification__title">
@@ -296,7 +313,10 @@ export const BaseAppNotification: React.FC<BaseAppNotificationProps> = ({
                         {autoCloseAfterMs &&
                             autoCloseAfterMs > 0 &&
                             remainingSeconds !== null && (
-                                <span className="app-notification__countdown">
+                                <span
+                                    className="app-notification__countdown"
+                                    aria-hidden="true"
+                                >
                                     {remainingSeconds}s
                                 </span>
                             )}

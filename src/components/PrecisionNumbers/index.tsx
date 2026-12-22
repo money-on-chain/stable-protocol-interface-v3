@@ -1,12 +1,19 @@
-import { Tooltip } from "antd";
-import React, { Fragment } from "react";
+import type { i18n as I18nInstance } from "i18next";
+import React from "react";
 import { formatUnits } from "viem";
 
 import type { TokenConfig } from "../../types/hooks";
+import Tooltip from "../Tooltip";
+import {
+    formatFullLocaleValue,
+    formatSignificantCompactValue,
+} from "./formatters";
 
-interface I18n {
-    languages: readonly string[];
-}
+const NUMBER_LOCALE = "en-US";
+
+type I18n = Pick<I18nInstance, "languages"> & {
+    t?: I18nInstance["t"];
+};
 
 interface PrecisionNumbersProps {
     amount: bigint;
@@ -16,6 +23,8 @@ interface PrecisionNumbersProps {
     isInWei?: boolean;
     isUSD?: boolean;
     compact?: boolean;
+    tooltipVariant?: "raw" | "formatted";
+    useNoLimit?: boolean;
 }
 
 export const PrecisionNumbers: React.FC<PrecisionNumbersProps> = ({
@@ -26,10 +35,16 @@ export const PrecisionNumbers: React.FC<PrecisionNumbersProps> = ({
     isInWei = true,
     isUSD = false,
     compact = false,
+    tooltipVariant,
+    useNoLimit = false,
 }) => {
     if (typeof amount !== "bigint") {
         console.warn("❌ amount must be bigint:", amount);
         return <span>Error</span>;
+    }
+    // Avoid rendering extremely large numbers
+    if (amount >= 2n ** 255n) {
+        return <span>Infinity +</span>;
     }
 
     const tokenDecimals = token?.decimals ?? 18;
@@ -46,26 +61,43 @@ export const PrecisionNumbers: React.FC<PrecisionNumbersProps> = ({
     }
 
     const floatValue = parseFloat(formattedString);
+    const effectiveTooltipVariant =
+        tooltipVariant ?? (compact ? "formatted" : "raw");
+    const noLimitLabel =
+        i18n.t?.("numberFormat.noLimit", { defaultValue: "No limit" }) ??
+        "No limit";
 
-    // Formatter using Intl.NumberFormat
-    const formatter = new Intl.NumberFormat(i18n.languages[0] || "en-US", {
-        notation: compact ? "compact" : "standard", // 👈 formato compacto
-        maximumFractionDigits: precision,
-        minimumFractionDigits: precision,
-    });
-
-    const displayValue = formatter.format(floatValue);
-
-    // Avoid rendering extremely large numbers
-    if (amount >= 2n ** 255n) {
-        return <span>Infinity +</span>;
-    }
+    const displayValue = compact
+        ? formatSignificantCompactValue(
+              floatValue,
+              NUMBER_LOCALE,
+              noLimitLabel,
+              useNoLimit
+          )
+        : new Intl.NumberFormat(NUMBER_LOCALE, {
+              notation: "standard",
+              maximumFractionDigits: precision,
+              minimumFractionDigits: precision,
+          }).format(floatValue);
+    const tooltipValue =
+        effectiveTooltipVariant === "formatted"
+            ? formatFullLocaleValue(
+                  floatValue,
+                  NUMBER_LOCALE,
+                  noLimitLabel,
+                  useNoLimit
+              )
+            : formattedString;
 
     return isUSD ? (
-        <Fragment>{displayValue}</Fragment>
+        <span data-testid="value" data-raw-value={formattedString}>
+            {displayValue}
+        </span>
     ) : (
-        <Tooltip title={formattedString}>
-            <span>{displayValue}</span>
+        <Tooltip title={tooltipValue}>
+            <span data-testid="value" data-raw-value={formattedString}>
+                {displayValue}
+            </span>
         </Tooltip>
     );
 };

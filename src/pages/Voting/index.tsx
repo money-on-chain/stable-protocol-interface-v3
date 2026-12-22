@@ -1,12 +1,14 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
-import React, { Fragment, useEffect, useState } from "react";
+import React, { Fragment, useMemo } from "react";
 
 import VestingStatusAlert from "../../components/Notification/VestingStatusAlert";
+import Skeleton from "../../components/Skeleton";
 import Voting from "../../components/Voting";
+import ProposalsHistory from "../../components/Voting/ProposalsHistory";
 import { useWalletContext } from "../../context/Wallet";
-import settings from "../../settings/settings.json";
+import { mipsEnabled } from "../../hooks/useMips";
+import settings from "../../settings";
 
 export default function SectionVoting(): React.ReactElement {
     const {
@@ -15,33 +17,26 @@ export default function SectionVoting(): React.ReactElement {
         isVestingLoaded,
         vestingAddress,
     } = useWalletContext();
-    const [ready, setReady] = useState<boolean>(false);
-    const [usingVestingAddress, setUsingVestingAddress] = useState<string>("");
 
-    useEffect(() => {
-        if (contractStatusOmoc.data && userOmocBalance.data) {
-            setReady(true);
-        }
+    const ready = !!(contractStatusOmoc.data && userOmocBalance.data);
+
+    const usingVestingAddress = useMemo(() => {
         if (userOmocBalance.data && isVestingLoaded() && vestingAddress) {
-            const vestingAddr = vestingAddress;
-            setUsingVestingAddress(vestingAddr || "");
-        } else {
-            setUsingVestingAddress("");
+            return vestingAddress;
         }
-    }, [
-        contractStatusOmoc.data,
-        userOmocBalance.data,
-        isVestingLoaded,
-        vestingAddress,
-    ]);
+        return "";
+    }, [userOmocBalance.data, isVestingLoaded, vestingAddress]);
 
     return (
         <Fragment>
-            <div className="section-container">
+            <div className="section-container voting-page">
                 <div className="content-page">
-                {(settings.project === "moc" || settings.project === "voting") && <VestingStatusAlert />}
+                    {(settings.project === "moc-v1" ||
+                        settings.project === "voting" ||
+                        settings.project === "roc") && <VestingStatusAlert />}
                 </div>
-                {ready ? <Voting /> : <Skeleton active />}
+                {ready ? <Voting /> : <Skeleton variant="voting" active />}
+                {mipsEnabled && <ProposalsHistory />}
             </div>
         </Fragment>
     );

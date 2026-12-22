@@ -1,5 +1,6 @@
-import "antd/dist/antd.css";
+import "./assets/css/base.scss";
 import "./assets/css/icons.scss";
+import "./assets/css/icons-tokens.scss";
 import "./assets/css/customize1Defaults.scss";
 import "./assets/css/customize2Light.scss";
 import "./assets/css/customize3Dark.scss";
@@ -12,10 +13,10 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import { HashRouter } from "react-router-dom";
-import { registerSW } from "virtual:pwa-register";
 import { WagmiProvider } from "wagmi";
 
 import IconLoading from "./assets/icons/LoaderAnim.svg";
+import { NotificationProvider } from "./components/Notifications";
 import { WalletProvider } from "./context/Wallet";
 import Router from "./router";
 import en_US from "./settings/locale/en_US.json";
@@ -23,8 +24,6 @@ import es_ES from "./settings/locale/es_ES.json";
 import { config } from "./wagmiConfig";
 
 console.warn(`Starting app version: ${import.meta.env.REACT_APP_VERSION}`);
-
-registerSW({ immediate: true });
 
 const queryClient = new QueryClient();
 
@@ -84,29 +83,31 @@ root.render(
         <I18nextProvider i18n={i18next}>
             <WagmiProvider config={config}>
                 <QueryClientProvider client={queryClient}>
-                    <WalletProvider>
-                        <HashRouter>
-                            {/*<React.Suspense fallback={ <span>Loading...</span> }>*/}
-                            <React.Suspense
-                                fallback={
-                                    <img
-                                        style={{
-                                            position: "fixed",
-                                            left: "50%",
-                                            top: "50%",
-                                            filter: "var(--color-nav-icon-filter-default)",
-                                        }}
-                                        width={50}
-                                        height={50}
-                                        src={IconLoading}
-                                        alt="Loading..."
-                                    />
-                                }
-                            >
-                                <Router />
-                            </React.Suspense>
-                        </HashRouter>
-                    </WalletProvider>
+                    <NotificationProvider>
+                        <WalletProvider>
+                            <HashRouter>
+                                {/*<React.Suspense fallback={ <span>Loading...</span> }>*/}
+                                <React.Suspense
+                                    fallback={
+                                        <img
+                                            style={{
+                                                position: "fixed",
+                                                left: "50%",
+                                                top: "50%",
+                                                filter: "var(--color-nav-icon-filter-default)",
+                                            }}
+                                            width={50}
+                                            height={50}
+                                            src={IconLoading}
+                                            alt="Loading..."
+                                        />
+                                    }
+                                >
+                                    <Router />
+                                </React.Suspense>
+                            </HashRouter>
+                        </WalletProvider>
+                    </NotificationProvider>
                 </QueryClientProvider>
             </WagmiProvider>
         </I18nextProvider>

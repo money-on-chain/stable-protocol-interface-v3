@@ -1,12 +1,12 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
 import VestingStatusAlert from "../../components/Notification/VestingStatusAlert";
+import Skeleton from "../../components/Skeleton";
 import Staking from "../../components/Staking";
 import { useWalletContext } from "../../context/Wallet";
-import settings from "../../settings/settings.json";
+import settings from "../../settings";
 
 export default function SectionStaking(): React.ReactElement {
     const {
@@ -39,8 +39,14 @@ export default function SectionStaking(): React.ReactElement {
         <Fragment>
             <div className="section-container">
                 <div className="sectionStaking">
-                    {(settings.project === "moc" || settings.project === "voting") && <VestingStatusAlert />}
-                    {ready ? <Staking /> : <Skeleton active />}
+                    {(settings.project === "moc-v1" ||
+                        settings.project === "voting" ||
+                        settings.project === "roc") && <VestingStatusAlert />}
+                    {ready ? (
+                        <Staking />
+                    ) : (
+                        <Skeleton variant="staking" active />
+                    )}
                 </div>
             </div>
         </Fragment>

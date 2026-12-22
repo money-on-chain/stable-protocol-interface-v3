@@ -1,0 +1,36 @@
+/* #region HIDE GOVERNANCE TOKEN PERFORMANCE CARD */
+// #performanceCard {
+//     display: none;
+// }
+// #distributionCard {
+//     width: 680px !important;
+//     height: 100%;
+// }
+/* #endregion HIDE GOVERNANCE TOKEN PERFORMANCE CARD */
+
+/* #region WITHDRAW CARD WIDE  */
+#stakingWithdrawCard {
+    width: 100% !important;
+}
+.SecondCardsGroup {
+    display: flex !important;
+    width: 100%;
+}
+/* #endregion WITHDRAW CARD WIDE  */
+
+/* #region HIDE VESTING ONBOARDING FOR MOC  */
+#vestingOnboardingPagination,
+#vestingOnboardingUseClaimCode,
+#vestingOnboardingClaimCodeExplanation {
+    display: none;
+}
+/* #endregion HIDE VESTING ONBOARDING FOR MOC  */
+
+/* Disable notification warning only in Voting */
+// .notification-container-warning {
+//     display: none !important;
+// }
+
+.aboutQueue__button {
+    display: none !important;
+}

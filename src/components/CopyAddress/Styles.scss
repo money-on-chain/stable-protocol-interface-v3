@@ -1,0 +1,30 @@
+.address-section.address-section--copyOnly {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.copyAddress__button {
+    display: inline-flex;
+    position: relative;
+    justify-content: center;
+    align-items: center;
+    flex: 0 0 auto;
+    margin-left: auto;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    width: 22px;
+    height: 22px;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 2px;
+        border-radius: 3px;
+    }
+}
+
+.address-section > .app-tooltip-anchor {
+    margin-left: auto;
+    flex: 0 0 auto;
+}

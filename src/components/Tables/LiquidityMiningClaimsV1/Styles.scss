@@ -1,0 +1,228 @@
+.liquidityMiningClaimsV1 {
+    margin-top: 4px;
+
+    .data-table__results {
+        margin-bottom: 20px;
+        background: transparent;
+        color: var(--color-txt-primary);
+    }
+
+    table {
+        table-layout: fixed !important;
+        border-spacing: 0 4px;
+        width: 100%;
+    }
+
+    thead > tr > th {
+        border: 0 !important;
+        background: transparent;
+        padding: 16px 0 4px !important;
+    }
+
+    tbody > tr > td {
+        border: 0 !important;
+        border-radius: var(--card-border-radius);
+        background: var(--surface-color-2);
+        padding: 0 !important;
+        vertical-align: middle;
+    }
+
+    tbody > tr:hover > td {
+        background: var(--surface-color-2) !important;
+    }
+
+    &__date,
+    &__amount {
+        font-weight: 600;
+    }
+
+    &__amount {
+        text-align: right;
+    }
+
+    .data-table__expanded-row > td,
+    .data-table__expanded-row:hover > td {
+        border-bottom: 0 !important;
+        background: transparent !important;
+        padding: 0 8px 4px !important;
+    }
+
+    .data-table__expanded-inner {
+        padding: 0;
+    }
+
+    .data-table__pagination {
+        margin: 20px 0 0;
+        gap: 8px;
+
+        button {
+            min-width: 32px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 2px;
+
+            &[aria-current="page"] {
+                background: transparent;
+                color: var(--color-txt-primary);
+                font-weight: 400;
+            }
+        }
+    }
+
+    .data-table__range,
+    .data-table__summary {
+        display: none;
+    }
+
+    .data-table__pages {
+        display: flex;
+        gap: 8px;
+    }
+}
+
+.liquidityMiningClaimsV1__header,
+.liquidityMiningClaimsV1__row {
+    display: grid;
+    grid-template-columns:
+        64px minmax(180px, 1.35fr) minmax(110px, 0.8fr)
+        minmax(90px, 0.7fr) minmax(100px, 0.8fr);
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+}
+
+.liquidityMiningClaimsV1__header {
+    color: var(--color-txt-secondary);
+    font-weight: 600;
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+
+    .liquidityMiningClaimsV1__expand {
+        height: auto;
+    }
+}
+
+.liquidityMiningClaimsV1__row {
+    min-height: 64px;
+    font-size: 14px;
+
+    > div:not(.liquidityMiningClaimsV1__expand) {
+        padding: 0 16px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.liquidityMiningClaimsV1__row.liquidityMiningClaimsV1__header {
+    min-height: 0;
+}
+
+.liquidityMiningClaimsV1__expand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    height: 64px;
+}
+
+.claimDetailV1 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 24px;
+    box-shadow: var(--surface-shadow-inset);
+    border-radius: var(--card-border-radius);
+    background: var(--surface-color-inset);
+    padding: 18px 20px;
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    &__label {
+        color: var(--color-txt-secondary);
+        font-weight: 600;
+        font-size: 10px;
+        line-height: 1.3;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+    }
+
+    &__value,
+    a {
+        min-width: 0;
+        color: var(--color-txt-primary);
+        font-weight: 600;
+        font-size: 14px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    a {
+        color: var(--color-txt-link);
+        text-decoration: none;
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+}
+
+@media (max-width: 760px) {
+    .liquidityMiningClaimsV1__header,
+    .liquidityMiningClaimsV1__row {
+        grid-template-columns:
+            48px minmax(150px, 1.35fr) minmax(100px, 0.8fr)
+            minmax(80px, 0.7fr) minmax(90px, 0.8fr);
+    }
+
+    .liquidityMiningClaimsV1__header > div,
+    .liquidityMiningClaimsV1__row > div:not(.liquidityMiningClaimsV1__expand) {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .claimDetailV1 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .liquidityMiningClaimsV1__viewport {
+        overflow-x: auto;
+    }
+
+    .liquidityMiningClaimsV1 {
+        .data-table__results {
+            min-width: 560px;
+        }
+    }
+
+    .liquidityMiningClaimsV1__header {
+        min-width: 560px;
+    }
+
+    .claimDetailV1 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.liquidityMiningClaimsV1__expandButton {
+    display: inline-flex;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-txt-link);
+        outline-offset: 4px;
+    }
+}

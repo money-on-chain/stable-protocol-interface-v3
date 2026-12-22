@@ -1,6 +1,5 @@
 import "./WithdrawV2.scss";
 
-import { Skeleton, Table } from "antd";
 import moment from "moment-timezone";
 import React, { useCallback, useEffect, useState } from "react";
 import Moment from "react-moment";
@@ -8,10 +7,12 @@ import Moment from "react-moment";
 import { useWalletContext } from "../../context/Wallet";
 import date from "../../helpers/date";
 import { useProjectTranslation } from "../../helpers/translations";
-import settings from "../../settings/settings.json";
+import settings from "../../settings";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import StakingOptionsModal from "../Modals/StakingOptionsModal/index";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import Skeleton from "../Skeleton";
+import DataTable from "../Tables/DataTable";
 
 interface PendingWithdrawalItem {
     id: bigint;
@@ -34,15 +35,8 @@ interface OperationModalInfo {
     txHash: string;
 }
 
-interface TableColumn {
-    title: string;
-    dataIndex: string;
-    align?: "left" | "right" | "center";
-    width?: number;
-}
-
 interface TableDataItem {
-    key: number;
+    key: string;
     rowContent: JSX.Element;
 }
 
@@ -52,7 +46,6 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
     const { userInfoStaking } = props;
     const { t, i18n } = useProjectTranslation();
     const { contractStatusOmoc } = useWalletContext();
-    const [totalTable, setTotalTable] = useState<number | null>(null);
     const [data, setData] = useState<TableDataItem[] | null>(null);
     const [modalMode, setModalMode] = useState<ModalMode>(null);
     const [withdrawalId, setWithdrawalId] = useState<string>("0");
@@ -65,17 +58,11 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
     const [isOperationModalVisible, setIsOperationModalVisible] =
         useState<boolean>(false);
 
-    const columnsData: TableColumn[] = [];
-    const ProvideColumnsTG: TableColumn[] = [
-        { title: "Unique Cell", dataIndex: "rowContent" },
-    ];
-
     const getWithdrawals = useCallback((): void => {
-        setTotalTable(userInfoStaking["pendingWithdrawals"].length);
         const tokensData: TableDataItem[] = userInfoStaking[
             "pendingWithdrawals"
-        ].map((withdrawal: PendingWithdrawalItem, index: number) => ({
-            key: index,
+        ].map((withdrawal: PendingWithdrawalItem) => ({
+            key: withdrawal.id.toString(),
             rowContent: (
                 <div className="withdraw__row">
                     <div className="withdraw__first__column">
@@ -98,16 +85,16 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
                                 token: settings.tokens.TG[0],
                                 decimals: Number(t("staking.display_decimals")),
                                 i18n: i18n,
+                                compact: true,
                             })}
-                        </div>{" "}
+                        </div>
                         <div className="item-data withdraw__status">
                             {t(`staking.withdraw.status.${withdrawal.status}`)}
                         </div>
                     </div>
-
                     <div className="withdraw__cta">
                         <div
-                            className={`cta__button restake action__container${withdrawal.status !== "PENDING" && withdrawal.status !== "AVAILABLE" ? " action__container--disabled" : ""}`}
+                            className={`cta__button restake action__container${withdrawal.status !== "PENDING" && withdrawal.status !== "AVAILABLE" ? " cta__button--disabled" : ""}`}
                             onClick={() =>
                                 handleActionClick("restake", withdrawal)
                             }
@@ -156,16 +143,6 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
             getWithdrawals();
         }
     }, [contractStatusOmoc.data, userInfoStaking, getWithdrawals]);
-
-    // Columns
-    (ProvideColumnsTG || []).forEach(function (dataItem: TableColumn) {
-        columnsData.push({
-            title: dataItem.title,
-            dataIndex: dataItem.dataIndex,
-            align: dataItem.align,
-            width: dataItem.width,
-        });
-    });
 
     const onConfirm = (operationStatus: string, txHash: string): void => {
         const operationInfo: OperationModalInfo = {
@@ -218,6 +195,7 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
                                         t("staking.display_decimals")
                                     ),
                                     i18n: i18n,
+                                    compact: true,
                                 })}{" "}
                                 {`${settings.tokens.TG[0].name}`}
                             </div>
@@ -239,6 +217,7 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
                                         t("staking.display_decimals")
                                     ),
                                     i18n: i18n,
+                                    compact: true,
                                 })}{" "}
                                 {`${settings.tokens.TG[0].name}`}
                             </div>
@@ -251,39 +230,34 @@ export default function WithdrawV2(props: WithdrawV2Props): JSX.Element {
             </div>
             {data ? (
                 <>
-                    <div className="withdraw__header ">
+                    <div className="withdraw__header">
                         <div className="withdraw__first__column">
                             <div className="withdraw__date">
                                 {t("staking.withdraw.table.expiration")}
                             </div>
                             <div className="withdraw__amount">
                                 {t("staking.withdraw.table.amount")}
-                            </div>{" "}
+                            </div>
                             <div className="withdraw__status">
                                 {t("staking.withdraw.table.status")}
                             </div>
                         </div>
-
                         <div className="withdraw__cta">
                             {t("staking.withdraw.table.actions")}
                         </div>
                     </div>
-                    <div className="divider-horizontal"></div>
-                    <Table
-                        columns={columnsData}
-                        dataSource={data}
-                        pagination={{
-                            pageSize: 1000,
-                            position: ["bottomRight"],
-                            defaultCurrent: 1,
-                            total: totalTable || 0,
-                        }}
-                        showHeader={false}
-                        scroll={{ y: "auto" }}
+                    <DataTable
+                        className="withdraw__table"
+                        testId="staking-withdrawals-table"
+                        label={t("staking.withdraw.title")}
+                        emptyText={t("operations.empty")}
+                        items={data}
+                        rowKey={(item) => item.key}
+                        renderRow={(item) => item.rowContent}
                     />
                 </>
             ) : (
-                <Skeleton active />
+                <Skeleton variant="withdrawals" active />
             )}
             {modalMode !== null && (
                 <StakingOptionsModal

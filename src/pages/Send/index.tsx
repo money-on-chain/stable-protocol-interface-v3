@@ -1,9 +1,9 @@
 import "./Styles.scss";
 
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
 import Send from "../../components/Send";
+import Skeleton from "../../components/Skeleton";
 import LastOperations from "../../components/Tables/LastOperations";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
@@ -31,7 +31,7 @@ export default function SectionSend(): React.ReactElement {
                     </div>
 
                     <div className={"content-body"}>
-                        {ready ? <Send /> : <Skeleton active />}
+                        {ready ? <Send /> : <Skeleton variant="send" active />}
                     </div>
                 </div>
 

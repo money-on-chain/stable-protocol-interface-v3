@@ -1,11 +1,13 @@
-import { LoadingOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Modal, notification, Spin } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { useProjectTranslation } from "../../../helpers/translations";
-import settings from "../../../settings/settings.json";
+import settings from "../../../settings";
+import Button from "../../Button";
+import Checkbox from "../../Checkbox";
+import Modal from "../../Modal";
+import { useNotifications } from "../../Notifications";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
 interface StakingOptionsModalProps {
@@ -42,6 +44,7 @@ export default function StakingOptionsModal(
         interfaceStakingUnStake,
         interfaceStakingDelayMachineWithdraw,
     } = useWalletContext();
+    const { notify } = useNotifications();
     const { t, i18n, ns } = useProjectTranslation();
     const { mode, onClose, visible, amount, onConfirm, withdrawalId } = props;
 
@@ -112,10 +115,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: "Operations",
-                    description: "Something went wrong! Transaction rejected!",
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: "Operations",
+                    content: "Something went wrong! Transaction rejected!",
+                    autoCloseAfterMs: 10000,
                 });
             });
     };
@@ -156,15 +163,6 @@ export default function StakingOptionsModal(
         } else {
             void userOmocBalance.refetch();
         }
-
-        // .catch((/*e*/) => {
-        //     notification["error"]({
-        //         message: t("global.RewardsError_Title"),
-        //         description: t("global.RewardsError_Message"),
-        //         duration: 10,
-        //     });
-        //     onConfirm("error", "");
-        // });
     };
 
     const CancelWithdraw = async (): Promise<void> => {
@@ -203,10 +201,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });
@@ -245,10 +247,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error("error unstaking is", e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });
@@ -291,10 +297,14 @@ export default function StakingOptionsModal(
             })
             .catch((e) => {
                 console.error(e);
-                notification["error"]({
-                    message: t("global.RewardsError_Title"),
-                    description: t("global.RewardsError_Message"),
-                    duration: 10,
+                notify({
+                    placement: "toast",
+                    type: "error",
+                    role: "alert",
+                    dismissible: true,
+                    title: t("global.RewardsError_Title"),
+                    content: t("global.RewardsError_Message"),
+                    autoCloseAfterMs: 10000,
                 });
                 onConfirm("error", "");
             });
@@ -307,7 +317,10 @@ export default function StakingOptionsModal(
                 return (
                     <Fragment>
                         {/* Asks user to authorize governance tokens */}
-                        <div className="">
+                        <div
+                            className=""
+                            data-testid="staking-allowance-dialog"
+                        >
                             <h1 className="">
                                 {t("allowance.cardTitle")}
                                 {"  "} {"  "}
@@ -329,6 +342,7 @@ export default function StakingOptionsModal(
                                 <div className="cta-container">
                                     <div className="cta-options-group">
                                         <Button
+                                            data-testid="staking-allowance-cancel"
                                             type="default"
                                             className="button secondary"
                                             onClick={onClose}
@@ -336,6 +350,7 @@ export default function StakingOptionsModal(
                                             {t("allowance.confirm.cancel")}
                                         </Button>
                                         <Button
+                                            data-testid="staking-allowance-authorize"
                                             type="primary"
                                             className="button"
                                             onClick={() => void setAllowance()}
@@ -457,6 +472,7 @@ export default function StakingOptionsModal(
                                         </div>{" "}
                                         <div className="cta-options-group">
                                             <Button
+                                                data-testid="staking-modal-cancel"
                                                 type="default"
                                                 onClick={onClose}
                                                 className="button secondary"
@@ -466,12 +482,13 @@ export default function StakingOptionsModal(
                                                 )}
                                             </Button>
                                             <Button
+                                                data-testid="staking-modal-confirm"
                                                 type="primary"
                                                 onClick={() => void addStake()}
                                                 className="button"
                                             >
                                                 {t(
-                                                    "staking.modal.StakingOptionsModal_Comfirm"
+                                                    "staking.modal.StakingOptionsModal_Confirm"
                                                 )}
                                             </Button>
                                         </div>
@@ -491,7 +508,10 @@ export default function StakingOptionsModal(
                             )}
                         </h1>
                         <div className="StakingOptionsModal_Content AllowanceLoading">
-                            <Spin indicator={<LoadingOutlined />} />
+                            <div
+                                className="tx-feedback-icon icon-tx-signWallet"
+                                aria-hidden="true"
+                            />
                             <p>
                                 {t(
                                     "staking.modal.StakingOptionsModal_ReviewYourWalletDescription"
@@ -546,6 +566,7 @@ export default function StakingOptionsModal(
                         </div>
                         <div className="cta-options-group">
                             <Button
+                                data-testid="staking-modal-cancel"
                                 type="default"
                                 onClick={onClose}
                                 className="button secondary"
@@ -553,11 +574,12 @@ export default function StakingOptionsModal(
                                 {t("staking.modal.StakingOptionsModal_Cancel")}
                             </Button>
                             <Button
+                                data-testid="staking-modal-confirm"
                                 type="primary"
                                 onClick={() => void UnStake()}
                                 className="button"
                             >
-                                {t("staking.modal.StakingOptionsModal_Comfirm")}
+                                {t("staking.modal.StakingOptionsModal_Confirm")}
                             </Button>
                         </div>
                     </div>
@@ -573,7 +595,7 @@ export default function StakingOptionsModal(
                 <h1 className="StakingOptionsModal_Title">
                     {t("staking.modal.StakingOptionsModal_WithdrawTitle")}
                 </h1>
-                <div className="ant-modal-body">
+                <div className="app-modal__body">
                     <div className="tx-amount-group">
                         <div className="tx-amount-container">
                             <div className="tx-amount-data">
@@ -612,6 +634,7 @@ export default function StakingOptionsModal(
                         </div>
                         <div className="cta-options-group">
                             <Button
+                                data-testid="staking-modal-cancel"
                                 type="default"
                                 className="button secondary"
                                 onClick={onClose}
@@ -619,11 +642,12 @@ export default function StakingOptionsModal(
                                 {t("staking.modal.StakingOptionsModal_Cancel")}
                             </Button>
                             <Button
+                                data-testid="staking-modal-confirm"
                                 type="primary"
                                 className="button"
                                 onClick={() => void withdraw()}
                             >
-                                {t("staking.modal.StakingOptionsModal_Comfirm")}
+                                {t("staking.modal.StakingOptionsModal_Confirm")}
                             </Button>
                         </div>
                     </div>
@@ -639,7 +663,7 @@ export default function StakingOptionsModal(
                 <h1 className="StakingOptionsModal_Title">
                     {t("staking.modal.StakingOptionsModal_RestakeTitle")}
                 </h1>
-                <div className="ant-modal-body">
+                <div className="app-modal__body">
                     <div className="tx-amount-group">
                         <div className="tx-amount-container">
                             <div className="tx-amount-data">
@@ -675,6 +699,7 @@ export default function StakingOptionsModal(
 
                         <div className="cta-options-group">
                             <Button
+                                data-testid="staking-modal-cancel"
                                 type="default"
                                 className="button secondary"
                                 onClick={onClose}
@@ -682,11 +707,12 @@ export default function StakingOptionsModal(
                                 {t("staking.modal.StakingOptionsModal_Cancel")}
                             </Button>
                             <Button
+                                data-testid="staking-modal-confirm"
                                 type="primary"
                                 className="button"
                                 onClick={() => void CancelWithdraw()}
                             >
-                                {t("staking.modal.StakingOptionsModal_Comfirm")}
+                                {t("staking.modal.StakingOptionsModal_Confirm")}
                             </Button>
                         </div>
                     </div>
@@ -715,7 +741,7 @@ export default function StakingOptionsModal(
             maskClosable={false}
             maskStyle={{}}
         >
-            {render()}
+            <div data-testid="staking-modal">{render()}</div>
         </Modal>
     );
 }

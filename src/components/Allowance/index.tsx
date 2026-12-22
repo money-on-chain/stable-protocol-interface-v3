@@ -1,23 +1,30 @@
-import { Checkbox } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useAccount } from "wagmi";
 
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
+import type { AllowanceStep } from "../../types/status";
+import { ALLOWANCE_STEPS } from "../../types/status";
+import Checkbox from "../Checkbox";
+import { saveApproval } from "../Notifications/operations";
 
 const PRECISION_DECIMALS = 18n;
 const DECIMALS_18 = 10n ** PRECISION_DECIMALS;
 
 interface AllowanceDialogProps {
-    onCloseModal: () => void;
+    onCloseModal: (nextStep?: AllowanceStep) => void;
     currencyYouExchange: string;
     currencyYouReceive: string;
     amountYouExchangeLimit: bigint;
     //amountYouReceiveLimit: BigNumber;
-    onRealSendTransaction: () => void;
     disAllowance?: boolean;
+    name?: string;
+    caIndex: number;
 }
 
 type StatusType = "SUBMIT" | "SIGN" | "WAITING" | "ERROR";
+
+const MAX_UINT256 = (1n << 256n) - 1n;
 
 export default function AllowanceDialog(
     props: AllowanceDialogProps
@@ -28,15 +35,29 @@ export default function AllowanceDialog(
         currencyYouReceive,
         amountYouExchangeLimit,
         //amountYouReceiveLimit,
-        onRealSendTransaction,
         disAllowance,
+        name,
+        caIndex,
     } = props;
 
     const { t } = useProjectTranslation();
+    const { address, chainId } = useAccount();
     const { interfaceAllowanceAmount } = useWalletContext();
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
-    let infinityAllowance: boolean = false;
+    const authorizing = useRef(false);
+    const active = useRef(true);
+    const currentAccount = useRef(address);
+    currentAccount.current = address;
+    const currentChain = useRef(chainId);
+    currentChain.current = chainId;
+    useEffect(() => {
+        active.current = true;
+        return () => {
+            active.current = false;
+        };
+    }, []);
+    const [infinityAllowance, setInfinityAllowance] = useState(false);
 
     let sentIcon: string = "";
     let statusLabel: string = "";
@@ -63,32 +84,31 @@ export default function AllowanceDialog(
     }
 
     const onChange = (e: { target: { checked: boolean } }): void => {
-        infinityAllowance = e.target.checked;
-    };
-
-    const reset = (): void => {
-        setStatus("SUBMIT");
-        infinityAllowance = false;
+        setInfinityAllowance(e.target.checked);
     };
 
     const onClose = (): void => {
-        reset();
+        active.current = false;
         onCloseModal();
     };
 
+    const nextStep = (current: AllowanceStep): AllowanceStep | undefined => {
+        const index = ALLOWANCE_STEPS.indexOf(current);
+        return ALLOWANCE_STEPS[index + 1];
+    };
+
     const onAuthorize = (): void => {
+        if (authorizing.current) return;
+        authorizing.current = true;
         // First change status to sign tx
         //amountAllowance = new BigNumber(1000) //Number.MAX_SAFE_INTEGER.toString()
         let amountAllowance: bigint;
-        if (infinityAllowance) {
-            amountAllowance = 100000000n * DECIMALS_18; // very high value
+        if (disAllowance) {
+            amountAllowance = 0n;
+        } else if (infinityAllowance) {
+            amountAllowance = MAX_UINT256;
         } else {
             amountAllowance = amountYouExchangeLimit;
-        }
-
-        if (disAllowance) {
-            // Disallow to use the Token with amount 0
-            amountAllowance = 0n;
         }
 
         setStatus("SIGN");
@@ -96,19 +116,43 @@ export default function AllowanceDialog(
             currencyYouExchange,
             currencyYouReceive,
             amountAllowance,
+            caIndex,
             onTransaction,
             onReceipt
         )
-            .then((/*value*/) => {
-                onClose();
+            .then((receipt) => {
+                if (receipt?.status !== "success") {
+                    throw new Error("Allowance transaction did not succeed");
+                }
+                if (
+                    active.current &&
+                    currentAccount.current === address &&
+                    currentChain.current === chainId
+                )
+                    onCloseModal(nextStep(name as AllowanceStep));
             })
             .catch((error: unknown) => {
                 console.error("Allowance error:", error);
-                setStatus("ERROR");
+                if (active.current) setStatus("ERROR");
+            })
+            .finally(() => {
+                authorizing.current = false;
             });
     };
 
     const onTransaction = (transactionHash: string): void => {
+        if (address)
+            saveApproval({
+                id: `approval:${transactionHash}`,
+                hash: transactionHash as `0x${string}`,
+                account: address,
+                route: window.location.hash.startsWith("#/")
+                    ? window.location.hash
+                    : "#/",
+                createdAt: Date.now(),
+                status: "pending",
+                token: currencyYouExchange,
+            });
         // Tx receipt detected change status to waiting
         setStatus("WAITING");
     };
@@ -131,7 +175,6 @@ export default function AllowanceDialog(
         );
         const filteredEvents = decodeEvents(txRcp, contractName, filter);
          */
-        onRealSendTransaction();
     };
 
     return (
@@ -154,6 +197,7 @@ export default function AllowanceDialog(
                             {!disAllowance && (
                                 <Checkbox
                                     className="check-unlimited"
+                                    checked={infinityAllowance}
                                     onChange={onChange}
                                 >
                                     {t("allowance.setUnlimited")}
@@ -172,6 +216,7 @@ export default function AllowanceDialog(
                                 <button
                                     type="button"
                                     className="button"
+                                    data-testid="allowance-confirm-authorize"
                                     onClick={onAuthorize}
                                 >
                                     {t("allowance.confirm.authorize")}

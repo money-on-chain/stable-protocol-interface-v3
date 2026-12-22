@@ -1,7 +1,5 @@
 import React from "react";
 
-import { absBigInt } from "../../../helpers/precision";
-import settings from "../../../settings/settings.json";
 import type { ContractProtocolStatusResult } from "../../../types/status";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
@@ -19,9 +17,8 @@ interface TokenRowProps {
     tokenTicker: string;
     price: bigint;
     balance: bigint;
+    balanceLoaded: boolean;
     balanceUSD: bigint;
-    priceDelta: bigint;
-    variation: bigint;
     visiblePriceDecimals: number;
     visibleBalanceDecimals: number;
     visibleBalanceUSDDecimals: number;
@@ -42,24 +39,21 @@ export const generateTokenRow = ({
     tokenTicker,
     price,
     balance,
+    balanceLoaded,
     balanceUSD,
-    priceDelta,
-    variation,
     visiblePriceDecimals,
     visibleBalanceDecimals,
     visibleBalanceUSDDecimals,
     contractProtocolStatus,
     i18n,
 }: TokenRowProps): TokenRow => {
-    const getSign = (): string => {
-        if (priceDelta === 0n) return "";
-        return priceDelta > 0n ? "+" : "-";
-    };
-
     return {
         key,
         renderRow: (
-            <div className="table__row">
+            <div
+                data-testid={`portfolio-row-${tokenTicker}`}
+                className="table__row"
+            >
                 {/* Token icon, name, and ticker */}
                 <div className="table__cell__name">
                     <div className="token">
@@ -69,8 +63,11 @@ export const generateTokenRow = ({
                     </div>
                 </div>
                 {/* Token price */}
-                <div className="table__cell table__cell__price">
-                    {contractProtocolStatus.data?.canOperate ? (
+                <div
+                    data-testid={`portfolio-price-${tokenTicker}`}
+                    className="table__cell table__cell__price"
+                >
+                    {price ? (
                         <PrecisionNumbers
                             amount={price}
                             token={{
@@ -80,62 +77,33 @@ export const generateTokenRow = ({
                             }}
                             decimals={visiblePriceDecimals}
                             i18n={i18n}
+                            compact={true}
                         />
                     ) : (
                         <>--</>
                     )}
                     <div className="table__cell__label">{label.price}</div>
                 </div>
-
-                {/* Token 24h variation */}
-                {settings.showPriceVariation && (
-                    <div className="table__cell">
-                        {contractProtocolStatus.data?.canOperate ? (
-                            <div className="table__cell__variation">
-                                {`${getSign()} `}
-                                <PrecisionNumbers
-                                    amount={absBigInt(variation)}
-                                    token={{
-                                        name: "",
-                                        decimals: 18,
-                                        visibleDecimals: 2,
-                                    }}
-                                    decimals={2}
-                                    i18n={i18n}
-                                />
-                                {" %"}
-                                <span
-                                    className={`variation-indicator ${
-                                        getSign() === "+"
-                                            ? "positive-indicator"
-                                            : getSign() === "-"
-                                              ? "negative-indicator"
-                                              : "neutral-indicator"
-                                    }`}
-                                ></span>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="table__cell__variation">--</div>
-                                <div className="table__cell__label">
-                                    {label.variation}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                )}
                 {/* Token balance */}
-                <div className="table__cell table__cell__amount">
-                    <PrecisionNumbers
-                        amount={balance}
-                        token={{
-                            name: "",
-                            decimals: 18,
-                            visibleDecimals: visibleBalanceDecimals,
-                        }}
-                        decimals={visibleBalanceDecimals}
-                        i18n={i18n}
-                    />{" "}
+                <div
+                    data-testid={`portfolio-balance-${tokenTicker}`}
+                    className="table__cell table__cell__amount"
+                >
+                    {balanceLoaded ? (
+                        <PrecisionNumbers
+                            amount={balance}
+                            token={{
+                                name: "",
+                                decimals: 18,
+                                visibleDecimals: visibleBalanceDecimals,
+                            }}
+                            decimals={visibleBalanceDecimals}
+                            i18n={i18n}
+                            compact={true}
+                        />
+                    ) : (
+                        <>--</>
+                    )}{" "}
                     <div className="token__ticker">
                         {/* {tokenTicker}  */}
                         {/* show token ticker after balance */}
@@ -146,7 +114,7 @@ export const generateTokenRow = ({
                 </div>
                 {/* Token balance in USD */}
                 <div className="table__cell table__cell__usdBalance">
-                    {contractProtocolStatus.data?.canOperate ? (
+                    {balanceLoaded ? (
                         <PrecisionNumbers
                             amount={balanceUSD}
                             token={{
@@ -156,6 +124,7 @@ export const generateTokenRow = ({
                             }}
                             decimals={visibleBalanceUSDDecimals}
                             i18n={i18n}
+                            compact={true}
                         />
                     ) : (
                         <>--</>

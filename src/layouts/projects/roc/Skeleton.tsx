@@ -1,156 +1,234 @@
-import { Layout } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
+import AppLayout from "../../../components/AppLayout";
 import DappFooter from "../../../components/Footer/index";
 import SectionHeader from "../../../components/Header";
-import NotificationBody from "../../../components/Notification";
+import MenuBar from "../../../components/MenuBar";
+import { NetworkGuard } from "../../../components/NetworkGuard";
+import NotConnected from "../../../components/NotConnected";
+import RpcErrorAlert from "../../../components/Notification/RpcErrorAlert";
+import {
+    AppNotification,
+    GlobalNotificationCenter,
+} from "../../../components/Notifications";
+import RifProMigration from "../../../components/RifProMigration";
 import ModalTokenMigration from "../../../components/TokenMigration/Modal";
+import UpdateToast from "../../../components/UpdateToast";
 import { useWalletContext } from "../../../context/Wallet";
 import { CheckStatusGlobal } from "../../../helpers/checkStatus";
+import { hasInvalidProtocolPrice } from "../../../helpers/priceValidation";
 import { useProjectTranslation } from "../../../helpers/translations";
 import { isSomeTCLockedByVeto } from "../../../helpers/veto";
+import settings from "../../../settings";
 
-const { Content, Footer } = Layout;
-
-// Type definitions
-
-interface NotificationStatus {
-    id: number;
-    title: string;
-    textContent: string;
-    notifClass: string;
-    iconLeft: string;
-    isDismisable: boolean;
-    dismissTime: number;
-    button?: { class: string; label: string; onClick: () => void };
-}
+// Local notification state is based on AppNotification props to avoid duplicating types
+type InlineNotificationState = Pick<
+    React.ComponentProps<typeof AppNotification>,
+    "type" | "title" | "content" | "actions"
+>;
 
 export default function Skeleton(): JSX.Element {
     const { t } = useProjectTranslation();
+
     const {
         isConnected,
+        isOnCorrectChain,
         contractProtocolStatus,
         userBalance,
         userOmocBalance,
-        userVeto,
         contractStatusOmoc,
+        userVeto,
         address,
+        rpcError,
+        retryConnection,
+        clearRpcError,
     } = useWalletContext();
-    const [notifStatus, setNotifStatus] = useState<NotificationStatus | null>(
-        null
-    );
-    const [vetoWithdraw, setVetoWithdraw] = useState<NotificationStatus | null>(
-        null
-    );
-    const [canSwap, setCanSwap] = useState<boolean>(false);
+
+    // Hook preserved to keep room for potential RPC error logging in the future
+    useEffect(() => {}, [rpcError]);
+
+    const isWrongNetwork = isConnected && !isOnCorrectChain;
+
     const { checkerStatus } = CheckStatusGlobal();
     const navigate = useNavigate();
 
-    useEffect(() => {
-        if (
-            contractProtocolStatus.data &&
-            userBalance.data &&
-            userOmocBalance.data
-        ) {
-            readProtocolStatus();
-            readTpLegacyBalance();
-        }
-        if (userVeto.data && contractStatusOmoc.data && address) {
-            readWithdrawStatus();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        contractProtocolStatus.data,
-        userBalance.data,
-        userOmocBalance.data,
-        userVeto.data,
-        contractStatusOmoc.data,
-        address,
-    ]);
+    // 1) NOTIF STATUS (global protocol)
+    const protocolNotification: InlineNotificationState | null =
+        React.useMemo(() => {
+            if (
+                !contractProtocolStatus.data ||
+                !userBalance.data ||
+                !userOmocBalance.data ||
+                isWrongNetwork
+            ) {
+                return null;
+            }
 
-    const readProtocolStatus = (): void => {
-        const { globalStatus, statusLabel, statusText } = checkerStatus();
-        if (globalStatus > 1) {
-            setNotifStatus({
-                id: -1,
-                title: `Warning, protocol status is ${statusLabel}`,
-                textContent: statusText,
-                notifClass: "warning",
-                iconLeft: "warning-icon", // Default icon since statusIcon doesn't exist
-                isDismisable: false,
-                dismissTime: 0,
-            });
-        } else {
-            setNotifStatus(null);
-        }
-    };
+            const { globalStatus, statusLabel, statusText } = checkerStatus();
 
-    const readTpLegacyBalance = (): void => {
-        if (!userBalance.data) return;
-        if (!userBalance.data.tpLegacy) return;
-        const tpLegacyBalance = userBalance.data.tpLegacy?.balance;
-        if (!tpLegacyBalance) return;
-        if (tpLegacyBalance > 0n) {
-            setCanSwap(true);
-        } else {
-            setCanSwap(false);
-        }
-    };
+            if (globalStatus > 1) {
+                return {
+                    type: "error",
+                    title: `Warning, protocol status is ${statusLabel}`,
+                    content: statusText,
+                };
+            }
 
-    const readWithdrawStatus = (): void => {
-        if (!userVeto.data) return;
-        if (!contractStatusOmoc.data) return;
-        if (!address) return;
-        if (
-            isSomeTCLockedByVeto(
-                userVeto.data,
-                contractStatusOmoc.data,
-                address
-            )
-        ) {
-            setVetoWithdraw({
-                id: -1,
-                title: t(`voting.veto.alert.title`),
-                textContent: t(`voting.veto.alert.text`),
-                notifClass: "warning",
-                iconLeft: "warning-icon", // Default icon since statusIcon doesn't exist
-                isDismisable: false,
-                dismissTime: 0,
-                button: {
-                    class: "button-withdraw",
-                    label: t(`voting.veto.alert.cta`),
-                    onClick: () => {
-                        navigate("/veto/withdraw");
+            return null;
+        }, [
+            contractProtocolStatus.data,
+            userBalance.data,
+            userOmocBalance.data,
+            isWrongNetwork,
+            checkerStatus,
+        ]);
+
+    // 2) PRICE VALIDITY
+    const priceNotValidStatus: InlineNotificationState | null =
+        React.useMemo(() => {
+            const invalid = hasInvalidProtocolPrice(
+                contractProtocolStatus.data,
+                {
+                    CA: settings.tokens.CA.length,
+                    TP: settings.tokens.TP.length,
+                },
+                { isRetryingPeeks: contractProtocolStatus.isRetryingPeeks }
+            );
+            if (!invalid) return null;
+
+            return {
+                type: "error",
+                title: t("notification.priceInvalid.title"),
+                content: t("notification.priceInvalid.text"),
+            };
+        }, [
+            contractProtocolStatus.data,
+            contractProtocolStatus.isRetryingPeeks,
+            t,
+        ]);
+
+    // 3) VETO WITHDRAW
+    const vetoNotification: InlineNotificationState | null =
+        React.useMemo(() => {
+            if (!userVeto.data || !contractStatusOmoc.data || !address)
+                return null;
+
+            const statusData = contractStatusOmoc.data;
+
+            if (
+                !statusData.votingmachine ||
+                !statusData.votingmachine.getVotingData
+            ) {
+                return null;
+            }
+
+            const locked = isSomeTCLockedByVeto(
+                userVeto.data as {
+                    vetoMachine: {
+                        getUserLockedAmount: Record<
+                            string,
+                            Record<string, bigint>
+                        >;
+                    };
+                },
+                {
+                    votingmachine: {
+                        getVotingData: statusData.votingmachine.getVotingData,
+                        getState: Number(statusData.votingmachine.getState),
                     },
                 },
-            });
-        } else {
-            setVetoWithdraw(null);
+                address
+            );
+
+            if (!locked) return null;
+
+            return {
+                type: "warning",
+                title: t("voting.veto.alert.title"),
+                content: t("voting.veto.alert.text"),
+                actions: [
+                    {
+                        key: "veto-withdraw",
+                        label: t("voting.veto.alert.cta"),
+                        type: "primary",
+                        onClick: () => {
+                            void navigate("/veto/withdraw");
+                        },
+                    },
+                ],
+            };
+        }, [userVeto.data, contractStatusOmoc.data, address, t, navigate]);
+
+    const legacyTpAvailable: boolean = React.useMemo(() => {
+        if (!userBalance.data || !userBalance.data.tpLegacy) {
+            return false;
         }
-    };
+
+        const tpLegacyBalance = userBalance.data.tpLegacy?.balance;
+        if (!tpLegacyBalance) return false;
+        if (tpLegacyBalance > 0n) {
+            return true;
+        } else {
+            return false;
+        }
+    }, [userBalance.data]);
+
+    const legacyRifProAvailable = React.useMemo(() => {
+        const legacyRifProBalance = userBalance.data?.rifProLegacy?.balance;
+
+        return legacyRifProBalance !== undefined && legacyRifProBalance > 0n;
+    }, [userBalance.data]);
 
     return (
-        <Layout>
-            <SectionHeader />
-            <Content>
-                {canSwap && <ModalTokenMigration />}
+        <AppLayout
+            navigation={<MenuBar />}
+            header={<SectionHeader />}
+            notifications={<GlobalNotificationCenter />}
+            footer={<DappFooter />}
+        >
+            <NetworkGuard />
+            <UpdateToast />
 
-                {/* TODO load an array of notifStatus items, and load a mapping for showing notifs here in this section , interact with a React Context */}
-                {notifStatus && <NotificationBody notifStatus={notifStatus} />}
-                {vetoWithdraw && (
-                    <NotificationBody notifStatus={vetoWithdraw} />
-                )}
-
-                {/* {auth.web3Error && <W3ErrorAlert />} */}
-
-                {isConnected && <Outlet />}
-            </Content>
-            <Footer>
-                <div className="footer-container">
-                    <DappFooter></DappFooter>
-                </div>
-            </Footer>
-        </Layout>
+            {rpcError.hasError && (
+                <RpcErrorAlert
+                    error={rpcError}
+                    onRetry={() => void retryConnection()}
+                />
+            )}
+            {/* Protocol health notification (inline, non-dismissible on purpose) */}
+            {protocolNotification && (
+                <AppNotification
+                    {...protocolNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="protocol-health-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {priceNotValidStatus && (
+                <AppNotification
+                    {...priceNotValidStatus}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="price-not-valid-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {/* Veto withdrawal notification with primary CTA */}
+            {vetoNotification && (
+                <AppNotification
+                    {...vetoNotification}
+                    deliveryMode="center"
+                    dismissible={false}
+                    notificationId="veto-withdrawal-alert"
+                    lingerMs={4000}
+                />
+            )}
+            {/* Token migration modal */}
+            {legacyTpAvailable && <ModalTokenMigration />}
+            {legacyRifProAvailable && <RifProMigration />}
+            {isConnected && !isWrongNetwork ? <Outlet /> : <NotConnected />}
+        </AppLayout>
     );
 }

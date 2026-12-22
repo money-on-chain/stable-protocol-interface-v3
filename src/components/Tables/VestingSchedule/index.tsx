@@ -1,11 +1,13 @@
-import { Table } from "antd";
+import "./Styles.scss";
+
 import React from "react";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { formatTimestamp } from "../../../helpers/staking";
 import { useProjectTranslation } from "../../../helpers/translations";
-import settings from "../../../settings/settings.json";
+import settings from "../../../settings";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import DataTable from "../DataTable";
 
 interface VestingDataItem {
     key: number;
@@ -16,11 +18,6 @@ export default function VestingSchedule(): React.ReactElement {
     const { t, i18n } = useProjectTranslation();
     const { userVesting } = useWalletContext();
 
-    const vestingColumns = [
-        {
-            dataIndex: "renderRow",
-        },
-    ];
     const vestingData: VestingDataItem[] = [];
 
     if (
@@ -44,13 +41,14 @@ export default function VestingSchedule(): React.ReactElement {
         return <div>No vesting parameters available</div>;
     }
 
-    const [percentages, timeDeltas] = getParameters;
+    const [sourcePercentages, timeDeltas] = getParameters;
 
     // Ensure timeDeltas and percentages are arrays
-    if (!Array.isArray(timeDeltas) || !Array.isArray(percentages)) {
+    if (!Array.isArray(timeDeltas) || !Array.isArray(sourcePercentages)) {
         return <div>Invalid vesting parameters format</div>;
     }
 
+    const percentages = [...sourcePercentages];
     const deltas = [...timeDeltas];
 
     if (timeDeltas && timeDeltas[0] !== 0n) {
@@ -117,6 +115,7 @@ export default function VestingSchedule(): React.ReactElement {
                                 token: settings.tokens.TG[0],
                                 decimals: Number(t("staking.display_decimals")),
                                 i18n: i18n,
+                                compact: true,
                             })}
                         </div>
                         <div className="status">
@@ -151,11 +150,14 @@ export default function VestingSchedule(): React.ReactElement {
                     {t("vesting.vestingScheduleColumns.status")}
                 </div>
             </div>
-            <Table
-                columns={vestingColumns}
-                dataSource={vestingData}
-                pagination={false}
-                scroll={{ y: "auto" }}
+            <DataTable
+                className="vesting-schedule-table"
+                testId="vesting-schedule-table"
+                label={t("vesting.releaseSchedule.cardTitle")}
+                emptyText={t("operations.empty")}
+                items={vestingData}
+                rowKey={(item) => item.key}
+                renderRow={(item) => item.renderRow}
             />
         </>
     );

@@ -1,19 +1,19 @@
-import { notification } from "antd";
+import "./Styles.scss";
+
 import React from "react";
 
-import { useProjectTranslation } from "../../helpers/translations";
+import CopyButton from "../CopyButton";
 
 interface CopyAddressProps {
     address?: string;
+    showAddress?: boolean;
     type?: string;
 }
 
 type AddressType = "tx" | "address" | "";
 
 export default function CopyAddress(props: CopyAddressProps): JSX.Element {
-    const { t } = useProjectTranslation();
-
-    const { address = "", type = "" } = props;
+    const { address = "", showAddress = true, type = "" } = props;
 
     const truncateAddress = (address: string): string => {
         if (address === "") return "";
@@ -22,18 +22,6 @@ export default function CopyAddress(props: CopyAddressProps): JSX.Element {
             "..." +
             address.substring(address.length - 4, address.length)
         );
-    };
-
-    const onClick = (): void => {
-        void navigator.clipboard.writeText(address);
-        notification.open({
-            message: t("feedback.clipboardCopy"),
-            description: `${address} ` + t("feedback.clipboardTo"),
-            placement: "bottomRight",
-            onClose: () => {
-                notification.destroy();
-            },
-        });
     };
 
     let urlExplorer: string =
@@ -52,17 +40,19 @@ export default function CopyAddress(props: CopyAddressProps): JSX.Element {
     }
 
     return (
-        <>
-            <div className="address-section">
+        <div
+            className={`address-section${
+                showAddress ? "" : " address-section--copyOnly"
+            }`}
+        >
+            {showAddress ? (
                 <span className="address tx-id-address">
                     <a href={urlExplorer} target="_blank" rel="noreferrer">
                         {truncateAddress(address)}
                     </a>
                 </span>
-                <a onClick={onClick}>
-                    <i className="icon-copy"></i>
-                </a>
-            </div>
-        </>
+            ) : null}
+            <CopyButton value={address} className="copyAddress__button" />
+        </div>
     );
 }

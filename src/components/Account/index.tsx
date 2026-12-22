@@ -1,5 +1,4 @@
-import { Input, notification, Select, Switch } from "antd";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { readContract } from "viem/actions";
 
@@ -13,8 +12,10 @@ import {
     saveDefaultVestingToLocalStorage,
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
-
-const { Option } = Select;
+import CopyAddress from "../CopyAddress";
+import Input from "../Input";
+import Select from "../Select";
+import Switch from "../Switch";
 
 // Type definitions
 interface AccountDialogProps {
@@ -35,15 +36,6 @@ function removeAllItem<T>(arr: T[], value: T): T[] {
     return arr;
 }
 
-const truncateAddress = (address: string | undefined): string => {
-    if (!address || address === undefined) return "";
-    return (
-        address.substring(0, 6) +
-        "..." +
-        address.substring(address.length - 4, address.length)
-    );
-};
-
 export default function AccountDialog(props: AccountDialogProps): JSX.Element {
     const { onCloseModal, vestingOn, setVestingOn } = props;
 
@@ -56,7 +48,6 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
         disconnect,
         setVestingMachine,
     } = useWalletContext();
-    const [qrValue, setQrValue] = useState<string | null>(null);
     const [actionVesting, setActionVesting] = useState<"select" | "add">(
         "select"
     );
@@ -82,53 +73,42 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
         string | null
     >(defaultVestingAddress);
 
-    const onVestingOn = useCallback(async (): Promise<boolean> => {
-        let isLoaded = false;
-        if (vestingOn && vestingAddress === undefined) {
-            // switch On Vesting
-            if (vestingAddressDefault) {
-                if (!publicClient) return false;
-                //console.log('vestingAddressDefault', vestingAddressDefault)
-                isLoaded = await loadVesting(
+    useEffect(() => {
+        const run = async () => {
+            if (!publicClient) return;
+
+            if (
+                vestingOn &&
+                vestingAddress === undefined &&
+                vestingAddressDefault
+            ) {
+                const isLoaded = await loadVesting(
                     publicClient,
                     vestingAddressDefault as `0x${string}`
                 );
-                setVestingMachine(vestingAddressDefault);
-            }
-        } else if (!vestingOn && vestingAddress !== undefined) {
-            // Disable using vesting machine
-            setVestingMachine("");
-            if (userBalance.data) {
-                // Clearing vesting data
+                if (isLoaded) {
+                    setVestingMachine(vestingAddressDefault);
+                }
             }
 
-            // Refresh status
-            // auth.loadContractsStatusAndUserBalance().then((/*value*/) => {
-            //     console.log("Refresh user balance OK!");
-            // });
-        }
+            if (!vestingOn && vestingAddress !== undefined) {
+                setVestingMachine("");
+            }
+        };
 
-        return isLoaded;
+        void run();
     }, [
         vestingOn,
         vestingAddress,
         vestingAddressDefault,
         publicClient,
         setVestingMachine,
-        userBalance,
     ]);
 
-    useEffect(() => {
-        void onVestingOn();
-    }, [onVestingOn]);
-
-    useEffect(() => {
-        const url =
-            import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL +
-            "/address/" +
-            address;
-        setQrValue(url);
-    }, [address]);
+    const qrValue =
+        address && import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL
+            ? `${import.meta.env.REACT_APP_ENVIRONMENT_EXPLORER_URL}/address/${address}`
+            : "";
 
     const onClose = (): void => {
         onCloseModal();
@@ -137,35 +117,6 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
     const onDisconnect = (): void => {
         onCloseModal();
         disconnect();
-    };
-
-    const onCopy = (e: React.MouseEvent): void => {
-        e.stopPropagation();
-        /*navigator.clipboard.writeText(address);
-        showNotificationCopiedAddress(address);*/
-    };
-
-    const onCopyVesting = (e: React.MouseEvent): void => {
-        e.stopPropagation();
-        if (vestingAddressDefault) {
-            void navigator.clipboard.writeText(vestingAddressDefault);
-            showNotificationCopiedAddress(vestingAddressDefault);
-        }
-    };
-
-    const showNotificationCopiedAddress = (copiedAddress: string): void => {
-        notification.open({
-            className: "notification type-temporal",
-            message: t("feedback.clipboardCopy"),
-            description: `${copiedAddress} ` + t("feedback.clipboardTo"),
-            placement: "topRight",
-            duration: 4,
-            //pauseOnHover: true,
-            onClose: () => {
-                // destroys container when closed
-                notification.destroy();
-            },
-        });
     };
 
     const onChangeInputVestingAddress = (
@@ -338,36 +289,18 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
 
     return (
         <div className="wallet__settings">
-            <div className="ant-modal-header">
+            <div className="app-modal__header">
                 <h1>{t("wallet.modalTitle")}</h1>
             </div>
-            <div className="ant-modal-body tx-amount-group">
+            <div className="app-modal__body tx-amount-group">
                 <div className="address wallet__columns">
                     <div className="tx-id-container">
                         <div className="tx-id-data">
                             <div className="tx-id-label">
                                 {t("wallet.userAddress")}
                             </div>
-                            <div
-                                className="tx-id-address"
-                                style={{
-                                    cursor: qrValue ? "pointer" : "default",
-                                }}
-                                onClick={() => {
-                                    if (!qrValue) return;
-                                    window.open(
-                                        qrValue,
-                                        "_blank",
-                                        "noopener,noreferrer"
-                                    );
-                                }}
-                            >
-                                <div className="truncate-address">
-                                    {truncateAddress(address)}
-                                </div>
-                                <div onClick={onCopy}>
-                                    <div className="icon-copy"></div>
-                                </div>
+                            <div className="tx-id-address">
+                                <CopyAddress address={address} />
                             </div>
                         </div>
                     </div>
@@ -390,6 +323,7 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                 "undefined" && (
                 <div className="switch switch__vesting">
                     <Switch
+                        label={t("wallet.useVesting")}
                         checked={vestingOn}
                         onChange={onChangeShowVesting}
                     />
@@ -405,24 +339,23 @@ export default function AccountDialog(props: AccountDialogProps): JSX.Element {
                     <div className="wallet__vesting__address__dropdown">
                         <Select
                             className="wallet__vesting__address__selector"
+                            label={t("wallet.inputLabel")}
+                            hideLabel
                             onChange={(value) =>
                                 void onChangeSelectVesting(value)
                             }
                             value={vestingAddressDefault}
-                        >
-                            {vestingAddresses.map((possibleOption: string) => (
-                                <Option
-                                    key={possibleOption}
-                                    value={possibleOption}
-                                >
-                                    {possibleOption}
-                                </Option>
-                            ))}
-                        </Select>
-                        <div
-                            className="icon-copy"
-                            onClick={onCopyVesting}
-                        ></div>
+                            options={vestingAddresses.map((value) => ({
+                                value,
+                                label: value,
+                            }))}
+                        />
+                        {vestingAddressDefault ? (
+                            <CopyAddress
+                                address={vestingAddressDefault}
+                                showAddress={false}
+                            />
+                        ) : null}
                     </div>
                     <div className="wallet__vesting__options__cta">
                         <div className="wallet__vesting__options__buttons">

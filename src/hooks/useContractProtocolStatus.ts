@@ -1,11 +1,14 @@
 import { useMemo } from "react";
 import { checksumAddress } from "viem";
 
-import settings from "../settings/settings.json";
+import { normalizeToBigInt } from "../helpers/precision";
+import { isPriceValidationEnabled } from "../helpers/priceValidation";
+import settings from "../settings";
 import type {
     ContractInfo,
     DContracts,
     ExternalData,
+    ExternalPrice,
     MultiCallErrorResult,
     MultiCallInput,
     ParsedPrices,
@@ -14,7 +17,79 @@ import type { ContractProtocolStatusResult } from "../types/status";
 import { useMultiCall } from "./useMulticall";
 
 const onErrorGetPTCac = (): MultiCallErrorResult => {
-    return { value: 0n, canOperate: true };
+    return { value: 0n };
+};
+
+const onErrorGetZeroUint256 = (): MultiCallErrorResult => {
+    return { value: 0n };
+};
+
+// peek() calls revert outright when a price provider rejects the caller
+// (e.g. an access-controlled feed that only whitelists the real Moc bucket
+// contract) — that's a permanent revert, not a transient error, so every
+// consumer must still get the [price, valid] tuple shape it expects rather
+// than the generic `null` fallback for non-scalar resultTypes.
+const onErrorGetInvalidPeek = (): MultiCallErrorResult => {
+    return { value: [0n, false] };
+};
+
+const mocQueuePriceUpdatesCostAbi = [
+    {
+        inputs: [],
+        name: "priceUpdatesCost",
+        outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+        stateMutability: "view",
+        type: "function",
+    },
+] as const;
+
+/**
+ * Checks if parsedPrices is empty (either empty array or empty object)
+ */
+const isEmptyParsedPrices = (
+    parsedPrices: ParsedPrices[] | undefined
+): boolean => {
+    if (!parsedPrices) return true;
+    if (Array.isArray(parsedPrices)) {
+        return parsedPrices.length === 0;
+    }
+    // Check if it's an empty object (but not null, which is also typeof 'object')
+    if (typeof parsedPrices === "object" && parsedPrices !== null) {
+        return Object.keys(parsedPrices).length === 0;
+    }
+    return true;
+};
+
+/**
+ * Picks each price from the off-chain API when it is valid and from the
+ * on-chain peek() otherwise, so a pair the API cannot price (reported as
+ * invalid) does not reach contract calls as a zero price. The on-chain
+ * fallback may be stale (valid=false) but must be non-zero: a reverted or
+ * unloaded peek() yields no prices, so callers wait for a usable one.
+ */
+const selectPrices = (
+    offChainPrices: ParsedPrices[] | undefined,
+    onChainPrices: ParsedPrices[] | undefined
+): ParsedPrices[] => {
+    if (isEmptyParsedPrices(offChainPrices)) {
+        return isEmptyParsedPrices(onChainPrices) ? [] : onChainPrices!;
+    }
+    const pick = (offChain: [bigint, boolean] | undefined, onChain: [bigint, boolean] | undefined) =>
+        offChain?.[1] ? offChain : onChain && onChain[0] > 0n ? onChain : undefined;
+    const selected: ParsedPrices[] = [];
+    for (const [ca, offChain] of offChainPrices!.entries()) {
+        const onChain = onChainPrices?.[ca];
+        const prices = {
+            CA: pick(offChain.CA, onChain?.CA),
+            TP: offChain.TP.map((tp, index) => pick(tp, onChain?.TP[index])),
+            TF: pick(offChain.TF, onChain?.TF),
+            COINBASE: pick(offChain.COINBASE, onChain?.COINBASE),
+        };
+        // COINBASE is read here from its own PP_COINBASE peek(), so it is not required.
+        if (!prices.CA || !prices.TF || prices.TP.some((tp) => !tp)) return [];
+        selected.push(prices as ParsedPrices);
+    }
+    return selected;
 };
 
 /**
@@ -24,37 +99,60 @@ const onErrorGetPTCac = (): MultiCallErrorResult => {
 export function useContractProtocolStatus(
     contracts?: DContracts,
     currentBlockNumber?: number,
-    parsedPrices?: ParsedPrices[],
+    offChainPrices?: ParsedPrices[],
+    onChainPrices?: ParsedPrices[],
     refetchInterval = 30_000
 ): ContractProtocolStatusResult {
     // Memoize external data to prevent unnecessary refetches
     const externalData: ExternalData = useMemo(() => {
+        const parsedPrices = selectPrices(offChainPrices, onChainPrices);
+
+        if (isEmptyParsedPrices(parsedPrices)) return {};
+
+        // Off-chain prices are valid whenever they are used. With price
+        // validation enabled, only override the price and keep the on-chain
+        // peek() valid flag so the invalid-price alert can still fire.
+        const validate = isPriceValidationEnabled();
+        const toExternal = (price: [bigint, boolean]): ExternalPrice =>
+            validate && price ? { 0: price[0] } : price;
+
         const data: ExternalData = {};
-        if (parsedPrices) {
+        if (parsedPrices && !isEmptyParsedPrices(parsedPrices)) {
             for (let ca = 0; ca < settings.tokens.CA.length; ca++) {
                 data[ca] = {
-                    PP_CA: [parsedPrices[ca].CA, true],
+                    PP_CA: toExternal(parsedPrices[ca]?.CA),
                     PP_TP: {},
+                    PP_FeeToken: toExternal(parsedPrices[ca]?.TF),
                 };
                 for (let tp = 0; tp < settings.tokens.TP.length; tp++) {
-                    data[ca].PP_TP[tp] = [parsedPrices[ca].TP[tp], true];
+                    data[ca].PP_TP[tp] = toExternal(parsedPrices[ca]?.TP[tp]);
                 }
             }
         }
         return data;
-    }, [parsedPrices]);
+    }, [offChainPrices, onChainPrices]);
 
     const callsRequests = useMemo(() => {
         if (!contracts) return [];
 
         if (!currentBlockNumber) return [];
 
+        // Voting and lending-only projects do not expose MoC V3 bucket status.
         if (
+            ["voting", "lendborrow"].includes(import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT)
+        )
+            return [];
+
+        const parsedPrices = selectPrices(offChainPrices, onChainPrices);
+
+        if (isEmptyParsedPrices(parsedPrices)) return [];
+
+        /*if (
             typeof import.meta.env.REACT_APP_PRICE_OFFCHAIN_API !==
                 "undefined" &&
             !parsedPrices
         )
-            return [];
+            return [];*/
 
         if (
             typeof import.meta.env.REACT_APP_CONTRACT_MULTICOLLATERAL_GUARD ===
@@ -68,8 +166,24 @@ export function useContractProtocolStatus(
                 contract: contracts.PP_COINBASE,
                 functionName: "peek",
                 args: [],
-                resultType: "uint256",
+                resultType: [
+                    {
+                        internalType: "bytes32",
+                        name: "",
+                        type: "bytes32",
+                    },
+                    {
+                        internalType: "bool",
+                        name: "",
+                        type: "bool",
+                    },
+                ],
                 keys: ["PP_COINBASE"],
+                transform: (result: unknown) => {
+                    const tuple = result as [bigint, boolean];
+                    return [normalizeToBigInt(tuple[0]), tuple[1]];
+                },
+                onError: onErrorGetInvalidPeek,
             });
         }
 
@@ -89,9 +203,9 @@ export function useContractProtocolStatus(
         let priceOfflineTPs: bigint[] | undefined;
         const bucketsPACtps: bigint[][] = [];
         const tpAddresses: string[] = [];
-        if (parsedPrices) {
+        if (parsedPrices && !isEmptyParsedPrices(parsedPrices)) {
             for (let ca = 0; ca < settings.tokens.CA.length; ca++) {
-                priceOfflineTPs = parsedPrices[ca].TP;
+                priceOfflineTPs = parsedPrices[ca]?.TP.map((tp) => tp?.[0]);
                 bucketsPACtps.push(priceOfflineTPs);
             }
 
@@ -116,7 +230,7 @@ export function useContractProtocolStatus(
                 contracts.FC_MAX_ABSOLUTE_OP_PROVIDER?.[ca];
             FC_MAX_OP_DIFFERENCE_PROVIDER =
                 contracts.FC_MAX_OP_DIFFERENCE_PROVIDER?.[ca];
-            priceOfflineTPs = parsedPrices?.[ca]?.TP;
+            priceOfflineTPs = parsedPrices?.[ca]?.TP.map((tp) => tp?.[0]);
 
             if (
                 !Moc ||
@@ -124,8 +238,8 @@ export function useContractProtocolStatus(
                 !MocQueue ||
                 !PP_FeeToken ||
                 !FC_MAX_ABSOLUTE_OP_PROVIDER ||
-                !FC_MAX_OP_DIFFERENCE_PROVIDER ||
-                !priceOfflineTPs
+                !FC_MAX_OP_DIFFERENCE_PROVIDER /*||
+                !priceOfflineTPs*/
             ) {
                 continue;
             }
@@ -192,6 +306,46 @@ export function useContractProtocolStatus(
                 args: [],
                 resultType: "uint256",
                 keys: [ca, "tcRedeemFee"],
+            });
+
+            callRequest.push({
+                contract: Moc,
+                functionName: "swapTPforTPFee",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "swapTPforTPFee"],
+            });
+
+            callRequest.push({
+                contract: Moc,
+                functionName: "swapTPforTCFee",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "swapTPforTCFee"],
+            });
+
+            callRequest.push({
+                contract: Moc,
+                functionName: "swapTCforTPFee",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "swapTCforTPFee"],
+            });
+
+            callRequest.push({
+                contract: Moc,
+                functionName: "redeemTCandTPFee",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "redeemTCandTPFee"],
+            });
+
+            callRequest.push({
+                contract: Moc,
+                functionName: "mintTCandTPFee",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "mintTCandTPFee"],
             });
 
             callRequest.push({
@@ -286,6 +440,11 @@ export function useContractProtocolStatus(
                     },
                 ],
                 keys: [ca, "PP_FeeToken"],
+                transform: (result: unknown) => {
+                    const tuple = result as [bigint, boolean];
+                    return [normalizeToBigInt(tuple[0]), tuple[1]];
+                },
+                onError: onErrorGetInvalidPeek,
             });
 
             callRequest.push({
@@ -369,9 +528,21 @@ export function useContractProtocolStatus(
             });
 
             callRequest.push({
+                contract: {
+                    address: MocQueue.address,
+                    abi: mocQueuePriceUpdatesCostAbi,
+                },
+                functionName: "priceUpdatesCost",
+                args: [],
+                resultType: "uint256",
+                keys: [ca, "priceUpdatesCost"],
+                onError: onErrorGetZeroUint256,
+            });
+
+            callRequest.push({
                 contract: Moc,
                 functionName: "maxQACToMintTP",
-                args: [currentBlockNumber],
+                args: [0],
                 resultType: "uint256",
                 keys: [ca, "maxQACToMintTP"],
             });
@@ -379,7 +550,7 @@ export function useContractProtocolStatus(
             callRequest.push({
                 contract: Moc,
                 functionName: "maxQACToRedeemTP",
-                args: [currentBlockNumber],
+                args: [0],
                 resultType: "uint256",
                 keys: [ca, "maxQACToRedeemTP"],
             });
@@ -432,6 +603,11 @@ export function useContractProtocolStatus(
                         },
                     ],
                     keys: [ca, "PP_TP", tp],
+                    transform: (result: unknown) => {
+                        const tuple = result as [bigint, boolean];
+                        return [normalizeToBigInt(tuple[0]), tuple[1]];
+                    },
+                    onError: onErrorGetInvalidPeek,
                 });
 
                 callRequest.push({
@@ -460,9 +636,31 @@ export function useContractProtocolStatus(
 
                 callRequest.push({
                     contract: Moc,
-                    functionName: "pegContainer",
+                    functionName: "getLckACByTP",
                     args: [tp],
                     resultType: "uint256",
+                    keys: [ca, "getLckACByTP", tp],
+                });
+
+                callRequest.push({
+                    contract: Moc,
+                    functionName: "pegContainer",
+                    args: [tp],
+                    // Returns the (nTP, priceProvider) tuple, not a scalar:
+                    // a "uint256" resultType makes useMulticall coerce the
+                    // array with BigInt(), which throws and collapses it to 0n
+                    resultType: [
+                        {
+                            internalType: "uint256",
+                            name: "nTP",
+                            type: "uint256",
+                        },
+                        {
+                            internalType: "contract IPriceProvider",
+                            name: "priceProvider",
+                            type: "address",
+                        },
+                    ],
                     keys: [ca, "pegContainer", tp],
                 });
 
@@ -480,9 +678,33 @@ export function useContractProtocolStatus(
 
                 callRequest.push({
                     contract: Moc,
+                    functionName: parsedPrices
+                        ? "calcCtargemaTP"
+                        : "getCtargemaTP",
+                    args: parsedPrices
+                        ? [tpAddresses[tp], priceOfflineTPs[tp]]
+                        : [tpAddress],
+                    resultType: "uint256",
+                    keys: [ca, "getCtargemaTP", tp],
+                });
+
+                callRequest.push({
+                    contract: Moc,
                     functionName: "tpEma",
                     args: [tp],
-                    resultType: "uint256",
+                    // (ema, sf) tuple — see pegContainer above
+                    resultType: [
+                        {
+                            internalType: "uint256",
+                            name: "ema",
+                            type: "uint256",
+                        },
+                        {
+                            internalType: "uint256",
+                            name: "sf",
+                            type: "uint256",
+                        },
+                    ],
                     keys: [ca, "tpEma", tp],
                 });
 
@@ -584,11 +806,16 @@ export function useContractProtocolStatus(
                     },
                 ],
                 keys: [ca, "PP_CA"],
+                transform: (result: unknown) => {
+                    const tuple = result as [bigint, boolean];
+                    return [normalizeToBigInt(tuple[0]), tuple[1]];
+                },
+                onError: onErrorGetInvalidPeek,
             });
         }
 
         return callRequest;
-    }, [contracts, currentBlockNumber, parsedPrices]);
+    }, [contracts, currentBlockNumber, offChainPrices, onChainPrices]);
 
     // Pass calls into your multicall hook (safe: it's a hook calling a hook)
     const multicallState = useMultiCall(callsRequests, {

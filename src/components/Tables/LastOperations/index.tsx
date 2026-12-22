@@ -1,7 +1,5 @@
 import "./Styles.scss";
 
-import { DownCircleOutlined, UpCircleOutlined } from "@ant-design/icons";
-import { Modal, Skeleton, Table } from "antd";
 import React, {
     Fragment,
     useCallback,
@@ -15,18 +13,28 @@ import Moment from "react-moment";
 import { useWalletContext } from "../../../context/Wallet";
 import { TokenSettings } from "../../../helpers/currencies";
 import date from "../../../helpers/date";
+import { wadDiv } from "../../../helpers/precision";
 import { useProjectTranslation } from "../../../helpers/translations";
 import api from "../../../services/api";
-import settings from "../../../settings/settings.json";
+import { API_OPERATIONS_BASE } from "../../../services/apiConfig";
+import settings from "../../../settings";
 import type { TokenConfig } from "../../../types/hooks";
-import Copy from "../../Copy";
+import Modal from "../../Modal";
 import AboutQueue from "../../Modals/AboutQueue";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
+import Skeleton from "../../Skeleton";
+import DataTable from "../DataTable";
 import RowDetailMobile from "../RowDetailMobile";
 
 // Type definitions
 interface LastOperationsProps {
     token: string;
+}
+
+interface DetailPriceData {
+    value: bigint | null;
+    currency: string | null;
+    token: TokenConfig | null;
 }
 
 interface DetailData {
@@ -42,10 +50,13 @@ interface DetailData {
     executed_tx_hash: string;
     executed_tx_hash_truncate: string;
     fee: React.ReactNode | string;
+    recipient_truncate: string;
     tx_hash: string;
     tx_hash_truncate: string;
     msg: string;
     reason: string;
+    price: DetailPriceData | null;
+    price_another_token: DetailPriceData | null;
     exchange?: {
         action?: string;
         amount: string | number;
@@ -71,22 +82,37 @@ interface OperationData {
         qTC_?: string;
         qTC?: string;
         qTP_?: string;
+        qTPfrom_?: string;
+        qTPto_?: string;
         qACmin?: string;
         qFeeToken_?: string;
         qFeeTokenVendorMarkup_?: string;
         qACfee_?: string;
         qACVendorMarkup_?: string;
+        tpFromIndex_?: number;
+        tpFromIndex?: number;
+        tpToIndex_?: number;
+        tpToIndex?: number;
         tpIndex_?: number;
         blockNumber?: number;
+        qACtoRedeemTC_?: string;
+        qACtoRedeemTP_?: string;
+        qACtoMintTC_?: string;
+        qACtoMintTP_?: string;
     };
     params?: {
         qAC_?: string;
         qACmax?: string;
         qTC_?: string;
         qTC?: string;
-        qTP_?: string;
+        qTP?: string;
+        qTPmin?: string;
         qACmin?: string;
+        tpFromIndex_?: number;
+        tpToIndex_?: number;
         tpIndex_?: number;
+        tpFromIndex?: number;
+        tpToIndex?: number;
         recipient?: string;
         amount?: string;
         token?: string;
@@ -119,7 +145,7 @@ interface ApiResponse {
 interface TokenExchangeResult {
     exchange: {
         action?: string;
-        amount: string | number;
+        amount: string | number | null;
         name: string;
         token: unknown;
         icon: string;
@@ -127,7 +153,15 @@ interface TokenExchangeResult {
     };
     receive: {
         action?: string;
-        amount: string | number;
+        amount: string | number | null | undefined;
+        name: string;
+        token: unknown;
+        icon: string;
+        title: string;
+    };
+    another: {
+        action?: string;
+        amount: string | number | null | undefined;
         name: string;
         token: unknown;
         icon: string;
@@ -140,6 +174,7 @@ interface TableRowData {
     info: string;
     exchange: React.ReactNode;
     receive: React.ReactNode;
+    another: React.ReactNode;
     date: React.ReactNode;
     status: React.ReactNode;
     detail: DetailData;
@@ -150,7 +185,29 @@ interface TableRowData {
 interface ExpandIconProps {
     expanded: boolean;
     onClick: () => void;
+    label: string;
 }
+
+// Expansion Icon
+const ExpandIcon: React.FC<ExpandIconProps> = ({
+    expanded,
+    onClick,
+    label,
+}) => (
+    <button
+        type="button"
+        className="last-operations__expand"
+        aria-expanded={expanded}
+        aria-label={label}
+        onClick={onClick}
+    >
+        {expanded ? (
+            <span className="icon-circle-ctrl-up" aria-hidden="true" />
+        ) : (
+            <span className="icon-circle-ctrl-down" aria-hidden="true" />
+        )}
+    </button>
+);
 
 export default function LastOperations(props: LastOperationsProps) {
     const { token } = props;
@@ -158,7 +215,7 @@ export default function LastOperations(props: LastOperationsProps) {
     const { t, i18n, ns } = useProjectTranslation();
     const { isConnected, address, blockNumber } = useWalletContext();
     const [ready, setReady] = useState(false);
-    
+
     // Reset initial load flag when wallet disconnects or address changes
     useEffect(() => {
         if (!isConnected || !address) {
@@ -178,35 +235,66 @@ export default function LastOperations(props: LastOperationsProps) {
         total: 0,
     });
     const [totalTable, setTotalTable] = useState(0);
-    const [pageSize, setPageSize] = useState(10);
+    // Fixed page size — the per-page selector was removed from the pagination UI.
+    const pageSize = 10;
     //const [loadingSke, setLoadingSke] = useState(true);
     const [queueModal, setQueueModal] = useState(false);
-    const lastOperationsHeight = getComputedStyle(
-        document.querySelector(":root") as Element
-    )
-        .getPropertyValue("--lastOperationsHeight")
-        .split('"')
-        .join("");
-    /*const timeSke = 1500;*/
-
     // Ref to track if a request is in progress to prevent overlapping calls
     const isLoadingRef = useRef<boolean>(false);
     // Ref to track if initial load has happened
     const hasInitialLoadRef = useRef<boolean>(false);
+    // Refs to store current values to avoid recreating callback
+    const currentRef = useRef(current);
+    const pageSizeRef = useRef(pageSize);
+    const isConnectedRef = useRef(isConnected);
+    const addressRef = useRef(address);
+    const blockNumberRef = useRef(blockNumber);
+
+    // Update refs when values change
+    useEffect(() => {
+        currentRef.current = current;
+    }, [current]);
+    useEffect(() => {
+        pageSizeRef.current = pageSize;
+    }, [pageSize]);
+    useEffect(() => {
+        isConnectedRef.current = isConnected;
+    }, [isConnected]);
+    useEffect(() => {
+        addressRef.current = address;
+    }, [address]);
+    useEffect(() => {
+        blockNumberRef.current = blockNumber;
+    }, [blockNumber]);
 
     const fetchTransactions = useCallback((isPolling = false) => {
-        if (isConnected && blockNumber && address && !isLoadingRef.current) {
+        if (
+            isConnectedRef.current &&
+            blockNumberRef.current &&
+            addressRef.current &&
+            !isLoadingRef.current
+        ) {
             isLoadingRef.current = true;
-            const baseUrl = `${import.meta.env.REACT_APP_ENVIRONMENT_API_OPERATIONS}operations/list/`;
-            const skip = (current - 1) * pageSize;
-            const queryParams = new URLSearchParams({
-                recipient: address || "",
-                limit: String(pageSize),
+            if (!API_OPERATIONS_BASE) {
+                console.error(
+                    "[LastOperations] API_OPERATIONS_BASE is not configured or failed allowlist validation"
+                );
+                isLoadingRef.current = false;
+                hasInitialLoadRef.current = true;
+                setReady(true);
+                return;
+            }
+            const skip = (currentRef.current - 1) * pageSizeRef.current;
+
+            const url = new URL(API_OPERATIONS_BASE);
+            url.pathname = "/v1/operations/list/";
+            url.search = new URLSearchParams({
+                recipient: addressRef.current || "",
+                limit: String(pageSizeRef.current),
                 skip: String(skip),
             }).toString();
-            const url = `${baseUrl}?${queryParams}`;
 
-            api("get", url)
+            api("get", url.toString())
                 .then((response: unknown) => {
                     const typedResponse = response as ApiResponse;
                     setDataJson(typedResponse);
@@ -224,40 +312,52 @@ export default function LastOperations(props: LastOperationsProps) {
                     isLoadingRef.current = false;
                 });
         }
-    }, [isConnected, blockNumber, address, current, pageSize]);
+    }, []); // Empty deps - using refs for all values
     // #section Operation detail custom expand function
     const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
 
     // Expansion / Contraction
-    const handleExpand = (expanded: boolean, record: { key: string }) => {
-        const newExpandedKeys = expanded
-            ? [...expandedKeys, record.key]
-            : expandedKeys.filter((key) => key !== record.key);
-        setExpandedKeys(newExpandedKeys);
-    };
-
-    // Expansion Icon
-    const ExpandIcon: React.FC<ExpandIconProps> = ({ expanded, onClick }) => (
-        <div onClick={onClick} style={{ cursor: "pointer" }}>
-            {expanded ? <UpCircleOutlined /> : <DownCircleOutlined />}
-        </div>
+    const handleExpand = useCallback(
+        (expanded: boolean, record: { key: string }) => {
+            setExpandedKeys((prevKeys) => {
+                return expanded
+                    ? [...prevKeys, record.key]
+                    : prevKeys.filter((key) => key !== record.key);
+            });
+        },
+        []
     );
 
     // #endsection Operation detail custom expand function
 
-    const columns = [
-        {
-            dataIndex: "renderRow",
-            // width: 200,
-            hidden: false,
-        },
-    ].filter((item) => !item.hidden);
+    const getDetailsLayoutClass = useCallback((event: string) => {
+        if (event === "TCandTPRedeem") {
+            return "LastOp__group__details--two-one-split";
+        }
+
+        if (event === "TCandTPMint") {
+            return "LastOp__group__details--one-two-split";
+        }
+
+        if (event === "Transfer") {
+            return "LastOp__group__details--one-two-merged";
+        }
+
+        return "LastOp__group__details--single-single";
+    }, []);
+
     // Initial load - immediate, no delay
     useEffect(() => {
-        if (isConnected && blockNumber && address && !hasInitialLoadRef.current) {
+        if (
+            isConnected &&
+            blockNumber &&
+            address &&
+            !hasInitialLoadRef.current
+        ) {
             fetchTransactions(false);
         }
-    }, [isConnected, blockNumber, address, fetchTransactions]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isConnected, blockNumber, address]);
 
     // Polling - only after initial load, with interval
     useEffect(() => {
@@ -282,19 +382,26 @@ export default function LastOperations(props: LastOperationsProps) {
         };
 
         checkTimeoutId = setTimeout(startPolling, 100);
-        
+
         return () => {
             if (checkTimeoutId) clearTimeout(checkTimeoutId);
             if (intervalId) clearInterval(intervalId);
         };
-    }, [isConnected, blockNumber, address, fetchTransactions]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isConnected, blockNumber, address]);
 
     // Reload when page or pageSize changes
     useEffect(() => {
-        if (isConnected && blockNumber && address && hasInitialLoadRef.current) {
+        if (
+            isConnected &&
+            blockNumber &&
+            address &&
+            hasInitialLoadRef.current
+        ) {
             fetchTransactions(false);
         }
-    }, [current, pageSize, isConnected, blockNumber, address, fetchTransactions]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [current, pageSize, isConnected, blockNumber, address]);
 
     const onChange = (page: number) => {
         if (isConnected) {
@@ -302,266 +409,1030 @@ export default function LastOperations(props: LastOperationsProps) {
         }
     };
 
-    function tokenExchange(
-        row_operation: OperationData
-    ): TokenExchangeResult | undefined {
-        let status = "";
-        if (row_operation.executed) {
-            status = "executed";
-        } else if (row_operation.params) {
-            status = "params";
-        }
-
-        const caIndex = row_operation.bucket_index;
-
-        if (!status) {
+    const getTokenInfo = useCallback((token: string) => {
+        if (token === "FeeToken") {
             return {
-                exchange: {
-                    amount: 0,
-                    name: "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title: t("operations.actions.exchanged"),
-                },
-                receive: {
-                    amount: 0,
-                    name: "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title: t("operations.actions.received"),
-                },
+                name: settings.tokens.TF[0].name,
+                token: settings.tokens.TF[0],
             };
         }
+        const match = token.match(/^(CA|TC|TP)_(\d+)$/);
+        if (match) {
+            const [, prefix, indexStr] = match;
+            const index = parseInt(indexStr, 10);
+            const arr =
+                prefix === "CA"
+                    ? settings.tokens.CA
+                    : prefix === "TC"
+                      ? settings.tokens.TC
+                      : settings.tokens.TP;
+            const tokenConfig = arr[index];
+            if (!tokenConfig) return undefined;
+            return {
+                name: tokenConfig?.name || "",
+                token: tokenConfig,
+            };
+        }
+        console.warn("UNRECOGNIZED TOKEN: " + token);
+        return undefined;
+    }, []);
 
-        if (row_operation.operation === "TCMint") {
-            return {
-                exchange: {
-                    action: "TCMint",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qAC_ || 0
-                            : row_operation.params?.qACmax || 0,
-                    name:
-                        (settings.tokens.CA as TokenConfig[])[caIndex]?.name ||
-                        "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.exchanged")
-                            : t("operations.actions.exchanging"),
-                },
-                receive: {
-                    action: "TCMint",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qTC_ || 0
-                            : row_operation.params?.qTC || 0,
-                    name: settings.tokens.TC[caIndex].name,
-                    token: settings.tokens.TC[caIndex],
-                    icon: `TC_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.received")
-                            : t("operations.actions.receiving"),
-                },
-            };
-        } else if (row_operation.operation === "TCRedeem") {
-            return {
-                exchange: {
-                    action: "TCRedeem",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qTC_ || 0
-                            : row_operation.params?.qTC || 0,
-                    name: settings.tokens.TC[caIndex].name,
-                    token: settings.tokens.TC[caIndex],
-                    icon: `TC_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.exchanged")
-                            : t("operations.actions.exchanging"),
-                },
-                receive: {
-                    action: "TCRedeem",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qAC_ || 0
-                            : row_operation.params?.qACmin || 0,
-                    name:
-                        (settings.tokens.CA as TokenConfig[])[caIndex]?.name ||
-                        "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.received")
-                            : t("operations.actions.receiving"),
-                },
-            };
-        } else if (row_operation["operation"] === "TPMint") {
-            const statusData =
-                status === "executed"
-                    ? row_operation.executed
-                    : row_operation.params;
+    const tokenExchange = useCallback(
+        (row_operation: OperationData): TokenExchangeResult | undefined => {
+            let status = "";
+            if (row_operation.executed) {
+                status = "executed";
+            } else if (row_operation.params) {
+                status = "params";
+            }
+
+            const caIndex = row_operation.bucket_index ?? 0;
+
+            if (!status) {
+                return {
+                    exchange: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title: t("operations.actions.exchanged"),
+                    },
+                    receive: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token:
+                            row_operation["operation"] === "TCandTPMint"
+                                ? settings.tokens.TC[caIndex]
+                                : settings.tokens.TP[caIndex],
+                        icon:
+                            row_operation["operation"] === "TCandTPMint"
+                                ? `TC_${caIndex}`
+                                : `TP_${caIndex}`,
+                        title:
+                            row_operation["operation"] === "TCandTPMint"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.exchanged"),
+                    },
+                };
+            }
+
+            if (row_operation.operation === "TCMint") {
+                return {
+                    exchange: {
+                        action: "TCMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmax || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TCMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_ || 0
+                                : row_operation.params?.qTC || 0,
+                        name: settings.tokens.TC[caIndex].name,
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation.operation === "TCRedeem") {
+                return {
+                    exchange: {
+                        action: "TCRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_ || 0
+                                : row_operation.params?.qTC || 0,
+                        name: settings.tokens.TC[caIndex].name,
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TCRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmin || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TP[caIndex],
+                        icon: `TP_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TPMint") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TPMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmax || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TPMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TPRedeem") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TPRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TPRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmin || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TPSwapForTP") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                const sd = statusData;
+                const tp_from_index: number =
+                    sd?.tpFromIndex_ ?? sd?.tpFromIndex ?? 0;
+                const tp_to_index: number =
+                    sd?.tpToIndex_ ?? sd?.tpToIndex ?? 0;
+
+                return {
+                    exchange: {
+                        action: "TPSwapForTP",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTPfrom_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_from_index].name,
+                        token: settings.tokens.TP[tp_from_index],
+                        icon: `TP_${tp_from_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TPSwapForTP",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTPto_
+                                : undefined,
+                        name: settings.tokens.TP[tp_to_index].name,
+                        token: settings.tokens.TP[tp_to_index],
+                        icon: `TP_${tp_to_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TCSwapForTP") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TCSwapForTP",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_ || 0
+                                : row_operation.params?.qTC || 0,
+                        name: settings.tokens.TC[caIndex].name,
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TCSwapForTP",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTPmin || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TPSwapForTC") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TPSwapForTC",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TPSwapForTC",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_ || 0
+                                : row_operation.params?.qTC || 0,
+                        name: settings.tokens.TC[caIndex].name,
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TP[caIndex],
+                        icon: `TP_${caIndex}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TCandTPRedeem") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TCandTPRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_ || 0
+                                : row_operation.params?.qTC || 0,
+                        name: settings.tokens.TC[caIndex]?.name || "",
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TCandTPRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmin || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        action: "TCandTPRedeem",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                };
+            } else if (row_operation["operation"] === "TCandTPMint") {
+                const statusData =
+                    status === "executed"
+                        ? row_operation.executed
+                        : row_operation.params;
+                let tp_index =
+                    statusData?.tpIndex_ ||
+                    (statusData as { tpIndex?: number })?.tpIndex;
+                if (tp_index === undefined) tp_index = 0;
+
+                return {
+                    exchange: {
+                        action: "TCandTPMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qAC_ || 0
+                                : row_operation.params?.qACmax || 0,
+                        name: settings.tokens.CA[caIndex]?.name || "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.exchanged")
+                                : t("operations.actions.exchanging"),
+                    },
+                    receive: {
+                        action: "TCandTPMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTP_ || 0
+                                : row_operation.params?.qTP || 0,
+                        name: settings.tokens.TP[tp_index].name,
+                        token: settings.tokens.TP[tp_index],
+                        icon: `TP_${tp_index}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                    another: {
+                        action: "TCandTPMint",
+                        amount:
+                            status === "executed"
+                                ? row_operation.executed?.qTC_
+                                : row_operation.params?.qTC,
+                        name: settings.tokens.TC[caIndex].name,
+                        token: settings.tokens.TC[caIndex],
+                        icon: `TC_${caIndex}`,
+                        title:
+                            status === "executed"
+                                ? t("operations.actions.received")
+                                : t("operations.actions.receiving"),
+                    },
+                };
+            } else if (row_operation.operation === "Transfer") {
+                const tokenParam = row_operation.params?.token;
+                if (!tokenParam) return undefined;
+
+                const token_info = getTokenInfo(tokenParam);
+                if (!token_info) return undefined;
+
+                return {
+                    exchange: {
+                        action: "Transfer",
+                        amount: row_operation.params?.amount || 0,
+                        name: token_info.name,
+                        token: token_info.token,
+                        icon: tokenParam,
+                        title:
+                            status === "executed"
+                                ? "TRANSFERRED"
+                                : t("operations.actions.transfer"),
+                    },
+                    receive: {
+                        action: "Transfer",
+                        amount: row_operation.params?.amount || 0,
+                        name: token_info.name,
+                        token: token_info.token,
+                        icon: tokenParam,
+                        title:
+                            status === "executed"
+                                ? "TRANSFERRED"
+                                : t("operations.actions.transfer"),
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.TC[0],
+                        icon: `TC_${0}`,
+                        title: t("operations.actions.received"),
+                    },
+                };
+            } else if (row_operation.operation === "ERROR") {
+                return {
+                    exchange: {
+                        action: "Error",
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title: "Revert",
+                    },
+                    receive: {
+                        action: "Error",
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title: "Revert",
+                    },
+                    another: {
+                        amount: 0,
+                        name: "",
+                        token: settings.tokens.CA[caIndex],
+                        icon: `CA_${caIndex}`,
+                        title: "Revert",
+                    },
+                };
+            } else {
+                console.warn("CAN'T OPERATE: " + row_operation.operation);
+                return undefined;
+            }
+        },
+        [t, getTokenInfo]
+    );
+    const getErrorMessage = useCallback(
+        (error: string | number | null | undefined): string => {
+            switch (error) {
+                case "qAC below minimum required":
+                    return `${t("operations.errors.qACBelow1")} ${token} ${t("operations.errors.qACBelow2")}`;
+                case "Insufficient qac sent":
+                    return ` ${t("operations.errors.insufficientQAC1")} ${settings.tokens.CA[0]?.name || ""} ${t("operations.errors.insufficientQAC2")}`;
+                case "Low coverage":
+                    return t("operations.errors.lowCoverage");
+                case "Invalid Flux Capacitor Operation":
+                    return t("operations.errors.fluxCapacitor");
+                case "":
+                    return t("operations.errors.noMessage");
+                case " ":
+                    return t("operations.errors.noMessage");
+                case 0:
+                    return t("operations.errors.noMessage");
+                case "null":
+                    return t("operations.errors.noMessage");
+                default:
+                    return String(error);
+            }
+        },
+        [t, token]
+    );
+    const TruncatedAddress = useCallback((address: string, length = 6) => {
+        if (!address) return "";
+
+        return (
+            address.substring(0, length + 2) +
+            "…" +
+            address.substring(address.length - length)
+        );
+    }, []);
+    const getFee = useCallback(
+        (row_operation: OperationData) => {
+            const fee: {
+                amount: bigint;
+                token: string | null;
+                decimals: number;
+            } = { amount: 0n, token: null, decimals: 18 };
+            const caIndex = row_operation["bucket_index"] ?? 0;
+
+            if (
+                row_operation["executed"] &&
+                row_operation["executed"]["qFeeToken_"]
+            ) {
+                const qFeeToken = BigInt(
+                    row_operation["executed"]["qFeeToken_"]
+                );
+                const qFeeTokenVendorMarkup = BigInt(
+                    row_operation["executed"]["qFeeTokenVendorMarkup_"] || "0"
+                );
+
+                fee["amount"] = qFeeToken + qFeeTokenVendorMarkup;
+                fee["token"] = "TF";
+                fee["decimals"] = settings.tokens.TF[0].decimals;
+            }
+
+            if (
+                row_operation["executed"] &&
+                row_operation["executed"]["qACfee_"] &&
+                fee["amount"] === 0n
+            ) {
+                const qACfee = BigInt(row_operation["executed"]["qACfee_"]);
+
+                const qACVendorMarkup = BigInt(
+                    row_operation["executed"]["qACVendorMarkup_"] || "0"
+                );
+
+                fee["amount"] = qACfee + qACVendorMarkup;
+                fee["token"] = `CA_${caIndex}`;
+                fee["decimals"] = settings.tokens.CA[caIndex]?.decimals || 18;
+            }
+
+            if (fee["amount"] > 0n) {
+                return (
+                    <div className="LastOp__expanded__fee">
+                        {/* <span className="value"> */}
+                        {PrecisionNumbers({
+                            amount: fee["amount"],
+                            token: TokenSettings(fee["token"] || ""),
+                            decimals: 6,
+                            i18n: i18n,
+                            compact: true,
+                        })}
+                        {/* </span> */}
+                        <span className="token">
+                            {"  "}
+                            {"  "}
+                            {t(`exchange.tokens.${fee["token"]}.abbr`, {
+                                ns: ns,
+                            })}{" "}
+                        </span>
+                    </div>
+                );
+            } else {
+                return "--";
+            }
+        },
+        [i18n, t, ns]
+    );
+    const getPrice = useCallback((row_operation: OperationData) => {
+        let value: bigint | null = null;
+        let currency: string | null = null;
+        const caIndex = row_operation["bucket_index"] ?? 0;
+        const row_executed = row_operation.executed;
+        let exchangeTokenName: string | null = null;
+        let receiveTokenName: string | null = null;
+        let token: TokenConfig | null = null;
+        if (
+            row_operation["operation"] === "TPMint" &&
+            row_executed &&
+            row_executed.qTP_ &&
+            row_executed.qAC_
+        ) {
             let tp_index =
-                statusData?.tpIndex_ ||
-                (statusData as { tpIndex?: number })?.tpIndex;
-            if (tp_index === undefined) tp_index = 0;
-
-            return {
-                exchange: {
-                    action: "TPMint",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qAC_ || 0
-                            : row_operation.params?.qACmax || 0,
-                    name:
-                        (settings.tokens.CA as TokenConfig[])[caIndex]?.name ||
-                        "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.exchanged")
-                            : t("operations.actions.exchanging"),
-                },
-                receive: {
-                    action: "TPMint",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qTP_ || 0
-                            : row_operation.params?.qTP_ || 0,
-                    name: settings.tokens.TP[tp_index].name,
-                    token: settings.tokens.TP[tp_index],
-                    icon: `TP_${tp_index}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.received")
-                            : t("operations.actions.receiving"),
-                },
-            };
-        } else if (row_operation["operation"] === "TPRedeem") {
-            const statusData =
-                status === "executed"
-                    ? row_operation.executed
-                    : row_operation.params;
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.CA[caIndex]?.name;
+            receiveTokenName = settings.tokens.TP[tp_index]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qAC_),
+                "halfUp"
+            );
+            currency = `${exchangeTokenName}/${receiveTokenName}`;
+            token = settings.tokens.TP[tp_index];
+        } else if (
+            row_operation["operation"] === "TPRedeem" &&
+            row_executed &&
+            row_executed.qTP_ &&
+            row_executed.qAC_
+        ) {
             let tp_index =
-                statusData?.tpIndex_ ||
-                (statusData as { tpIndex?: number })?.tpIndex;
-            if (tp_index === undefined) tp_index = 0;
-
-            return {
-                exchange: {
-                    action: "TPRedeem",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qTP_ || 0
-                            : row_operation.params?.qTP_ || 0,
-                    name: settings.tokens.TP[tp_index].name,
-                    token: settings.tokens.TP[tp_index],
-                    icon: `TP_${tp_index}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.exchanged")
-                            : t("operations.actions.exchanging"),
-                },
-                receive: {
-                    action: "TPRedeem",
-                    amount:
-                        status === "executed"
-                            ? row_operation.executed?.qAC_ || 0
-                            : row_operation.params?.qACmin || 0,
-                    name:
-                        (settings.tokens.CA as TokenConfig[])[caIndex]?.name ||
-                        "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title:
-                        status === "executed"
-                            ? t("operations.actions.received")
-                            : t("operations.actions.receiving"),
-                },
-            };
-        } else if (row_operation.operation === "Transfer") {
-            const tokenParam = row_operation.params?.token;
-            if (!tokenParam) return undefined;
-
-            const token_info = getTokenInfo(tokenParam);
-            if (!token_info) return undefined;
-
-            return {
-                exchange: {
-                    action: "Transfer",
-                    amount: row_operation.params?.amount || 0,
-                    name: token_info.name,
-                    token: token_info.token,
-                    icon: tokenParam,
-                    title:
-                        status === "executed"
-                            ? "TRANSFERRED"
-                            : t("operations.actions.transfer"),
-                },
-                receive: {
-                    action: "Transfer",
-                    amount: row_operation.params?.amount || 0,
-                    name: token_info.name,
-                    token: token_info.token,
-                    icon: tokenParam,
-                    title:
-                        status === "executed"
-                            ? "TRANSFERRED"
-                            : t("operations.actions.transfer"),
-                },
-            };
-        } else if (row_operation.operation === "ERROR") {
-            return {
-                exchange: {
-                    action: "Error",
-                    amount: 0,
-                    name: "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title: "Revert",
-                },
-                receive: {
-                    action: "Error",
-                    amount: 0,
-                    name: "",
-                    token: (settings.tokens.CA as TokenConfig[])[caIndex],
-                    icon: `CA_${caIndex}`,
-                    title: "Revert",
-                },
-            };
-        } else {
-            console.warn("CAN'T OPERATE: " + row_operation.operation);
-            return undefined;
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.TP[tp_index]?.name;
+            receiveTokenName = settings.tokens.CA[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qAC_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.CA[caIndex];
+        } else if (
+            row_operation["operation"] === "TCMint" &&
+            row_executed &&
+            row_executed.qTC_ &&
+            row_executed.qAC_
+        ) {
+            exchangeTokenName = settings.tokens.CA[caIndex]?.name;
+            receiveTokenName = settings.tokens.TC[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTC_),
+                BigInt(row_executed.qAC_),
+                "halfUp"
+            );
+            currency = `${exchangeTokenName}/${receiveTokenName}`;
+            token = settings.tokens.TC[caIndex];
+        } else if (
+            row_operation["operation"] === "TCRedeem" &&
+            row_executed &&
+            row_executed.qTC_ &&
+            row_executed.qAC_
+        ) {
+            exchangeTokenName = settings.tokens.TC[caIndex]?.name;
+            receiveTokenName = settings.tokens.CA[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTC_),
+                BigInt(row_executed.qAC_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.CA[caIndex];
+        } else if (
+            row_operation["operation"] === "TPSwapForTP" &&
+            row_executed &&
+            row_executed.qTPfrom_ &&
+            row_executed.qTPto_
+        ) {
+            const sd = row_executed as
+                | {
+                      tpFromIndex_?: number;
+                      tpFromIndex?: number;
+                      tpToIndex_?: number;
+                      tpToIndex?: number;
+                  }
+                | undefined;
+            const tp_from_index: number =
+                sd?.tpFromIndex_ ?? sd?.tpFromIndex ?? 0;
+            const tp_to_index: number = sd?.tpToIndex_ ?? sd?.tpToIndex ?? 0;
+            exchangeTokenName = settings.tokens.TP[tp_from_index]?.name;
+            receiveTokenName = settings.tokens.TP[tp_to_index]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTPfrom_),
+                BigInt(row_executed.qTPto_),
+                "halfUp"
+            );
+            currency = `${exchangeTokenName}/${receiveTokenName}`;
+            token = settings.tokens.TP[tp_from_index];
+        } else if (
+            row_operation["operation"] === "TCSwapForTP" &&
+            row_executed &&
+            row_executed.qTC_ &&
+            row_executed.qTP_
+        ) {
+            let tp_index =
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.TC[caIndex]?.name;
+            receiveTokenName = settings.tokens.TP[tp_index]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qTC_),
+                "halfUp"
+            );
+            currency = `${exchangeTokenName}/${receiveTokenName}`;
+            token = settings.tokens.TP[tp_index];
+        } else if (
+            row_operation["operation"] === "TPSwapForTC" &&
+            row_executed &&
+            row_executed.qTP_ &&
+            row_executed.qTC_
+        ) {
+            let tp_index =
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.TP[tp_index]?.name;
+            receiveTokenName = settings.tokens.TC[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qTC_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.TC[caIndex];
+        } else if (
+            row_operation["operation"] === "TCandTPRedeem" &&
+            row_executed &&
+            row_executed.qTC_ &&
+            row_executed.qACtoRedeemTC_
+        ) {
+            exchangeTokenName = settings.tokens.TC[caIndex]?.name;
+            receiveTokenName = settings.tokens.CA[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTC_),
+                BigInt(row_executed.qACtoRedeemTC_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.CA[caIndex];
+        } else if (
+            row_operation["operation"] === "TCandTPMint" &&
+            row_executed &&
+            row_executed.qACtoMintTP_ &&
+            row_executed.qTP_
+        ) {
+            let tp_index =
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.CA[caIndex]?.name;
+            receiveTokenName = settings.tokens.TP[tp_index]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qACtoMintTP_),
+                "halfUp"
+            );
+            currency = `${exchangeTokenName}/${receiveTokenName}`;
+            token = settings.tokens.TP[tp_index];
         }
-    }
-    const getErrorMessage = (
-        error: string | number | null | undefined
-    ): string => {
-        switch (error) {
-            case "qAC below minimum required":
-                return `${(settings.tokens.CA as TokenConfig[])[0]?.name || ""} ${t("operations.errors.qACBelow")} `;
-            case "Insufficient qac sent":
-                return `${(settings.tokens.CA as TokenConfig[])[0]?.name || ""} ${t("operations.errors.insufficientQAC1")} ${(settings.tokens.CA as TokenConfig[])[0]?.name || ""} ${t("operations.errors.insufficientQAC2")}`;
-            case "Low coverage":
-                return t("operations.errors.lowCoverage");
-            case "Invalid Flux Capacitor Operation":
-                return t("operations.errors.fluxCapacitor");
-            case "":
-                return t("operations.errors.noMessage");
-            case " ":
-                return t("operations.errors.noMessage");
-            case 0:
-                return t("operations.errors.noMessage");
-            case "null":
-                return t("operations.errors.noMessage");
-            default:
-                return String(error);
+        return { value, currency, token };
+    }, []);
+    const getPriceAnotherToken = useCallback((row_operation: OperationData) => {
+        let value: bigint | null = null;
+        let currency: string | null = null;
+        const caIndex = row_operation["bucket_index"] ?? 0;
+        const row_executed = row_operation.executed;
+        let exchangeTokenName: string | null = null;
+        let receiveTokenName: string | null = null;
+        let token: TokenConfig | null = null;
+        if (
+            row_operation["operation"] === "TCandTPRedeem" &&
+            row_executed &&
+            row_executed.qTP_ &&
+            row_executed.qACtoRedeemTP_
+        ) {
+            let tp_index =
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.TP[tp_index]?.name;
+            receiveTokenName = settings.tokens.CA[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTP_),
+                BigInt(row_executed.qACtoRedeemTP_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.CA[caIndex];
+        } else if (
+            row_operation["operation"] === "TCandTPMint" &&
+            row_executed &&
+            row_executed.qACtoMintTC_ &&
+            row_executed.qTC_
+        ) {
+            let tp_index =
+                row_executed?.tpIndex_ ||
+                (row_executed as { tpIndex?: number })?.tpIndex;
+            tp_index = tp_index ?? 0;
+            exchangeTokenName = settings.tokens.TC[caIndex]?.name;
+            receiveTokenName = settings.tokens.CA[caIndex]?.name;
+            value = wadDiv(
+                BigInt(row_executed.qTC_),
+                BigInt(row_executed.qACtoMintTC_),
+                "halfUp"
+            );
+            currency = `${receiveTokenName}/${exchangeTokenName}`;
+            token = settings.tokens.TC[caIndex];
         }
-    };
+        return { value, currency, token };
+    }, []);
+    const getTransferAction = useCallback(
+        (row_operation: OperationData) => {
+            if (
+                row_operation.params?.sender?.toLowerCase() ===
+                address?.toLowerCase()
+            ) {
+                return t("operations.actions.destination");
+            } else {
+                return t("operations.actions.origin");
+            }
+        },
+        [t, address]
+    );
+    const getTransferAddress = useCallback(
+        (row_operation: OperationData) => {
+            if (
+                row_operation.params?.sender?.toLowerCase() ===
+                address?.toLowerCase()
+            ) {
+                // return truncateAddress(row_operation['params']['recipient'].toLowerCase())
+                return row_operation.params?.recipient?.toLowerCase() || "";
+            } else {
+                //return truncateAddress(row_operation['params']['sender'].toLowerCase())
+                return row_operation.params?.sender?.toLowerCase() || "";
+            }
+        },
+        [address]
+    );
+    const getStatus = useCallback(
+        (row_operation: OperationData) => {
+            const confirmedBlocks = BigInt(10);
+            switch (row_operation["status"]) {
+                case -4:
+                    return t("operations.actions.statusFailed");
+                case -3:
+                    return t("operations.actions.statusFailed");
+                case -2:
+                    return t("operations.actions.statusFailed");
+                case -1:
+                    return t("operations.actions.statusFailed");
+                case 0:
+                    if (
+                        row_operation["params"] &&
+                        BigInt(blockNumber || 0) <
+                            BigInt(
+                                row_operation["params"]["blockNumber"] || 0
+                            ) +
+                                confirmedBlocks
+                    )
+                        return t("operations.actions.statusQueuing");
+                    else return t("operations.actions.statusQueued");
+                case 1:
+                    if (
+                        row_operation["executed"] &&
+                        BigInt(blockNumber || 0) <
+                            BigInt(
+                                row_operation["executed"]["blockNumber"] || 0
+                            ) +
+                                confirmedBlocks
+                    )
+                        return t("operations.actions.statusConfirming");
+                    else if (
+                        row_operation["operation"] === "Transfer" &&
+                        BigInt(blockNumber || 0) <
+                            BigInt(row_operation["blockNumber"] || 0) +
+                                confirmedBlocks
+                    )
+                        return t("operations.actions.statusConfirming");
+                    else return t("operations.actions.statusConfirmed");
+                default:
+                    return t("operations.actions.statusFailed");
+            }
+        },
+        [t, blockNumber]
+    );
+    const setStatusIcon = useCallback(
+        (status: string) => {
+            switch (status) {
+                case t("operations.actions.statusQueuing"):
+                    return "QUEUING";
+                case t("operations.actions.statusQueued"):
+                    return "QUEUED";
+                case t("operations.actions.statusConfirming"):
+                    return "CONFIRMING";
+                case t("operations.actions.statusConfirmed"):
+                    return "CONFIRMED";
+                case t("operations.actions.statusFailed"):
+                    return "FAILED";
+                default:
+                    return "FAILED";
+            }
+        },
+        [t]
+    );
+    const getAsset = useCallback((name: string) => {
+        if (name === "FeeToken") {
+            return {
+                image: <div className="icon-token-tf icon-token-modif" />,
+                color: "color-token-tf",
+                txt: "TF",
+            };
+        }
+        const match = name.match(/^(CA|TC|TP)_(\d+)$/);
+        if (match) {
+            const [, prefix, index] = match;
+            const prefixLower = prefix.toLowerCase();
+            const iconClass = `icon-token-${prefixLower}_${index} icon-token-modif`;
+            const color =
+                prefix === "CA"
+                    ? "color-token-tp"
+                    : prefix === "TC"
+                      ? "color-token-tc"
+                      : "color-token-tc";
+            return {
+                image: <div className={iconClass} />,
+                color,
+                txt: prefix,
+            };
+        }
+        console.warn("UNRECOGNIZED TOKEN: " + name);
+        return {
+            image: (
+                <div
+                    className="icon-token-MOC"
+                    style={{ display: "block", margin: "auto" }}
+                />
+            ),
+            color: "color-token-tp",
+            txt: "TP",
+        };
+    }, []);
     // Memoize the processed table data to avoid recalculating on every render
     const processedData = useMemo(() => {
         /*******************************sort descending by block number and then by operID***********************************/
@@ -588,7 +1459,7 @@ export default function LastOperations(props: LastOperationsProps) {
         const pre_datas: OperationData[] = sortedOperations.filter((data_j) => {
             return token !== "all" ? data_j.tokenInvolved === token : true;
         });
-        
+
         const received_row: TableRowData[] = [];
         pre_datas.forEach((data) => {
             const token = tokenExchange(data);
@@ -628,16 +1499,13 @@ export default function LastOperations(props: LastOperationsProps) {
                     "--"
                 ),
                 recipient:
-                    data.params?.recipient !== "--" ? (
-                        <Copy
-                            textToShow={TruncatedAddress(
-                                data.params?.recipient || ""
-                            )}
-                            textToCopy={data.params?.recipient || ""}
-                        />
-                    ) : (
-                        "--"
-                    ),
+                    data.params?.recipient !== "--"
+                        ? data.params?.recipient || ""
+                        : "--",
+                recipient_truncate:
+                    data.params?.recipient !== "--"
+                        ? TruncatedAddress(data.params?.recipient || "") || "--"
+                        : "--",
                 block: data["blockNumber"] || "--",
                 tx_hash_truncate: TruncatedAddress(data["hash"] || "") || "--",
                 tx_hash: data["hash"] || "--",
@@ -655,6 +1523,8 @@ export default function LastOperations(props: LastOperationsProps) {
                 executed_tx_hash: data.params?.hash || "--",
                 status: getStatus(data) || "--",
                 fee: getFee(data) || "--",
+                price: getPrice(data),
+                price_another_token: getPriceAnotherToken(data),
             };
 
             received_row.push({
@@ -669,12 +1539,17 @@ export default function LastOperations(props: LastOperationsProps) {
                                         <div className="lastOp__detail__label">
                                             {token.exchange.title}
                                         </div>
-                                        <div className="table-amount">
+                                        <div
+                                            className="table-amount"
+                                            data-testid="last-op-exchange-amount"
+                                        >
                                             {(() => {
                                                 const exchangeToken = token
                                                     .exchange
                                                     .token as TokenConfig;
-                                                return (
+                                                return token.exchange.amount == null ? (
+                                                    "--"
+                                                ) : (
                                                     <PrecisionNumbers
                                                         amount={BigInt(
                                                             token.exchange
@@ -682,10 +1557,14 @@ export default function LastOperations(props: LastOperationsProps) {
                                                         )}
                                                         token={exchangeToken}
                                                         decimals={
-                                                            exchangeToken.visibleDecimals ??
-                                                            2
+                                                            exchangeToken ===
+                                                            undefined
+                                                                ? 2
+                                                                : (exchangeToken.visibleDecimals ??
+                                                                  2)
                                                         }
                                                         i18n={i18n}
+                                                        compact={true}
                                                     />
                                                 );
                                             })()}
@@ -723,21 +1602,32 @@ export default function LastOperations(props: LastOperationsProps) {
                                             <div className="lastOp__detail__label">
                                                 {token.receive.title}
                                             </div>
-                                            <div className="lastOp__detail__amount">
+                                            <div
+                                                className="lastOp__detail__amount"
+                                                data-testid="last-op-receive-amount"
+                                            >
                                                 {(() => {
                                                     const receiveToken = token
                                                         .receive
                                                         .token as TokenConfig;
-                                                    return PrecisionNumbers({
-                                                        amount: BigInt(
-                                                            token.receive.amount
-                                                        ),
-                                                        token: receiveToken,
-                                                        decimals:
-                                                            receiveToken.visibleDecimals ??
-                                                            2,
-                                                        i18n: i18n,
-                                                    });
+                                                    return token.receive
+                                                        .amount == null
+                                                        ? "--"
+                                                        : PrecisionNumbers({
+                                                              amount: BigInt(
+                                                                  token.receive
+                                                                      .amount
+                                                              ),
+                                                              token: receiveToken,
+                                                              decimals:
+                                                                  receiveToken ===
+                                                                  undefined
+                                                                      ? 2
+                                                                      : (receiveToken.visibleDecimals ??
+                                                                        2),
+                                                              i18n: i18n,
+                                                              compact: true,
+                                                          });
                                                 })()}
                                             </div>
                                         </div>
@@ -769,6 +1659,82 @@ export default function LastOperations(props: LastOperationsProps) {
                                 <div>
                                     <div className="lastOp__detail__label">
                                         {token.receive.title}
+                                    </div>
+                                    <br></br>
+                                    <div className="table-amount"> -- </div>
+                                </div>
+                                <div className="table-icon-name"></div>
+                            </Fragment>
+                        )}
+                    </>
+                ),
+                another: (
+                    <>
+                        {token.another.action !== "Transfer" &&
+                            token.another.action !== "Error" && (
+                                <Fragment>
+                                    <div className="lastOp__detail__item">
+                                        <div className="lastOpe_from_container">
+                                            <div className="lastOp__detail__label">
+                                                {token.another.title}
+                                            </div>
+                                            <div
+                                                className="lastOp__detail__amount"
+                                                data-testid="last-op-another-amount"
+                                            >
+                                                {(() => {
+                                                    const receiveToken = token
+                                                        .another
+                                                        .token as TokenConfig;
+                                                    return token.another
+                                                        .amount == null
+                                                        ? "--"
+                                                        : PrecisionNumbers({
+                                                              amount: BigInt(
+                                                                  token.another
+                                                                      .amount
+                                                              ),
+                                                              token: receiveToken,
+                                                              decimals:
+                                                                  receiveToken ===
+                                                                  undefined
+                                                                      ? 2
+                                                                      : (receiveToken.visibleDecimals ??
+                                                                        2),
+                                                              i18n: i18n,
+                                                              compact: true,
+                                                          });
+                                                })()}
+                                            </div>
+                                        </div>
+                                        <div className="lastOp__detail__token__container">
+                                            {getAsset(token.another.icon).image}
+                                            <div className="lastOp__detail__token__ticker">
+                                                {token.another.name}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Fragment>
+                            )}
+                        {token.another.action === "Transfer" && (
+                            <Fragment>
+                                <div className="lastOp__detail__item--double">
+                                    <div className="lastOp__detail__transfer">
+                                        <div className="lastOp__detail__label">
+                                            {getTransferAction(data)}
+                                        </div>
+                                        <div className="lastOp__detail__address">
+                                            {getTransferAddress(data)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </Fragment>
+                        )}
+                        {token.another.action === "Error" && (
+                            <Fragment>
+                                <div>
+                                    <div className="lastOp__detail__label">
+                                        {token.another.title}
                                     </div>
                                     <br></br>
                                     <div className="table-amount"> -- </div>
@@ -822,6 +1788,7 @@ export default function LastOperations(props: LastOperationsProps) {
                     <div className="lastOp__row">
                         <div className="LastOp__expand-collapse">
                             <ExpandIcon
+                                label={t("operationProgressList.openLink")}
                                 expanded={expandedKeys.includes(element.key)}
                                 onClick={() =>
                                     handleExpand(
@@ -832,15 +1799,44 @@ export default function LastOperations(props: LastOperationsProps) {
                             />
                         </div>
 
-                        <div className="LastOp__group__details">
-                            <div className="LastOp__divider"></div>
-                            <div className="LastOp__origin">
-                                {element.exchange}
-                            </div>
-                            <div className="LastOp__divider"></div>
-                            <div className="LastOp__destination">
-                                {element.receive}
-                            </div>
+                        <div
+                            className={`LastOp__group__details ${getDetailsLayoutClass(element.detail.event)}`}
+                        >
+                            <div className="LastOp__divider LastOp__divider--details-start"></div>
+                            {element.detail.event === "ERROR" ? (
+                                <div className="LastOp__revert">
+                                    <span className="table-amount">
+                                        {t(
+                                            "operations.errors.failedBeforeExecution"
+                                        )}
+                                    </span>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="LastOp__origin">
+                                        {element.exchange}
+                                        {element.detail.event ===
+                                            "TCandTPRedeem" && (
+                                            <>
+                                                <div className="LastOp__divider LastOp__divider--opaciti"></div>
+                                                {element.another}
+                                            </>
+                                        )}
+                                    </div>
+
+                                    <div className="LastOp__divider LastOp__divider--details-middle"></div>
+                                    <div className="LastOp__destination">
+                                        {element.receive}
+                                        {element.detail.event ===
+                                            "TCandTPMint" && (
+                                            <>
+                                                <div className="LastOp__divider LastOp__divider--opaciti"></div>
+                                                {element.another}
+                                            </>
+                                        )}
+                                    </div>
+                                </>
+                            )}
                         </div>
                         <div className="LastOp__group__dateStatus">
                             <div className="LastOp__divider"></div>
@@ -865,272 +1861,29 @@ export default function LastOperations(props: LastOperationsProps) {
                 ),
             } as TableRowData);
         });
-        
+
         return data;
-    }, [dataJson.operations, token, i18n.language, t, expandedKeys, address, blockNumber]);
-    
-    const tableColumns = useMemo(() => (columns || []).map((item) => ({ ...item })), [columns]);
-    /*useEffect(() => {
-        setTimeout(() => setLoadingSke(false), timeSke);
-    }, [auth]);*/
-    function TruncatedAddress(address: string, length = 6) {
-        if (!address) return "";
+    }, [
+        dataJson.operations,
+        token,
+        i18n,
+        t,
+        expandedKeys,
+        getErrorMessage,
+        getFee,
+        getStatus,
+        getTransferAction,
+        getTransferAddress,
+        handleExpand,
+        setStatusIcon,
+        tokenExchange,
+        TruncatedAddress,
+        getAsset,
+        getDetailsLayoutClass,
+        getPrice,
+        getPriceAnotherToken,
+    ]);
 
-        return (
-            address.substring(0, length + 2) +
-            "…" +
-            address.substring(address.length - length)
-        );
-    }
-    function getFee(row_operation: OperationData) {
-        const fee: { amount: bigint; token: string | null; decimals: number } =
-            { amount: 0n, token: null, decimals: 18 };
-        const caIndex = row_operation["bucket_index"];
-
-        if (
-            row_operation["executed"] &&
-            row_operation["executed"]["qFeeToken_"]
-        ) {
-            const qFeeToken = BigInt(row_operation["executed"]["qFeeToken_"]);
-            const qFeeTokenVendorMarkup = BigInt(
-                row_operation["executed"]["qFeeTokenVendorMarkup_"] || "0"
-            );
-
-            fee["amount"] = qFeeToken + qFeeTokenVendorMarkup;
-            fee["token"] = "TF";
-            fee["decimals"] = settings.tokens.TF[0].decimals;
-        }
-
-        if (
-            row_operation["executed"] &&
-            row_operation["executed"]["qACfee_"] &&
-            fee["amount"] === 0n
-        ) {
-            const qACfee = BigInt(row_operation["executed"]["qACfee_"]);
-
-            const qACVendorMarkup = BigInt(
-                row_operation["executed"]["qACVendorMarkup_"] || "0"
-            );
-
-            fee["amount"] = qACfee + qACVendorMarkup;
-            fee["token"] = `CA_${caIndex}`;
-            fee["decimals"] =
-                (settings.tokens.CA as TokenConfig[])[caIndex]?.decimals || 18;
-        }
-
-        if (fee["amount"] > 0n) {
-            return (
-                <div className="LastOp__expanded__fee">
-                    {/* <span className="value"> */}
-                    {PrecisionNumbers({
-                        amount: fee["amount"],
-                        token: TokenSettings(fee["token"] || ""),
-                        decimals: 6,
-                        i18n: i18n,
-                    })}
-                    {/* </span> */}
-                    <span className="token">
-                        {"  "}
-                        {"  "}
-                        {t(`exchange.tokens.${fee["token"]}.abbr`, {
-                            ns: ns,
-                        })}{" "}
-                    </span>
-                </div>
-            );
-        } else {
-            return "--";
-        }
-    }
-    function getTransferAction(row_operation: OperationData) {
-        if (
-            row_operation.params?.sender?.toLowerCase() ===
-            address?.toLowerCase()
-        ) {
-            return t("operations.actions.destination");
-        } else {
-            return t("operations.actions.origin");
-        }
-    }
-    /*
-    function truncateAddress(address) {
-        if (address === "") return "";
-        return (
-            address.substring(0, 6) +
-            "..." +
-            address.substring(address.length - 4, address.length)
-        );
-    }*/
-    function getTransferAddress(row_operation: OperationData) {
-        if (
-            row_operation.params?.sender?.toLowerCase() ===
-            address?.toLowerCase()
-        ) {
-            // return truncateAddress(row_operation['params']['recipient'].toLowerCase())
-            return row_operation.params?.recipient?.toLowerCase() || "";
-        } else {
-            //return truncateAddress(row_operation['params']['sender'].toLowerCase())
-            return row_operation.params?.sender?.toLowerCase() || "";
-        }
-    }
-    function getStatus(row_operation: OperationData) {
-        const confirmedBlocks = BigInt(10);
-        switch (row_operation["status"]) {
-            case -4:
-                return t("operations.actions.statusFailed");
-            case -3:
-                return t("operations.actions.statusFailed");
-            case -2:
-                return t("operations.actions.statusFailed");
-            case -1:
-                return t("operations.actions.statusFailed");
-            case 0:
-                if (
-                    row_operation["params"] &&
-                    BigInt(blockNumber || 0) <
-                        BigInt(row_operation["params"]["blockNumber"] || 0) +
-                            confirmedBlocks
-                )
-                    return t("operations.actions.statusQueuing");
-                else return t("operations.actions.statusQueued");
-            case 1:
-                if (
-                    row_operation["executed"] &&
-                    BigInt(blockNumber || 0) <
-                        BigInt(row_operation["executed"]["blockNumber"] || 0) +
-                            confirmedBlocks
-                )
-                    return t("operations.actions.statusConfirming");
-                else if (
-                    row_operation["operation"] === "Transfer" &&
-                    BigInt(blockNumber || 0) <
-                        BigInt(row_operation["blockNumber"] || 0) +
-                            confirmedBlocks
-                )
-                    return t("operations.actions.statusConfirming");
-                else return t("operations.actions.statusConfirmed");
-            default:
-                return t("operations.actions.statusFailed");
-        }
-    }
-    function getTokenInfo(token: string) {
-        switch (token) {
-            case "CA_0":
-                return {
-                    name: (settings.tokens.CA as TokenConfig[])[0]?.name || "",
-                    token: (settings.tokens.CA as TokenConfig[])[0],
-                };
-            case "CA_1":
-                return {
-                    name: (settings.tokens.CA as TokenConfig[])[1]?.name || "",
-                    token: (settings.tokens.CA as TokenConfig[])[1],
-                };
-            case "TC_0":
-                return {
-                    name: settings.tokens.TC[0].name,
-                    token: settings.tokens.TC[0],
-                };
-            case "TC_1":
-                return {
-                    name: settings.tokens.TC[1].name,
-                    token: settings.tokens.TC[1],
-                };
-            case "TP_0":
-                return {
-                    name: settings.tokens.TP[0].name,
-                    token: settings.tokens.TP[0],
-                };
-            case "TP_1":
-                return {
-                    name: settings.tokens.TP[1].name,
-                    token: settings.tokens.TP[1],
-                };
-            case "FeeToken":
-                return {
-                    name: settings.tokens.TF[0].name,
-                    token: settings.tokens.TF[0],
-                };
-            default:
-                console.warn("UNRECOGNIZED TOKEN: " + token);
-                return undefined;
-        }
-    }
-
-    function setStatusIcon(status: string) {
-        switch (status) {
-            case t("operations.actions.statusQueuing"):
-                return "QUEUING";
-            case t("operations.actions.statusQueued"):
-                return "QUEUED";
-            case t("operations.actions.statusConfirming"):
-                return "CONFIRMING";
-            case t("operations.actions.statusConfirmed"):
-                return "CONFIRMED";
-            case t("operations.actions.statusFailed"):
-                return "FAILED";
-            default:
-                return "FAILED";
-        }
-    }
-
-    function getAsset(name: string) {
-        switch (name) {
-            case "CA_0":
-                return {
-                    image: <div className="icon-token-ca_0 icon-token-modif" />,
-                    color: "color-token-tp",
-                    txt: "CA",
-                };
-            case "CA_1":
-                return {
-                    image: <div className="icon-token-ca_1 icon-token-modif" />,
-                    color: "color-token-tp",
-                    txt: "CA",
-                };
-            case "TC_0":
-                return {
-                    image: <div className="icon-token-tc_0 icon-token-modif" />,
-                    color: "color-token-tc",
-                    txt: "TC",
-                };
-            case "TC_1":
-                return {
-                    image: <div className="icon-token-tc_1 icon-token-modif" />,
-                    color: "color-token-tc",
-                    txt: "TC",
-                };
-            case "TP_0":
-                return {
-                    image: <div className="icon-token-tp_0 icon-token-modif" />,
-                    color: "color-token-tc",
-                    txt: "TP",
-                };
-            case "TP_1":
-                return {
-                    image: <div className="icon-token-tp_1 icon-token-modif" />,
-                    color: "color-token-tc",
-                    txt: "TP",
-                };
-            case "FeeToken":
-                return {
-                    image: <div className="icon-token-tf icon-token-modif" />,
-                    color: "color-token-tf",
-                    txt: "TF",
-                };
-            default:
-                console.warn("UNRECOGNIZED TOKEN: " + name);
-                return {
-                    image: (
-                        <div
-                            className="icon-token-MOC"
-                            style={{ display: "block", margin: "auto" }}
-                        />
-                    ),
-                    color: "color-token-tp",
-                    txt: "TP",
-                };
-        }
-    }
     const showModal = () => {
         setQueueModal(true);
     };
@@ -1166,48 +1919,60 @@ export default function LastOperations(props: LastOperationsProps) {
             </div>
             {ready || processedData.length > 0 ? (
                 <>
-                    <Table
-                        className={
-                            "vertical-middle custom-border-spacing-table custom-table"
+                    <DataTable
+                        testId="last-operations-table"
+                        className="last-operations-table"
+                        label={t("operations.sectionTitle")}
+                        emptyText={t("operations.empty")}
+                        items={isConnected ? processedData : []}
+                        rowKey={(record) => record.key}
+                        rowTestId={(_record, index) =>
+                            `last-operations-row-${index}`
                         }
-                        showHeader={false}
-                        expandable={{
-                            expandedRowKeys: expandedKeys,
-                            onExpand: handleExpand,
-                            expandedRowRender: (record) => (
+                        renderRow={(record) => record.renderRow}
+                        expandedRow={{
+                            isExpanded: (record) =>
+                                expandedKeys.includes(record.key),
+                            render: (record) => (
                                 <div className="table-expanded-row">
                                     {record.description}
                                 </div>
                             ),
-                            expandIconColumnIndex: -1, // Hide default expansion icon cell
                         }}
                         pagination={{
-                            pageSize: pageSize,
-                            position: ["bottomRight"],
-                            defaultCurrent: 1,
-                            onChange: onChange,
-                            total: totalTable,
-                            pageSizeOptions: [10, 20, 50, 100],
-                            showSizeChanger: true,
-                            onShowSizeChange: (current, pageSize) => {
-                                setPageSize(pageSize);
+                            pageSize,
+                            remote: {
+                                page: current,
+                                total: totalTable,
+                                onChange,
                             },
-                            locale: {
-                                items_per_page: t(
-                                    "operations.table.itemsPerPage",
-                                    { ns: ns }
-                                ),
+                            labels: {
+                                navigation: t("common.dataTable.pagination"),
+                                previous: t("common.dataTable.previous"),
+                                next: t("common.dataTable.next"),
+                                page: (page) =>
+                                    t("common.dataTable.page", { page }),
+                                range: (first, last, total) =>
+                                    t("common.dataTable.range", {
+                                        first,
+                                        last,
+                                        total,
+                                    }),
+                                summary: (page, total) =>
+                                    t("common.dataTable.summary", {
+                                        page,
+                                        total,
+                                    }),
                             },
                         }}
-                        columns={tableColumns}
-                        dataSource={isConnected == true ? processedData : undefined}
-                        scroll={{ y: lastOperationsHeight }}
-                        style={{}}
-                        loading={!ready && processedData.length === 0}
                     />
                 </>
             ) : (
-                <Skeleton active={true} paragraph={{ rows: 4 }}></Skeleton>
+                <Skeleton
+                    variant="operations"
+                    active={true}
+                    paragraph={{ rows: 4 }}
+                ></Skeleton>
             )}
         </>
     );

@@ -1,21 +1,19 @@
-import { Modal } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { CheckStatusGlobal } from "../../helpers/checkStatus";
+import { invalidPriceBuckets } from "../../helpers/priceValidation";
 import { useProjectTranslation } from "../../helpers/translations";
-import settings from "../../settings/settings.json";
+import settings from "../../settings";
+import Modal from "../Modal";
 import GlobalStatusModal from "../Modals/GlobalStatus";
+import { PRICE_INVALID_STATUS_CODE } from "../Modals/GlobalStatus/bucket";
 import Buckets from "./buckets";
 import MultiCollateral from "./multicollateral";
 import TVL from "./tvl";
 
 export default function Performance(): JSX.Element {
     const space = "\u00A0";
-    const [statusLabel, setStatusLabel] = useState<string>("--");
-    const [statusText, setStatusText] = useState<string>("--");
-    const [statusLabelClass, setStatusLabelClass] = useState<string>("status-neutral");
-    const [statusCode, setStatusCode] = useState<number[]>([]);
     const [showGlobalStatusModal, setShowGlobalStatusModal] =
         useState<boolean>(false);
     const { t } = useProjectTranslation();
@@ -23,17 +21,44 @@ export default function Performance(): JSX.Element {
         useWalletContext();
     const { checkerStatus } = CheckStatusGlobal();
 
-    useEffect(() => {
-        if (contractProtocolStatus.data && userBalance.data) {
-            const { statusLabel, statusLabelClass, statusText, statusCode } =
-                checkerStatus();
-            setStatusLabel(statusLabel);
-            setStatusText(statusText);
-            setStatusLabelClass(statusLabelClass);
-            setStatusCode(statusCode);
+    const status = useMemo(() => {
+        if (!contractProtocolStatus.data || !userBalance.data) {
+            return {
+                statusLabel: "--",
+                statusLabelClass: "status-neutral",
+                statusText: "--",
+                statusCode: [],
+            };
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [contractProtocolStatus.data, userBalance.data]);
+
+        // Asumo que checkerStatus usa esas data internamente
+        const result = checkerStatus();
+
+        // Buckets with an invalid price can't operate, whatever the coverage:
+        // mark them with PRICE_INVALID_STATUS_CODE and override the summary.
+        const invalidBuckets = invalidPriceBuckets(
+            contractProtocolStatus.data,
+            { CA: settings.tokens.CA.length, TP: settings.tokens.TP.length },
+            contractProtocolStatus.isRetryingPeeks
+        );
+        if (!invalidBuckets.some(Boolean)) return result;
+
+        return {
+            ...result,
+            statusLabel: t("performance.status.statusTitlePriceInvalid"),
+            statusLabelClass: "status-negative",
+            statusText: t("performance.status.statusDescriptionPriceInvalid"),
+            statusCode: result.statusCode.map((code, caIndex) =>
+                invalidBuckets[caIndex] ? PRICE_INVALID_STATUS_CODE : code
+            ),
+        };
+    }, [
+        contractProtocolStatus.data,
+        contractProtocolStatus.isRetryingPeeks,
+        userBalance.data,
+        checkerStatus,
+        t,
+    ]);
 
     const showModal = (): void => {
         setShowGlobalStatusModal(true);
@@ -57,14 +82,14 @@ export default function Performance(): JSX.Element {
                             <div className="stat-icon">
                                 <div className="status-lights-container">
                                     <div
-                                        className={`icon-status-lights-lamp icon-status-lights-${statusLabelClass}`}
+                                        className={`icon-status-lights-lamp icon-status-lights-${status.statusLabelClass}`}
                                     ></div>
                                     <div className="icon-status-lights"></div>
                                 </div>
                                 <div
-                                    className={`stat-label  ${statusLabelClass}`}
+                                    className={`stat-label  ${status.statusLabelClass}`}
                                 >
-                                    {statusLabel}
+                                    {status.statusLabel}
                                     <div className="block-info">
                                         {t("performance.status.showingBlock")}
                                         {space}
@@ -76,7 +101,9 @@ export default function Performance(): JSX.Element {
                             </div>
                         </div>
                         <div className="coll-2">
-                            <div className="status-text">{statusText}</div>
+                            <div className="status-text">
+                                {status.statusText}
+                            </div>
                             <button
                                 className="aboutShowModal__button"
                                 onClick={showModal}
@@ -91,7 +118,7 @@ export default function Performance(): JSX.Element {
                                     title={t(
                                         "performance.detailedStatus.modalTitle"
                                     )}
-                                    width={505}
+                                    width={800}
                                     open={true}
                                     onCancel={hideModal}
                                     footer={null}
@@ -102,7 +129,7 @@ export default function Performance(): JSX.Element {
                                 >
                                     <GlobalStatusModal
                                         hideModal={hideModal}
-                                        statusCode={statusCode}
+                                        statusCode={status.statusCode || []}
                                     />
                                 </Modal>
                             )}

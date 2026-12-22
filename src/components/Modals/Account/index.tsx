@@ -1,7 +1,7 @@
-import Modal from "antd/lib/modal/Modal";
 import React, { Fragment } from "react";
 
 import Account from "../../Account";
+import Modal from "../../Modal";
 
 interface ModalAccountProps {
     show: boolean;

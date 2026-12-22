@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useWalletContext } from "../../../context/Wallet";
 import { pendingWithdrawalsFormat } from "../../../helpers/staking";
 import { useProjectTranslation } from "../../../helpers/translations";
-import settings from "../../../settings/settings.json";
+import settings from "../../../settings";
 import { PrecisionNumbers } from "../../PrecisionNumbers";
 
 interface WithdrawalStatus {
@@ -145,6 +145,7 @@ const Dashboard = (): JSX.Element => {
                             decimals: parseInt(t("staking.display_decimals")),
                             //numericLabelParams: {},
                             i18n: i18n,
+                            compact: true,
                         })}
                     </div>
                     <div className="stakingDash__data__label">
@@ -165,6 +166,7 @@ const Dashboard = (): JSX.Element => {
                             decimals: parseInt(t("staking.display_decimals")),
                             //numericLabelParams: {},
                             i18n: i18n,
+                            compact: true,
                         })}
                     </div>
                     <div className="stakingDash__data__label">
@@ -185,6 +187,7 @@ const Dashboard = (): JSX.Element => {
                             decimals: parseInt(t("staking.display_decimals")),
                             //numericLabelParams: {},
                             i18n: i18n,
+                            compact: true,
                         })}
                     </div>
                     <div className="stakingDash__data__label">
@@ -205,6 +208,7 @@ const Dashboard = (): JSX.Element => {
                             decimals: parseInt(t("staking.display_decimals")),
                             //numericLabelParams: {},
                             i18n: i18n,
+                            compact: true,
                         })}
                     </div>
                     <div className="stakingDash__data__label">
@@ -225,6 +229,7 @@ const Dashboard = (): JSX.Element => {
                             decimals: parseInt(t("staking.display_decimals")),
                             //numericLabelParams: {},
                             i18n: i18n,
+                            compact: true,
                         })}
                     </div>
                     <div className="stakingDash__data__label">

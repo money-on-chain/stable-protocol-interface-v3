@@ -1,5 +1,5 @@
 // src/hooks/userReadContracts.ts
-import type { PublicClient } from "viem";
+import { parseAbi, type PublicClient } from "viem";
 import { readContract } from "viem/actions";
 
 import { runMulticallSync } from "../backend/runMulticallSync";
@@ -7,6 +7,8 @@ import CollateralAsset from "../contracts/CollateralAsset.json";
 import CollateralToken from "../contracts/CollateralToken.json";
 import FeeToken from "../contracts/FeeToken.json";
 import IPriceProvider from "../contracts/IPriceProvider.json";
+import LendingManager from "../contracts/lending/LendingManager.json";
+import LendingReader from "../contracts/lending/LendingReader.json";
 import MocCACoinbase from "../contracts/MocCACoinbase.json";
 import MocCARC20 from "../contracts/MocCARC20.json";
 import MocMultiCollateralGuard from "../contracts/MocMultiCollateralGuard.json";
@@ -16,6 +18,7 @@ import DelayMachine from "../contracts/omoc/DelayMachine.json";
 import IERC20 from "../contracts/omoc/IERC20.json";
 import IncentiveV2 from "../contracts/omoc/IncentiveV2.json";
 import IRegistry from "../contracts/omoc/IRegistry.json";
+import OracleManager from "../contracts/omoc/OracleManager.json";
 import StakingMachine from "../contracts/omoc/StakingMachine.json";
 import Supporters from "../contracts/omoc/Supporters.json";
 import VestingFactory from "../contracts/omoc/VestingFactory.json";
@@ -24,8 +27,8 @@ import VetoMachine from "../contracts/omoc/VetoMachine.json";
 import VotingMachine from "../contracts/omoc/VotingMachine.json";
 import TokenMigrator from "../contracts/TokenMigrator.json";
 import TokenPegged from "../contracts/TokenPegged.json";
+import settings from "../settings";
 import omoc from "../settings/omoc/omoc.json";
-import settings from "../settings/settings.json";
 import type {
     Address,
     CallRequest,
@@ -34,7 +37,6 @@ import type {
     DContracts,
     MocAddressesData,
     RegistryAddressesData,
-    Settings,
     SyncMulticallInput,
 } from "../types/hooks";
 
@@ -52,6 +54,7 @@ const ABI_FeeToken = FeeToken.abi as readonly unknown[];
 const ABI_IERC20 = IERC20.abi as readonly unknown[];
 const ABI_IncentiveV2 = IncentiveV2.abi as readonly unknown[];
 const ABI_StakingMachine = StakingMachine.abi as readonly unknown[];
+const ABI_OracleManager = OracleManager.abi as readonly unknown[];
 const ABI_DelayMachine = DelayMachine.abi as readonly unknown[];
 const ABI_Supporters = Supporters.abi as readonly unknown[];
 const ABI_VestingFactory = VestingFactory.abi as readonly unknown[];
@@ -60,9 +63,16 @@ const ABI_VetoMachine = VetoMachine.abi as readonly unknown[];
 const ABI_VotingMachine = VotingMachine.abi as readonly unknown[];
 const ABI_TokenMigrator = TokenMigrator.abi as readonly unknown[];
 const ABI_TokenPegged = TokenPegged.abi as readonly unknown[];
+const ABI_LendingReader = LendingReader.abi as readonly unknown[];
+const ABI_LendingManager = LendingManager.abi as readonly unknown[];
+const ABI_MocAdapter = parseAbi([
+    "function getMocBuckets() view returns (address[])",
+    "function validateAndGetPACtp(address mocBucket, address tpToken) view returns (uint256 pACtp, address acToken)",
+]);
+const EVM_ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 
 /** onError handler used by some multicall entries */
-const onErrorTP = () => ({ value: null, canOperate: true });
+const onErrorTP = () => ({ value: null });
 
 /**
  * Read all protocol contracts/addresses based on settings + registry.
@@ -72,7 +82,7 @@ const readContracts = async (
     publicClient: PublicClient
 ): Promise<DContracts> => {
     // Settings slice used here with proper typing
-    const s = (settings as Settings).tokens;
+    const s = (settings).tokens;
     if (!s) return {};
 
     const contracts: DContracts = {
@@ -87,22 +97,214 @@ const readContracts = async (
         FC_MAX_OP_DIFFERENCE_PROVIDER: [],
         TP: [],
         PP_CA: [],
-        PP_TP: {} as Record<number, ContractInfo[]>,
+        PP_TP: {},
     };
+
+    // Single collateral (voting project) convenience
+    if (import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "voting") {
+        const tcAddress = import.meta.env.REACT_APP_CONTRACT_VETO_TC as
+            | Address
+            | undefined;
+        if (tcAddress) {
+            contracts.CollateralToken!.push({
+                address: tcAddress,
+                abi: ABI_CollateralToken,
+                name: "CollateralToken",
+                type: "",
+            });
+        }
+    }
+
+    // ---- Registry-based contracts ----
+    if (import.meta.env.REACT_APP_CONTRACT_IREGISTRY) {
+        contracts.IRegistry = {
+            address: import.meta.env.REACT_APP_CONTRACT_IREGISTRY as Address,
+            abi: IRegistry.abi,
+            name: "IRegistry",
+            type: "",
+        };
+
+        const registryAddr = await registryAddresses(
+            publicClient,
+            contracts.IRegistry
+        );
+
+        contracts.StakingMachine = {
+            address: registryAddr.data.MOC_STAKING_MACHINE,
+            abi: ABI_StakingMachine,
+            name: "StakingMachine",
+            type: "",
+        };
+
+        contracts.DelayMachine = {
+            address: registryAddr.data.MOC_DELAY_MACHINE,
+            abi: ABI_DelayMachine,
+            name: "DelayMachine",
+            type: "",
+        };
+
+        contracts.OracleManager = {
+            address: registryAddr.data.ORACLE_MANAGER_ADDR,
+            abi: ABI_OracleManager,
+            name: "OracleManager",
+            type: "",
+        };
+
+        contracts.Supporters = {
+            address: registryAddr.data.SUPPORTERS_ADDR,
+            abi: ABI_Supporters,
+            name: "Supporters",
+            type: "",
+        };
+
+        contracts.VestingFactory = {
+            address: registryAddr.data.MOC_VESTING_MACHINE,
+            abi: ABI_VestingFactory,
+            name: "VestingFactory",
+            type: "",
+        };
+
+        contracts.VotingMachine = {
+            address: registryAddr.data.MOC_VOTING_MACHINE,
+            abi: ABI_VotingMachine,
+            name: "VotingMachine",
+            type: "",
+        };
+
+        contracts.VetoMachine = {
+            address: registryAddr.data.MOC_VETO_MACHINE,
+            abi: ABI_VetoMachine,
+            name: "VetoMachine",
+            type: "",
+        };
+
+        contracts.TG = {
+            address: registryAddr.data.MOC_TOKEN,
+            abi: ABI_IERC20,
+            name: "TG",
+            type: "",
+        };
+
+        // Placeholder VestingMachine (address filled when user selects a vesting)
+        contracts.VestingMachine = {
+            address: "0x0000000000000000000000000000000000000000",
+            abi: ABI_VestingMachine,
+            name: "VestingMachine",
+            type: "",
+        };
+    }
+
+    // ---- Incentive V2 ----
+    if (import.meta.env.REACT_APP_CONTRACT_INCENTIVE_V2) {
+        contracts.IncentiveV2 = {
+            address: import.meta.env.REACT_APP_CONTRACT_INCENTIVE_V2 as Address,
+            abi: ABI_IncentiveV2,
+            name: "IncentiveV2",
+            type: "",
+        };
+    }
+
+    // If voting project, return contracts here because it does not use the price providers
+    if (import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "voting")
+        return contracts;
+
+    // The lendborrow project has no MoC V3 buckets. Discover its complete
+    // topology from LendingReader instead of falling through to the generic
+    // multi-collateral discovery below.
+    if (import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "lendborrow") {
+        const lendingReaderAddress = import.meta.env.REACT_APP_LENDING_READER as
+            | Address
+            | undefined;
+        if (!lendingReaderAddress) {
+            throw new Error("REACT_APP_LENDING_READER is required for lendborrow");
+        }
+
+        contracts.LendingReader = {
+            address: lendingReaderAddress,
+            abi: ABI_LendingReader,
+            name: "LendingReader",
+            type: "",
+        };
+
+        const lendingManagerAddress = (await readContract(publicClient, {
+            address: lendingReaderAddress,
+            abi: ABI_LendingReader,
+            functionName: "LENDING_MANAGER",
+        })) as Address;
+        contracts.LendingManager = {
+            address: lendingManagerAddress,
+            abi: ABI_LendingManager,
+            name: "LendingManager",
+            type: "",
+        };
+
+        const [poolsCount, lendingAdapterAddress] = await Promise.all([
+            readContract(publicClient, {
+                address: lendingManagerAddress,
+                abi: ABI_LendingManager,
+                functionName: "getPoolsCount",
+            }) as Promise<bigint>,
+            readContract(publicClient, {
+                address: lendingManagerAddress,
+                abi: ABI_LendingManager,
+                functionName: "mocAdapter",
+            }) as Promise<Address>,
+        ]);
+        contracts.LendingAdapter = {
+            address: lendingAdapterAddress,
+            abi: ABI_MocAdapter,
+            name: "LendingAdapter",
+            type: "",
+        };
+
+        const [tpAddresses, mocBuckets] = await Promise.all([
+            Promise.all(
+                Array.from({ length: Number(poolsCount) }, (_, index) =>
+                    readContract(publicClient, {
+                        address: lendingManagerAddress,
+                        abi: ABI_LendingManager,
+                        functionName: "poolsList",
+                        args: [BigInt(index)],
+                    }) as Promise<Address>
+                )
+            ),
+            readContract(publicClient, {
+                address: lendingAdapterAddress,
+                abi: ABI_MocAdapter,
+                functionName: "getMocBuckets",
+            }) as Promise<readonly Address[]>,
+        ]);
+
+        contracts.TP = tpAddresses.map((address) => ({
+            address,
+            abi: ABI_TokenPegged,
+            name: "TP",
+            type: "",
+        }));
+        contracts.Moc = mocBuckets.map((address) => ({
+            address,
+            abi: [],
+            name: "MocV1",
+            type: "coinbase",
+        }));
+
+        return contracts;
+    }
 
     // ---- Price Providers (CA/USD) from env (comma-separated) ----
     const ppcaRaw = import.meta.env.REACT_APP_CONTRACT_PRICE_PROVIDER_CA as
         | string
         | undefined;
-    const ppca: Address[] = ppcaRaw ? (ppcaRaw.split(",") as Address[]) : [];
+    // Validate each address before using it as a contract target
+    const ppca: Address[] = ppcaRaw
+        ? (ppcaRaw
+              .split(",")
+              .filter((a) => EVM_ADDR_RE.test(a.trim())) as Address[])
+        : [];
 
     for (let ca = 0; ca < s.CA.length; ca++) {
         const ppAddr = ppca[ca];
         if (!ppAddr) continue;
-        console.warn(
-            `Price Provider Pair ${s.CA[ca].name}/USD Contract... address: `,
-            ppAddr
-        );
         const pp: ContractInfo = {
             address: ppAddr,
             abi: ABI_IPriceProvider,
@@ -114,10 +316,6 @@ const readContracts = async (
 
     // ---- Price Provider for COINBASE (single) ----
     if (import.meta.env.REACT_APP_CONTRACT_PRICE_PROVIDER_COINBASE) {
-        console.warn(
-            `Price Provider ${s.COINBASE[0].name} Contract... address: `,
-            import.meta.env.REACT_APP_CONTRACT_PRICE_PROVIDER_COINBASE
-        );
         contracts.PP_COINBASE = {
             address: import.meta.env
                 .REACT_APP_CONTRACT_PRICE_PROVIDER_COINBASE as Address,
@@ -129,10 +327,6 @@ const readContracts = async (
 
     // ---- MultiCollateral Guard (discover buckets) ----
     if (import.meta.env.REACT_APP_CONTRACT_MULTICOLLATERAL_GUARD) {
-        console.warn(
-            "MocMultiCollateralGuard Contract... address: ",
-            import.meta.env.REACT_APP_CONTRACT_MULTICOLLATERAL_GUARD
-        );
         contracts.MocMultiCollateralGuard = {
             address: import.meta.env
                 .REACT_APP_CONTRACT_MULTICOLLATERAL_GUARD as Address,
@@ -154,9 +348,6 @@ const readContracts = async (
             const isCoinbase = caType === "coinbase";
             const mocAbi = isCoinbase ? ABI_MocCACoinbase : ABI_MocCARC20;
 
-            console.warn("Moc Contract... address: ", bucketAddr);
-
-            // `contractMocType` is used later by mocAddresses
             const moc: ContractInfo & { contractMocType?: string } = {
                 address: bucketAddr,
                 abi: mocAbi,
@@ -177,10 +368,6 @@ const readContracts = async (
                             mocAddr.data.acToken!.toLowerCase()
                     )
                 ) {
-                    console.warn(
-                        `${s.CA[ca].name} Token Contract... address: `,
-                        mocAddr.data.acToken
-                    );
                     contracts.CA!.push({
                         address: mocAddr.data.acToken,
                         abi: ABI_CollateralAsset,
@@ -192,6 +379,7 @@ const readContracts = async (
 
             // TP list (via pegContainer/peggedTokenIndex)
             const tpAddresses: Address[] = [];
+
             for (let tp = 0; tp < s.TP.length; tp++) {
                 const tpAddress = (await readContract(publicClient, {
                     address: moc.address,
@@ -226,12 +414,8 @@ const readContracts = async (
                 if (!tpAddresses.includes(tpAddress))
                     tpAddresses.push(tpAddress);
 
-                console.warn(
-                    `Reading Price Provider Pair ${s.TP[tp].name}/${s.CA[ca].name} Contract... address: `,
-                    tpItem[1]
-                );
-
                 if (!contracts.PP_TP![ca]) contracts.PP_TP![ca] = [];
+
                 contracts.PP_TP![ca].push({
                     address: tpItem[1],
                     abi: ABI_IPriceProvider,
@@ -240,10 +424,6 @@ const readContracts = async (
                 });
             }
 
-            console.warn(
-                "Collateral Token Contract... address: ",
-                mocAddr.data.tcToken
-            );
             contracts.CollateralToken!.push({
                 address: mocAddr.data.tcToken,
                 abi: ABI_CollateralToken,
@@ -251,10 +431,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "Moc Vendors Contract... address: ",
-                mocAddr.data.mocVendors
-            );
             contracts.MocVendors!.push({
                 address: mocAddr.data.mocVendors,
                 abi: ABI_MocVendors,
@@ -262,10 +438,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "MocQueue Contract... address: ",
-                mocAddr.data.mocQueue
-            );
             contracts.MocQueue!.push({
                 address: mocAddr.data.mocQueue,
                 abi: ABI_MocQueue,
@@ -273,10 +445,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "FeeToken Contract... address: ",
-                mocAddr.data.feeToken
-            );
             contracts.FeeToken!.push({
                 address: mocAddr.data.feeToken,
                 abi: ABI_FeeToken,
@@ -284,10 +452,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "Fee Token PP Contract... address: ",
-                mocAddr.data.feeTokenPriceProvider
-            );
             contracts.PP_FeeToken!.push({
                 address: mocAddr.data.feeTokenPriceProvider,
                 abi: ABI_IPriceProvider,
@@ -295,10 +459,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "FC_MAX_ABSOLUTE_OP_PROVIDER Contract... address: ",
-                mocAddr.data.maxAbsoluteOpProvider
-            );
             contracts.FC_MAX_ABSOLUTE_OP_PROVIDER!.push({
                 address: mocAddr.data.maxAbsoluteOpProvider,
                 abi: ABI_IPriceProvider,
@@ -306,10 +466,6 @@ const readContracts = async (
                 type: "",
             });
 
-            console.warn(
-                "FC_MAX_OP_DIFFERENCE_PROVIDER Contract... address: ",
-                mocAddr.data.maxOpDiffProvider
-            );
             contracts.FC_MAX_OP_DIFFERENCE_PROVIDER!.push({
                 address: mocAddr.data.maxOpDiffProvider,
                 abi: ABI_IPriceProvider,
@@ -318,14 +474,9 @@ const readContracts = async (
             });
 
             // After iterating CA buckets, export TP token contracts
-            // (once per bucket iteration, but we can export after loop — kept here for clarity)
             for (let tp = 0; tp < s.TP.length; tp++) {
                 const tpAddr = tpAddresses[tp];
                 if (!tpAddr) continue;
-                console.warn(
-                    `${s.TP[tp].name} Token Contract... address: `,
-                    tpAddr
-                );
                 contracts.TP!.push({
                     address: tpAddr,
                     abi: ABI_TokenPegged,
@@ -336,138 +487,36 @@ const readContracts = async (
         }
     }
 
-    // Single collateral (voting project) convenience
-    if (import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "voting") {
-        const tcAddress = import.meta.env.REACT_APP_CONTRACT_VETO_TC as
-            | Address
-            | undefined;
-        if (tcAddress) {
-            console.warn("Collateral Token Contract... address: ", tcAddress);
-            contracts.CollateralToken!.push({
-                address: tcAddress,
-                abi: ABI_CollateralToken,
-                name: "CollateralToken",
-                type: "",
+    // ---- Custom price providers (pair:ppAddress[:tokenAddress],...) ----
+    // Format: "MOC/USD:0xPPAddress:0xTokenAddress" (token address is optional)
+    const ppCustomRaw = import.meta.env
+        .REACT_APP_CONTRACT_PRICE_PROVIDER_CUSTOM as string | undefined;
+    if (ppCustomRaw) {
+        contracts.PP_CUSTOM = [];
+        contracts.CUSTOM_TOKENS = [];
+        for (const entry of ppCustomRaw.split(",")) {
+            const parts = entry.split(":");
+            // parts[0] = pair, parts[1] = PP address, parts[2] = token address (optional)
+            if (parts.length < 2) continue;
+            const pair = parts[0].trim();
+            const ppAddr = parts[1].trim();
+            const tokenAddr = parts[2]?.trim();
+            if (!pair || !EVM_ADDR_RE.test(ppAddr)) continue;
+            contracts.PP_CUSTOM.push({
+                address: ppAddr as Address,
+                abi: ABI_IPriceProvider,
+                name: pair,
+                type: "custom",
             });
+            if (tokenAddr && EVM_ADDR_RE.test(tokenAddr)) {
+                contracts.CUSTOM_TOKENS.push({
+                    address: tokenAddr as Address,
+                    abi: IERC20.abi,
+                    name: pair,
+                    type: "custom",
+                });
+            }
         }
-    }
-
-    // ---- Registry-based contracts ----
-    if (import.meta.env.REACT_APP_CONTRACT_IREGISTRY) {
-        console.warn(
-            "IRegistry Contract... address: ",
-            import.meta.env.REACT_APP_CONTRACT_IREGISTRY
-        );
-        contracts.IRegistry = {
-            address: import.meta.env.REACT_APP_CONTRACT_IREGISTRY as Address,
-            abi: IRegistry.abi as readonly unknown[],
-            name: "IRegistry",
-            type: "",
-        };
-
-        const registryAddr = await registryAddresses(
-            publicClient,
-            contracts.IRegistry
-        );
-
-        console.warn(
-            "StakingMachine Contract... address: ",
-            registryAddr.data.MOC_STAKING_MACHINE
-        );
-        contracts.StakingMachine = {
-            address: registryAddr.data.MOC_STAKING_MACHINE,
-            abi: ABI_StakingMachine,
-            name: "StakingMachine",
-            type: "",
-        };
-
-        console.warn(
-            "Delay Machine Contract... address: ",
-            registryAddr.data.MOC_DELAY_MACHINE
-        );
-        contracts.DelayMachine = {
-            address: registryAddr.data.MOC_DELAY_MACHINE,
-            abi: ABI_DelayMachine,
-            name: "DelayMachine",
-            type: "",
-        };
-
-        console.warn(
-            "Supporters Contract... address: ",
-            registryAddr.data.SUPPORTERS_ADDR
-        );
-        contracts.Supporters = {
-            address: registryAddr.data.SUPPORTERS_ADDR,
-            abi: ABI_Supporters,
-            name: "Supporters",
-            type: "",
-        };
-
-        console.warn(
-            "Vesting Factory Contract... address: ",
-            registryAddr.data.MOC_VESTING_MACHINE
-        );
-        contracts.VestingFactory = {
-            address: registryAddr.data.MOC_VESTING_MACHINE,
-            abi: ABI_VestingFactory,
-            name: "VestingFactory",
-            type: "",
-        };
-
-        console.warn(
-            "Voting Machine Contract... address: ",
-            registryAddr.data.MOC_VOTING_MACHINE
-        );
-        contracts.VotingMachine = {
-            address: registryAddr.data.MOC_VOTING_MACHINE,
-            abi: ABI_VotingMachine,
-            name: "VotingMachine",
-            type: "",
-        };
-
-        console.warn(
-            "Veto Machine Contract... address: ",
-            registryAddr.data.MOC_VETO_MACHINE
-        );
-        contracts.VetoMachine = {
-            address: registryAddr.data.MOC_VETO_MACHINE,
-            abi: ABI_VetoMachine,
-            name: "VetoMachine",
-            type: "",
-        };
-
-        console.warn(
-            "Token Govern Contract... address: ",
-            registryAddr.data.MOC_TOKEN
-        );
-        contracts.TG = {
-            address: registryAddr.data.MOC_TOKEN,
-            abi: ABI_IERC20,
-            name: "TG",
-            type: "",
-        };
-
-        // Placeholder VestingMachine (address filled when user selects a vesting)
-        contracts.VestingMachine = {
-            address: "0x0000000000000000000000000000000000000000",
-            abi: ABI_VestingMachine,
-            name: "VestingMachine",
-            type: "",
-        };
-    }
-
-    // ---- Incentive V2 ----
-    if (import.meta.env.REACT_APP_CONTRACT_INCENTIVE_V2) {
-        console.warn(
-            "Incentive V2 Contract... address: ",
-            import.meta.env.REACT_APP_CONTRACT_INCENTIVE_V2
-        );
-        contracts.IncentiveV2 = {
-            address: import.meta.env.REACT_APP_CONTRACT_INCENTIVE_V2 as Address,
-            abi: ABI_IncentiveV2,
-            name: "IncentiveV2",
-            type: "",
-        };
     }
 
     // ---- Token migrator & legacy TP ----
@@ -480,7 +529,9 @@ const readContracts = async (
         };
 
         if (!import.meta.env.REACT_APP_CONTRACT_TOKEN_MIGRATOR) {
-            console.warn("Error: Please set token migrator address!");
+            console.error(
+                "Please set REACT_APP_CONTRACT_TOKEN_MIGRATOR env var"
+            );
         } else {
             contracts.token_migrator = {
                 address: import.meta.env
@@ -489,6 +540,75 @@ const readContracts = async (
                 name: "tokenMigrator",
                 type: "",
             };
+        }
+    }
+
+    if (import.meta.env.REACT_APP_CONTRACT_LEGACY_RIFPRO) {
+        contracts.legacy_rifpro = {
+            address: import.meta.env.REACT_APP_CONTRACT_LEGACY_RIFPRO as Address,
+            abi: ABI_TokenPegged,
+            name: "legacyRifPro",
+            type: "",
+        };
+
+        if (!import.meta.env.REACT_APP_CONTRACT_RIFPRO_MIGRATOR) {
+            console.error(
+                "Please set REACT_APP_CONTRACT_RIFPRO_MIGRATOR env var"
+            );
+        } else {
+            contracts.rifpro_migrator = {
+                address: import.meta.env
+                    .REACT_APP_CONTRACT_RIFPRO_MIGRATOR as Address,
+                abi: ABI_TokenMigrator,
+                name: "rifProMigrator",
+                type: "",
+            };
+        }
+    }
+
+
+    // ---- Lending manager ----
+    if (import.meta.env.REACT_APP_LENDING_READER) {
+        console.log("Lending Reader address: ", import.meta.env.REACT_APP_LENDING_READER);
+        contracts.LendingReader = {
+            address: import.meta.env.REACT_APP_LENDING_READER as Address,
+            abi: ABI_LendingReader,
+            name: "LendingReader",
+            type: "",
+        };
+
+        const lendingManagerAddress = (await readContract(publicClient, {
+            address: contracts.LendingReader.address,
+            abi: ABI_LendingReader,
+            functionName: "LENDING_MANAGER",
+            args: [],
+        })) as Address;
+
+        console.log("Lending Manager address: ", lendingManagerAddress);
+
+        contracts.LendingManager = {
+            address: lendingManagerAddress,
+            abi: ABI_LendingManager,
+            name: "LendingManager",
+            type: "",
+        };
+
+        // Optional: older LendingManager deployments may not expose
+        // mocAdapter(); useUserLending then falls back to bucket getPACtp().
+        try {
+            const lendingAdapterAddress = (await readContract(publicClient, {
+                address: lendingManagerAddress,
+                abi: ABI_LendingManager,
+                functionName: "mocAdapter",
+            })) as Address;
+            contracts.LendingAdapter = {
+                address: lendingAdapterAddress,
+                abi: ABI_MocAdapter,
+                name: "LendingAdapter",
+                type: "",
+            };
+        } catch (error) {
+            console.warn("Lending adapter not available:", error);
         }
     }
 
@@ -642,7 +762,7 @@ const mocAddresses = async (
     );
 
     // tpTokens[i]
-    for (let i = 0; i < (settings as Settings).tokens.TP.length; i++) {
+    for (let i = 0; i < (settings).tokens.TP.length; i++) {
         calls.push({
             contract: contractMoc,
             functionName: "tpTokens",
@@ -659,10 +779,8 @@ const mocAddresses = async (
     );
     // Normalize tpTokens array if your multicall flattens keys
     const tpTokens: Address[] = [];
-    for (let i = 0; i < (settings as Settings).tokens.TP.length; i++) {
+    for (let i = 0; i < (settings).tokens.TP.length; i++) {
         const key = ["tpTokens", i].join(",");
-        // Depending on runMulticallSync shape, adapt. Assuming res.data[key] holds Address.
-        // If your implementation uses nested objects, adjust this extraction accordingly.
         const addr: Address | undefined =
             (res.data?.tpTokens as Address[] | undefined)?.[i] ??
             (res.data?.[key] as Address | undefined);

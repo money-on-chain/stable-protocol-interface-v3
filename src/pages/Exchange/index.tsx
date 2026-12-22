@@ -1,9 +1,7 @@
-import "./Styles.scss";
-
-import { Skeleton } from "antd";
 import React, { Fragment, useEffect, useState } from "react";
 
 import Exchange from "../../components/Exchange";
+import Skeleton from "../../components/Skeleton";
 import LastOperations from "../../components/Tables/LastOperations";
 import { useWalletContext } from "../../context/Wallet";
 import { useProjectTranslation } from "../../helpers/translations";
@@ -27,11 +25,15 @@ export default function SectionExchange(): React.ReactElement {
                 {/* Exchange */}
                 <div className={"layout-card"}>
                     <div className={"layout-card-title"}>
-                        <h1>{t("exchange.cardTitle")}</h1>
+                        <h1>{t("exchange.cardTitle.simpleExchange")}</h1>
                     </div>
 
                     <div className={"content-body layout-card-content"}>
-                        {ready ? <Exchange /> : <Skeleton active />}
+                        {ready ? (
+                            <Exchange isCombinedOperation={false} />
+                        ) : (
+                            <Skeleton variant="exchange" active />
+                        )}
                     </div>
                 </div>
 

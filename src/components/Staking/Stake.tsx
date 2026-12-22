@@ -1,4 +1,3 @@
-import { Button } from "antd";
 import React, { Fragment, useCallback, useEffect, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
@@ -7,12 +6,12 @@ import { bigIntToInputValue } from "../../helpers/currencies";
 import { toBigIntPrecision } from "../../helpers/precision";
 import { tokenStake } from "../../helpers/staking";
 import { useProjectTranslation } from "../../helpers/translations";
-import settings from "../../settings/settings.json";
-import CurrencyPopUp from "../CurrencyPopUp";
-import InputAmount from "../InputAmount";
+import settings from "../../settings";
+import Button from "../Button";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import StakingOptionsModal from "../Modals/StakingOptionsModal/index";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import TokenAmountInput from "../TokenAmountInput";
 
 interface StakeProps {
     activeTab: string;
@@ -29,6 +28,8 @@ interface OperationModalInfo {
 }
 
 type ModalMode = "staking" | "unstaking" | null;
+
+const QUICK_ACTIONS = [25, 50, 75, 100];
 
 const Stake = (props: StakeProps): JSX.Element => {
     const { activeTab, userInfoStaking } = props;
@@ -117,10 +118,6 @@ const Stake = (props: StakeProps): JSX.Element => {
         onValidate,
     ]);
 
-    const onChangeCurrency = (/*newCurrency*/): void => {
-        onClear();
-    };
-
     const onClear = (): void => {
         setAmountToStake("");
         setAmountToUnstake("");
@@ -132,6 +129,15 @@ const Stake = (props: StakeProps): JSX.Element => {
             : userInfoStaking["tgBalance"];
         if (isUnstaking) setAmountToUnstake(bigIntToInputValue(total, "TG", 2));
         else setAmountToStake(bigIntToInputValue(total, "TG", 2));
+    };
+
+    const onQuickActionClick = (percentage: number): void => {
+        const total: bigint = isUnstaking
+            ? userInfoStaking["unstakeBalance"]
+            : userInfoStaking["tgBalance"];
+        const partial = (total * BigInt(percentage)) / 100n;
+        if (isUnstaking) setAmountToUnstake(bigIntToInputValue(partial, "TG", 2));
+        else setAmountToStake(bigIntToInputValue(partial, "TG", 2));
     };
 
     const getAmount = (): bigint => {
@@ -182,21 +188,19 @@ const Stake = (props: StakeProps): JSX.Element => {
             <div className="sectionStaking__Content">
                 <div className="inputFields">
                     <div className="tokenSelector">
-                        <CurrencyPopUp
-                            value={defaultTokenStake}
-                            currencyOptions={tokenStake()}
-                            onChange={onChangeCurrency}
-                            action={"staking"}
-                            disabled={true}
-                        />
-                        <InputAmount
-                            balanceText={t("staking.staking.inputAvailable")}
-                            action={
+                        <TokenAmountInput
+                            testId={
+                                isUnstaking
+                                    ? "staking-unstake-amount"
+                                    : "staking-stake-amount"
+                            }
+                            label={
                                 isUnstaking
                                     ? t("staking.staking.inputUnstake")
                                     : t("staking.staking.inputStake")
                             }
-                            balance={PrecisionNumbers({
+                            balanceLabel={t("staking.staking.inputAvailable")}
+                            balanceValue={PrecisionNumbers({
                                 amount: isUnstaking
                                     ? userInfoStaking["unstakeBalance"] || 0n
                                     : userInfoStaking["tgBalance"] || 0n,
@@ -205,6 +209,7 @@ const Stake = (props: StakeProps): JSX.Element => {
                                     t("staking.staking.input_decimals")
                                 ),
                                 i18n: i18n,
+                                compact: true,
                             })}
                             placeholder={"0.0"}
                             inputValue={
@@ -215,12 +220,19 @@ const Stake = (props: StakeProps): JSX.Element => {
                                     ? setAmountToUnstake
                                     : setAmountToStake
                             }
-                            setAddTotalAvailable={setAddTotalAvailable}
+                            onMaxClick={setAddTotalAvailable}
                             validateError={false}
+                            feedbackMessage={inputValidationErrorText || undefined}
+                            feedbackState="negative"
+                            preserveSpaceWhenNoFeedback
+                            currencyOptions={tokenStake()}
+                            action="staking"
+                            selectedTokenValue={defaultTokenStake}
+                            quickActions={QUICK_ACTIONS.filter(
+                                (percentage) => percentage !== 100
+                            )}
+                            onQuickActionClick={onQuickActionClick}
                         />
-                        <div className="amountInput__feedback amountInput__feedback--error">
-                            {inputValidationErrorText}
-                        </div>
                     </div>
                 </div>
             </div>
@@ -233,7 +245,8 @@ const Stake = (props: StakeProps): JSX.Element => {
                     decimals: t('staking.display_decimals'),
                     t: t,
                     i18n: i18n,
-                    ns: ns
+                    ns: ns,
+                    compact: true,
                 })}
                 {TokenSettings(defaultTokenStake).name}
             </div> */}
@@ -256,6 +269,7 @@ const Stake = (props: StakeProps): JSX.Element => {
                                           t("staking.display_decimals")
                                       ),
                                       i18n: i18n,
+                                      compact: true,
                                   })
                             : amountToStake === ""
                               ? ""
@@ -266,6 +280,7 @@ const Stake = (props: StakeProps): JSX.Element => {
                                         t("staking.display_decimals")
                                     ),
                                     i18n: i18n,
+                                    compact: true,
                                 })}
                         {t("staking.governanceToken")}
                     </div>
@@ -275,6 +290,11 @@ const Stake = (props: StakeProps): JSX.Element => {
                 </div>
                 <div className="cta-options-group">
                     <Button
+                        data-testid={
+                            isUnstaking
+                                ? "staking-unstake-open-modal"
+                                : "staking-stake-open-modal"
+                        }
                         type="primary"
                         className={"button"}
                         onClick={onStakeButton}

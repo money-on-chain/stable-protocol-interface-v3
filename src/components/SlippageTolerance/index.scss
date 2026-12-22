@@ -1,0 +1,173 @@
+.slippage-tolerance {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    border: 1px solid var(--dividers);
+    border-radius: var(--card-border-radius);
+    padding: 8px 8px;
+    width: 100%;
+    // Layout & container styles go here
+    color: var(--color-txt-secondary);
+
+    &__header {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        gap: 8px;
+        font-size: 16px;
+    }
+
+    &__label {
+        // Typography for label
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    &__pill {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+
+        &--mode-auto {
+            // Styles when the current mode is "auto"
+            // background-color: purple;
+        }
+
+        &--mode-custom {
+            // Styles when the current mode is "custom"
+            color: var(--color-txt-highlight);
+        }
+    }
+
+    &__pill-mode {
+        // Mode text styles
+    }
+
+    &__pill-separator {
+        // Separator dot styles
+    }
+
+    &__pill-value {
+        // Value text styles
+    }
+
+    &__pill-icon {
+        margin-top: 2px;
+        margin-left: 4px;
+        // Icon styles
+    }
+    &__accept {
+        margin-left: 5px;
+    }
+    &__panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    &__options {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+
+        // Container for all option buttons and custom input
+    }
+
+    &__option {
+        border: 1px solid var(--color-txt-primary);
+        color: var(--color-txt-primary);
+        border-radius: 4px;
+        // Base button styles for Auto / presets
+        background-color: var(--color-btn-tertiary-background-default);
+        padding: 2px 4px;
+        // color: var(--color-btn-tertiary-txt-default);
+        font-weight: 600;
+        &--preset {
+            // Specific styles for preset buttons if needed
+        }
+        &--active {
+            border-color: var(--color-btn-tertiary-txt-default);
+            // Active state styles
+            color: var(--color-btn-tertiary-txt-default);
+        }
+
+        &--auto {
+            // Specific styles for the Auto button if needed
+        }
+    }
+
+    &__custom {
+        flex: 0 0 auto;
+    }
+
+    &__input-group {
+        display: inline-flex;
+        align-items: center;
+        width: 72px;
+        min-width: 72px;
+        max-width: 72px;
+        border: 1px solid var(--dividers);
+        border-radius: 4px;
+        background-color: var(--color-btn-tertiary-background-default);
+        overflow: hidden;
+    }
+
+    &__input {
+        width: 100%;
+        min-width: 0;
+        border: none;
+        border-radius: 0;
+        background-color: transparent;
+        padding: 2px 4px;
+        color: var(--color-txt-primary);
+        font-weight: 600;
+    }
+    &--custom-active &__input-group {
+        border-color: var(--color-txt-highlight);
+    }
+
+    &--custom-active &__input {
+        color: var(--color-txt-highlight);
+    }
+    &--error &__input-group {
+        border-color: var(--color-semantic-negative);
+    }
+
+    &--error &__input {
+        color: var(--color-semantic-negative);
+    }
+    &__input-suffix {
+        flex: 0 0 auto;
+        padding-right: 4px;
+        color: var(--color-txt-secondary);
+    }
+
+    &__confirm {
+        border: none;
+        // Styles for the integrated "check / set" button
+        background-color: transparent;
+    }
+    &__feedback {
+        margin-top: 4px;
+        color: var(--color-semantic-negative);
+        text-align: center;
+    }
+    &--disabled {
+        // Disabled styles for the whole component
+    }
+
+    &--expanded {
+        // Optional styles when panel is expanded
+    }
+
+    &--collapsed {
+        // Optional styles when panel is collapsed
+    }
+}

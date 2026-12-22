@@ -1,15 +1,19 @@
-import { Input } from "antd";
-import React, { Fragment, useCallback, useEffect, useState } from "react";
+import React, { Fragment, useCallback, useState } from "react";
 
 import { useWalletContext } from "../../context/Wallet";
 import { TokenSettings } from "../../helpers/currencies";
 import { divPrecision } from "../../helpers/precision";
 import { formatTimestamp } from "../../helpers/staking";
 import { useProjectTranslation } from "../../helpers/translations";
+import Input from "../Input";
 import VotingStatusModal from "../Modals/VotingStatusModal/VotingStatusModal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import PreVote from "./PreVote";
+import type { PreVoteStatusKind } from "./PreVoteStatus";
 import Proposal from "./Proposal";
+
+// votesPositivePCT and the pre-vote minimum compared with 18 decimals
+const DECIMALS_18 = 10n ** 18n;
 
 interface ProposalData {
     id: number;
@@ -18,14 +22,12 @@ interface ProposalData {
     votesPositive: bigint;
     votesPositivePCT: bigint;
     expirationTimeStampFormat: string;
+    expirationTimestamp: bigint;
     expired: boolean;
+    preVoteStatus: PreVoteStatusKind;
     canUnregister: boolean;
     canRunStep: boolean;
     canVote: boolean;
-}
-
-interface EmptyProposal {
-    changeContract: string;
 }
 
 interface ProposalItem {
@@ -55,13 +57,14 @@ interface ProposalsProps {
 const Proposals: React.FC<ProposalsProps> = (props) => {
     const { infoVoting, infoUser } = props;
 
-    const emptyProposal: EmptyProposal = {
-        changeContract: "",
-    };
     const [actionProposal, setActionProposal] = useState<string>("LIST");
-    const [viewProposal, setViewProposal] = useState<
-        ProposalData | EmptyProposal
-    >(emptyProposal);
+    // Expired pre-vote proposals stay in the contract's list until a new
+    // proposal reuses their slot: hide them unless asked for.
+    const [showExpired, setShowExpired] = useState<boolean>(false);
+    // Only the address: the proposal is looked up on every render so the
+    // detail view follows the polled contract state (e.g. it turns
+    // "selected" once readyToPreVoteStep() catches up with its expiration).
+    const [viewProposalAddress, setViewProposalAddress] = useState<string>("");
     const [addProposalAddress, setAddProposalAddress] = useState<string>("");
     const [addProposalAddressError, setAddProposalAddressError] =
         useState<boolean>(false);
@@ -72,7 +75,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
     const [txHash, setTxHash] = useState<string>("");
     const [operationStatus, setOperationStatus] = useState<string>("sign");
     const [modalTitle, setModalTitle] = useState<string>("Proposal");
-    const [proposalsData, setProposalsData] = useState<ProposalData[]>([]);
+    //const [proposalsData, setProposalsData] = useState<ProposalData[]>([]);
 
     const { t, i18n, ns } = useProjectTranslation();
     const {
@@ -88,20 +91,129 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
     const votingPower = infoUser.Voting_Power;
     const minStake = infoVoting.MIN_STAKE;
 
-    const onValidateSubmitProposalCallback = useCallback((): boolean => {
+    const onValidateSubmitProposal = (): boolean => {
         if (votingPower < minStake) {
-            setAddProposalAddressErrorText(
-                // `You need at least ${infoVoting['MIN_STAKE'].toString()} amount of tokens to submit the proposal`
-                "Not enough balance. See below."
-            );
+            setAddProposalAddressErrorText("Not enough balance. See below.");
             setAddProposalAddressError(true);
             return false;
-        } else return true;
-    }, [votingPower, minStake]);
+        }
+        return true;
+    };
 
-    useEffect(() => {
-        onValidateSubmitProposalCallback();
-    }, [contractStatusOmoc.data, onValidateSubmitProposalCallback]);
+    const proposalsData: ProposalData[] = React.useMemo(() => {
+        const propData: ProposalData[] = [];
+        let count = 0;
+        const nowTimestamp = BigInt(Date.now());
+        const showLastRoundProposal = true;
+
+        const entries = infoVoting.proposals;
+        if (!entries) return propData;
+
+        const lenProp = Object.keys(entries).length;
+
+        for (let i = 0; i < lenProp; i++) {
+            if (entries[i] == null) continue;
+
+            const [
+                proposalAddress,
+                propVotingRound,
+                propVotes,
+                propExpirationTimeStamp,
+            ] = entries[i];
+
+            const expirationTimestamp = propExpirationTimeStamp * 1000n;
+            const expired = expirationTimestamp <= nowTimestamp;
+
+            let canUnregister = false;
+            if (propVotingRound < infoVoting.globalVotingRound) {
+                canUnregister = true;
+            }
+
+            const votingRound = propVotingRound;
+            if (
+                votingRound < infoVoting.globalVotingRound &&
+                showLastRoundProposal
+            )
+                continue;
+
+            const votesPositive = propVotes;
+            const votesPositivePCT = divPrecision(
+                votesPositive * 100n,
+                infoVoting.totalSupply
+            );
+
+            propData.push({
+                id: count++,
+                changeContract: proposalAddress,
+                votingRound: propVotingRound,
+                votesPositive,
+                votesPositivePCT,
+                expirationTimeStampFormat: formatTimestamp(
+                    Number(expirationTimestamp)
+                ),
+                expirationTimestamp: propExpirationTimeStamp,
+                expired,
+                preVoteStatus: expired ? "expired" : "open",
+                canUnregister,
+                // Set below, only for the round's winner
+                canRunStep: false,
+                canVote: !expired && !infoVoting.readyToPreVoteStep,
+            });
+        }
+
+        // Same rule as the contract (PreVotingDataLib._getWinnerProposal):
+        // among the round's proposals over PRE_VOTE_MIN_PCT_TO_WIN, the one
+        // with the most votes (ties: the earlier expiration) is the winner
+        // once it has expired. Other expired proposals are dead: they can't
+        // get pre-votes and stay listed until a new proposal reuses the slot.
+        // PRE_VOTE_MIN_PCT_TO_WIN is a whole percentage (PCT_PRECISION 100)
+        // while votesPositivePCT has 18 decimals.
+        const minPctToWin = infoVoting.PRE_VOTE_MIN_PCT_TO_WIN * DECIMALS_18;
+        let candidate: ProposalData | undefined;
+        for (const p of propData) {
+            if (p.votesPositivePCT < minPctToWin) continue;
+            if (
+                !candidate ||
+                p.votesPositive > candidate.votesPositive ||
+                (p.votesPositive === candidate.votesPositive &&
+                    p.expirationTimestamp < candidate.expirationTimestamp)
+            )
+                candidate = p;
+        }
+        // The contract has the last word: readyToPreVoteStep() is true only
+        // when it has a winner, so never show one it doesn't have.
+        const winner =
+            candidate?.expired && infoVoting.readyToPreVoteStep
+                ? candidate
+                : undefined;
+        for (const p of propData) {
+            if (p === winner) p.preVoteStatus = "selected";
+            p.canRunStep = p === winner;
+        }
+
+        // Actionable first: the winner, then the open ones, then the expired
+        const order: Record<PreVoteStatusKind, number> = {
+            selected: 0,
+            open: 1,
+            expired: 2,
+        };
+        return propData.sort(
+            (a, b) => order[a.preVoteStatus] - order[b.preVoteStatus]
+        );
+    }, [infoVoting]);
+
+    const hasOpenProposals = proposalsData.some(
+        (p) => p.preVoteStatus === "open"
+    );
+    const hasSelectedProposal = proposalsData.some(
+        (p) => p.preVoteStatus === "selected"
+    );
+    const expiredCount = proposalsData.filter(
+        (p) => p.preVoteStatus === "expired"
+    ).length;
+    const visibleProposals = showExpired
+        ? proposalsData
+        : proposalsData.filter((p) => p.preVoteStatus !== "expired");
 
     const searchProposal = useCallback(
         (proposalAddress: string): ProposalData => {
@@ -112,7 +224,9 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                 votesPositive: 0n,
                 votesPositivePCT: 0n,
                 expirationTimeStampFormat: "",
+                expirationTimestamp: 0n,
                 expired: true,
+                preVoteStatus: "expired",
                 canUnregister: false,
                 canRunStep: false,
                 canVote: false,
@@ -130,107 +244,10 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
         [proposalsData]
     );
 
-    const refreshViewProposalData = useCallback(
-        (currentProposalsData: ProposalData[]): void => {
-            if (viewProposal.changeContract != null) {
-                let proposal: ProposalData | undefined;
-                for (let i = 0; i < currentProposalsData.length; i++) {
-                    if (
-                        currentProposalsData[i].changeContract.toLowerCase() ===
-                        viewProposal.changeContract.toLowerCase()
-                    ) {
-                        proposal = currentProposalsData[i];
-                        break;
-                    }
-                }
-                if (proposal) {
-                    setViewProposal(proposal);
-                }
-            }
-        },
-        [viewProposal.changeContract]
-    );
-
-    const refreshProposals = useCallback((): void => {
-        const propData: ProposalData[] = [];
-        let count = 0;
-        const nowTimestamp = BigInt(Date.now());
-        let expirationTimestamp = 0n;
-        let votesPositivePCT = 0n;
-        let votesPositive = 0n;
-        let votingRound = 0n;
-        const showLastRoundProposal = true;
-
-        let lenProp = 0;
-        if (infoVoting["proposals"] != null)
-            lenProp = Object.keys(infoVoting["proposals"]).length;
-        for (let i = 0; i < lenProp; i++) {
-            if (infoVoting["proposals"][i] != null) {
-                const [
-                    proposalAddress,
-                    propVotingRound,
-                    propVotes,
-                    propExpirationTimeStamp,
-                ] = infoVoting["proposals"][i];
-                expirationTimestamp = propExpirationTimeStamp * 1000n;
-                let expired = true;
-                if (expirationTimestamp > nowTimestamp) expired = false;
-
-                let canUnregister = false;
-                if (propVotingRound < infoVoting["globalVotingRound"])
-                    canUnregister = true;
-
-                votingRound = propVotingRound;
-                if (
-                    votingRound < infoVoting["globalVotingRound"] &&
-                    showLastRoundProposal
-                )
-                    continue;
-
-                votesPositive = propVotes;
-                votesPositivePCT = divPrecision(
-                    votesPositive * 100n,
-                    infoVoting["totalSupply"]
-                );
-
-                let canRunStep = false;
-                if (
-                    votesPositivePCT >= infoVoting["PRE_VOTE_MIN_PCT_TO_WIN"] &&
-                    infoVoting["readyToPreVoteStep"]
-                )
-                    canRunStep = true;
-
-                propData.push({
-                    id: count,
-                    changeContract: proposalAddress,
-                    votingRound: propVotingRound,
-                    votesPositive: votesPositive,
-                    votesPositivePCT: votesPositivePCT,
-                    expirationTimeStampFormat: formatTimestamp(
-                        Number(expirationTimestamp)
-                    ),
-                    expired: expired,
-                    canUnregister: canUnregister,
-                    canRunStep: canRunStep,
-                    canVote: !expired && !infoVoting["readyToPreVoteStep"],
-                });
-                count += 1;
-            }
-        }
-        setProposalsData(propData);
-
-        // Also refresh proposal view data with the new data
-        refreshViewProposalData(propData);
-    }, [infoVoting, refreshViewProposalData]);
-
-    // Extract to avoid complex expression in dependency array
-    const proposals = infoVoting.proposals;
-
-    useEffect(() => {
-        if (proposals != null) {
-            refreshProposals();
-        }
-    }, [proposals, refreshProposals]);
+    const viewProposal: ProposalData | undefined =
+        viewProposalAddress !== ""
+            ? searchProposal(viewProposalAddress)
+            : undefined;
 
     const onChangeInputAddProposal = (
         e: React.ChangeEvent<HTMLInputElement>
@@ -263,15 +280,12 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
     };
 
     const addProposal = (): void => {
-        const valid =
-            onValidateAddressProposal() && onValidateSubmitProposalCallback();
-        if (valid) {
-            onSendAddProposal()
-                .then((/*res*/) => {})
-                .catch((e) => {
-                    console.error(e);
-                });
-        }
+        const valid = onValidateAddressProposal() && onValidateSubmitProposal();
+        if (!valid) return;
+
+        onSendAddProposal()
+            .then(() => {})
+            .catch(console.error);
     };
 
     const onAddProposal = (e: React.MouseEvent): void => {
@@ -341,13 +355,12 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
     };
 
     const onViewProposal = (changerAddr: string): void => {
-        const proposal = searchProposal(changerAddr);
-        setViewProposal(proposal);
+        setViewProposalAddress(changerAddr);
         setActionProposal("VIEW_PROPOSAL");
     };
 
     const onBackToProposalList = (): void => {
-        setViewProposal(emptyProposal);
+        setViewProposalAddress("");
         setActionProposal("LIST");
     };
 
@@ -464,13 +477,16 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                     <div className="votingStatus__title">
                         {t("voting.status.title")}
                     </div>
+                    {/* Only expired proposals left: nothing can be voted,
+                        new proposals can be submitted */}
                     {actionProposal === "LIST" &&
-                        proposalsData.length === 0 && (
+                        !hasOpenProposals &&
+                        !hasSelectedProposal && (
                             <div className="votingStatus__round">
                                 {t("voting.status.openForSubmissions")}
                             </div>
                         )}
-                    {actionProposal === "LIST" && proposalsData.length > 0 && (
+                    {actionProposal === "LIST" && hasOpenProposals && (
                         <div className="votingStatus__round">
                             {t("voting.status.active")}
                         </div>
@@ -491,8 +507,8 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                 </div>
                 {/* PROPOSALS LIST */}
                 {actionProposal === "LIST" &&
-                    proposalsData.length > 0 &&
-                    proposalsData.map((proposal) => (
+                    visibleProposals.length > 0 &&
+                    visibleProposals.map((proposal) => (
                         <React.Fragment key={proposal.id}>
                             <Proposal
                                 proposal={proposal}
@@ -503,8 +519,8 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                         </React.Fragment>
                     ))}
                 {actionProposal === "VIEW_PROPOSAL" &&
-                    viewProposal.changeContract !== "" &&
-                    "canVote" in viewProposal && (
+                    viewProposal &&
+                    viewProposal.changeContract !== "" && (
                         <>
                             {/* <div className={'title'}>
                                 <h1>{t('voting.cardTitle.proposalDetails')}</h1>
@@ -528,12 +544,13 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                     !infoVoting["readyToPreVoteStep"] && (
                         <>
                             {actionProposal === "LIST" &&
-                                proposalsData.length === 0 && (
+                                visibleProposals.length === 0 && (
                                     <div className="proposals__empty">
                                         {t("voting.feedback.noProposals")}
                                     </div>
                                 )}
                             <div
+                                data-testid="voting-add-proposal-open"
                                 className="button__addProposal"
                                 onClick={onShowAddProposal}
                             >
@@ -542,6 +559,21 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                             </div>
                         </>
                     )}
+                {/* Expired proposals toggle, under the "Add New Proposal" button */}
+                {actionProposal === "LIST" && expiredCount > 0 && (
+                    <button
+                        type="button"
+                        data-testid="voting-toggle-expired"
+                        className="button--small proposals__toggleExpired"
+                        onClick={() => setShowExpired((show) => !show)}
+                    >
+                        {showExpired
+                            ? t("voting.preVoteStatus.hideExpired")
+                            : t("voting.preVoteStatus.showExpired", {
+                                  count: expiredCount,
+                              })}
+                    </button>
+                )}
                 {actionProposal === "ADD" && (
                     <div className="proposalsContainer">
                         <div className="addProposal">
@@ -558,6 +590,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                         </div>
                                         <div className="proposal__add__text amountInput__amount">
                                             <Input
+                                                data-testid="voting-add-proposal-input"
                                                 type="text"
                                                 placeholder="Changer address"
                                                 className="proposal__add__input amountInput__value"
@@ -595,6 +628,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                             decimals: 2,
                                             i18n: i18n,
                                             //isInWei: false,
+                                            compact: true,
                                         })}
                                         {space}{" "}
                                         {t("voting.feedback.stakeRequiered2")}
@@ -612,6 +646,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                                 token: TokenSettings("TG"),
                                                 decimals: 2,
                                                 i18n: i18n,
+                                                compact: true,
                                             })}
                                             {space}
                                             {t("staking.tokens.TG.abbr", {
@@ -625,6 +660,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                                 token: TokenSettings("TG"),
                                                 decimals: 4,
                                                 i18n: i18n,
+                                                compact: true,
                                             })}
                                             % )
                                         </div>
@@ -632,6 +668,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                 </div>
                                 <div className="cta-options-group">
                                     <button
+                                        data-testid="voting-add-proposal-cancel"
                                         type="button"
                                         className="button secondary"
                                         onClick={onCloseAddProposal}
@@ -639,6 +676,7 @@ const Proposals: React.FC<ProposalsProps> = (props) => {
                                         {t("voting.cta.cancel")}
                                     </button>
                                     <button
+                                        data-testid="voting-add-proposal-submit"
                                         type="button"
                                         className="button"
                                         onClick={onAddProposal}

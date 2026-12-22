@@ -1,20 +1,23 @@
-import { Button, Collapse, Slider } from "antd";
+import { readContract } from "@wagmi/core";
 import type { AxiosError } from "axios";
 import axios from "axios";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { TransactionReceipt } from "viem";
 
 import { decodeEvents } from "../../backend/transaction";
 import { useWalletContext } from "../../context/Wallet";
-import { TokenBalance, TokenSettings } from "../../helpers/currencies";
-import { isMintOperation, UserTokenAllowance } from "../../helpers/exchange";
+import { TokenSettings } from "../../helpers/currencies";
+import { ApproveTokenContract, calculateLimit } from "../../helpers/exchange";
 import { useProjectTranslation } from "../../helpers/translations";
+import { API_OPERATIONS_BASE } from "../../services/apiConfig";
+import type { AllowanceStep, CommissionsState } from "../../types/status";
+import { ALLOWANCE_STEPS } from "../../types/status";
+import { config } from "../../wagmiConfig";
 import CopyAddress from "../CopyAddress";
+import DisplayAmount from "../DisplayAmount";
 import ModalAllowanceOperation from "../Modals/Allowance";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 import TXStatus from "./TXStatus";
-
-const { Panel } = Collapse;
 
 interface OperationStatusResponse {
     status: number;
@@ -29,19 +32,20 @@ interface ConfirmOperationProps {
     currencyYouExchange: string;
     currencyYouReceive: string;
     exchangingUSD: bigint;
-    commission: bigint;
-    commissionUSD: bigint;
-    commissionPercent: bigint;
-    inputAmountYouExchange: bigint;
+    commissionsByKey: CommissionsState;
+    amountYouExchange: bigint;
     amountYouReceive: bigint;
     onCloseModal: () => void;
     executionFee: bigint;
     executionFeeUSD: bigint;
-    commissionFeeToken: bigint;
-    commissionFeeTokenUSD: bigint;
-    commissionPercentFeeToken: bigint;
-    radioSelectFee: number;
+    selectedFeeCurrency: string;
     caIndex: number;
+    operationType: string;
+    slippageTolerance: number;
+    amountAnotherToken: { qAC: bigint; amount: bigint };
+    tpIndex: number;
+    totalAmountExchangeInFiat: bigint;
+    totalAmountReceiveInFiat: bigint;
 }
 
 type StatusType =
@@ -52,23 +56,6 @@ type StatusType =
     | "CONFIRMING"
     | "SUCCESS"
     | "ERROR";
-
-interface ToleranceLimits {
-    exchange: bigint;
-    receive: bigint;
-}
-
-interface MarkStyle {
-    style: {
-        color: string;
-        fontSize: number;
-    };
-}
-
-interface PriceVariationToleranceMarks {
-    [key: number]: MarkStyle & { label: string };
-    [key: string]: MarkStyle & { label: string };
-}
 
 interface StatusLabels {
     SUBMIT: string;
@@ -82,29 +69,6 @@ interface StatusLabels {
     [key: string]: string;
 }
 
-/**
- * Calculates the limit as: amount + amount * percentage
- * using only BigInt arithmetic by scaling the percentage.
- *
- * @param {bigint} amount - The base amount as BigInt.
- * @param {number} percentage - A decimal like 0.7 (70%).
- * @param {bigint} scale - Precision scale (default: 1_000_000n = 6 decimals).
- * @returns {bigint} The resulting amount with the percentage added.
- */
-function calculateLimit(
-    amount: bigint,
-    percentage: number,
-    scale = 1_000_000n
-): bigint {
-    // Convert the decimal percentage to a scaled integer
-    const scaledPercentage = BigInt(Math.floor(percentage * Number(scale)));
-
-    // Compute: amount * (1 + percentage) = amount * (scale + scaledPercentage) / scale
-    const limit = (amount * (scale + scaledPercentage)) / scale;
-
-    return limit;
-}
-
 export default function ConfirmOperation(
     props: ConfirmOperationProps
 ): JSX.Element {
@@ -112,44 +76,35 @@ export default function ConfirmOperation(
         currencyYouExchange,
         currencyYouReceive,
         exchangingUSD,
-        commission,
-        commissionUSD,
-        commissionPercent,
-        inputAmountYouExchange,
+        commissionsByKey,
+        amountYouExchange,
         amountYouReceive,
         onCloseModal,
         executionFee,
         executionFeeUSD,
-        commissionFeeToken,
-        commissionFeeTokenUSD,
-        commissionPercentFeeToken,
-        radioSelectFee,
+        selectedFeeCurrency,
         caIndex,
+        operationType,
+        slippageTolerance,
+        amountAnotherToken,
+        tpIndex,
+        totalAmountExchangeInFiat,
+        totalAmountReceiveInFiat,
     } = props;
 
     const { t, i18n, ns } = useProjectTranslation();
+    const space: string = "\u00A0";
 
-    const { contractProtocolStatus, userBalance, interfaceExchangeMethod } =
-        useWalletContext();
+    const { userBalance, interfaceExchangeMethod, contractsAddress, address } = useWalletContext();
 
     const [status, setStatus] = useState<StatusType>("SUBMIT");
-    const [amountYouExchange, setAmountYouExchange] = useState<bigint>(
-        inputAmountYouExchange
-    );
-    const [tolerance, setTolerance] = useState<number>(5.0);
+    const submittingOperation = useRef(false);
+    const checkingAllowances = useRef(false);
+
     const [txID, setTxID] = useState<string>("");
     const [opID, setOpID] = useState<number | null>(null);
-    const [toleranceError, setToleranceError] = useState<string>("");
-    const [amountChanged, setAmountChanged] = useState<boolean>(false);
 
-    const IS_MINT: boolean = isMintOperation(
-        currencyYouExchange,
-        currencyYouReceive
-    );
-
-    useEffect(() => {
-        setAmountYouExchange(inputAmountYouExchange);
-    }, [inputAmountYouExchange]);
+    const amountYouExchangeLimit = amountYouExchange;
 
     useEffect(() => {
         let timerId: NodeJS.Timeout;
@@ -183,76 +138,66 @@ export default function ConfirmOperation(
         return () => clearTimeout(timerId);
     }, [status]);
 
-    const toleranceLimits = useCallback(
-        (newTolerance: number): ToleranceLimits => {
-            let limitExchange: bigint;
-            let limitReceive: bigint;
-            if (IS_MINT) {
-                limitExchange = calculateLimit(
-                    amountYouExchange,
-                    newTolerance / 100
-                );
-                limitReceive = amountYouReceive;
-            } else {
-                limitExchange = amountYouExchange;
-                limitReceive = calculateLimit(
-                    amountYouReceive,
-                    newTolerance / 100
-                );
-            }
-
-            const limits: ToleranceLimits = {
-                exchange: limitExchange,
-                receive: limitReceive,
-            };
-
-            return limits;
-        },
-        [IS_MINT, amountYouExchange, amountYouReceive]
-    );
-
-    const limits: ToleranceLimits = toleranceLimits(tolerance);
-
-    const [amountYouExchangeLimit, setAmountYouExchangeLimit] =
-        useState<bigint>(limits.exchange);
-    const [amountYouReceiveLimit, setAmountYouReceiveLimit] = useState<bigint>(
-        limits.receive
-    );
     const [showModalAllowance, setShowModalAllowance] =
         useState<boolean>(false);
     const [showModalAllowanceFeeToken, setShowModalAllowanceFeeToken] =
         useState<boolean>(false);
+    const [
+        showModalAllowancePayCommission,
+        setShowModalAllowancePayCommission,
+    ] = useState<boolean>(false);
     const [disAllowanceFeeToken, setDisAllowanceFeeToken] =
         useState<boolean>(false);
+    const [
+        showModalAllowancePayAnotherToken,
+        setShowModalAllowancePayAnotherToken,
+    ] = useState<boolean>(false);
+
+    // Use refs to store latest values to avoid recreating the callback
+    const opIDRef = useRef<number | null>(opID);
+    const caIndexRef = useRef<number>(caIndex);
+    const userBalanceRefetchRef = useRef(userBalance.refetch);
+    const pollAttemptRef = useRef<number>(0);
+
+    const anotherTokenName: string =
+        operationType === "COMBINED_MINT" ? `TC_${caIndex}` : `TP_${tpIndex}`;
 
     useEffect(() => {
-        if (amountYouExchange) {
-            const limits: ToleranceLimits = toleranceLimits(tolerance);
-            setAmountYouExchangeLimit(limits.exchange);
-        }
-    }, [amountYouExchange, tolerance, toleranceLimits]);
+        opIDRef.current = opID;
+    }, [opID]);
 
     useEffect(() => {
-        if (amountYouReceive) {
-            const limits: ToleranceLimits = toleranceLimits(tolerance);
-            setAmountYouReceiveLimit(limits.receive);
-        }
-    }, [amountYouReceive, tolerance, toleranceLimits]);
+        caIndexRef.current = caIndex;
+    }, [caIndex]);
+
+    useEffect(() => {
+        userBalanceRefetchRef.current = userBalance.refetch;
+    }, [userBalance.refetch]);
 
     const opStatus = useCallback((): void => {
-        if (!opID) {
+        const currentOpID = opIDRef.current;
+        const currentCaIndex = caIndexRef.current;
+
+        //console.log("opStatus called with:", { currentOpID, currentCaIndex });
+
+        if (currentOpID === null || currentOpID < 0) {
             console.warn("Operation Status: Checking... NO.");
             return;
         }
+        if (!API_OPERATIONS_BASE) {
+            console.error(
+                "[ConfirmOperation] API_OPERATIONS_BASE is not configured or failed allowlist validation"
+            );
+            return;
+        }
+        const apiUrl = new URL(API_OPERATIONS_BASE);
+        apiUrl.pathname = "/v1/operations/oper_id/";
 
-        const apiUrl: string =
-            `${import.meta.env.REACT_APP_ENVIRONMENT_API_OPERATIONS}` +
-            "operations/oper_id/";
         axios
-            .get<OperationStatusResponse>(apiUrl, {
+            .get<OperationStatusResponse>(apiUrl.toString(), {
                 params: {
-                    oper_id: opID,
-                    bucket_index: caIndex,
+                    oper_id: currentOpID,
+                    bucket_index: currentCaIndex,
                 },
                 timeout: 10000,
             })
@@ -270,7 +215,7 @@ export default function ConfirmOperation(
                         setOpID(null);
 
                         // Refresh user balance
-                        void userBalance.refetch();
+                        void userBalanceRefetchRef.current();
 
                         console.warn("Operation Status: OK Executed.");
                     } else {
@@ -312,111 +257,214 @@ export default function ConfirmOperation(
                     setStatus("ERROR");
                 }
             });
-    }, [opID, caIndex, userBalance]);
+    }, []);
 
     useEffect(() => {
-        // Only poll if we have an opID and are in a state that requires polling
-        if (!opID || (status !== "QUEUED" && status !== "QUEUING")) {
+        if (
+            opID === null ||
+            opID < 0 ||
+            (status !== "QUEUED" && status !== "QUEUING")
+        ) {
             return;
         }
 
-        const interval: NodeJS.Timeout = setInterval(() => {
-            opStatus();
-        }, 5000);
-        return () => clearInterval(interval);
+        pollAttemptRef.current = 0;
+        let timeoutId: NodeJS.Timeout;
+
+        const scheduleNext = () => {
+            const attempt = pollAttemptRef.current++;
+            const base = Math.min(5000 * Math.pow(2, attempt), 30000);
+            const delay = base * (0.8 + Math.random() * 0.4);
+            timeoutId = setTimeout(() => {
+                opStatus();
+                scheduleNext();
+            }, delay);
+        };
+
+        scheduleNext();
+        return () => clearTimeout(timeoutId);
     }, [opStatus, opID, status]);
 
-    const onHideModalAllowance = (): void => {
+    const onHideModalAllowancePayCurrencyExchange = (): void => {
         setShowModalAllowance(false);
     };
 
-    const onShowModalAllowance = (): void => {
+    const onShowModalAllowancePayCurrencyExchange = (): void => {
         setShowModalAllowance(true);
     };
 
-    const showAllowance = (): boolean => {
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            currencyYouExchange,
-            caIndex
-        );
-        return amountYouExchangeLimit > tokenAllowance;
-    };
-
-    const onHideModalAllowanceFeeToken = (): void => {
+    const onHideModalAllowancePayCommissionFeeToken = (): void => {
         setShowModalAllowanceFeeToken(false);
     };
 
-    const onShowModalAllowanceFeeToken = (): void => {
+    const onShowModalAllowancePayCommissionFeeToken = (): void => {
         setShowModalAllowanceFeeToken(true);
     };
 
-    const showAllowanceFeeToken = (): boolean => {
-        //const caIndex = getCAIndex(currencyYouExchange, currencyYouReceive);
-        const tokenAllowance: bigint = UserTokenAllowance(
-            userBalance,
-            `TF_${caIndex}`,
-            caIndex
-        );
+    const onShowModalAllowancePayCommission = (): void => {
+        setShowModalAllowancePayCommission(true);
+    };
+    const onHideModalAllowancePayCommission = (): void => {
+        setShowModalAllowancePayCommission(false);
+    };
 
-        if (radioSelectFee === 0 && tokenAllowance >= commissionFeeToken) {
+    const onShowModalAllowancePayAnotherToken = (): void => {
+        setShowModalAllowancePayAnotherToken(true);
+    };
+    const onHideModalAllowancePayAnotherToken = (): void => {
+        setShowModalAllowancePayAnotherToken(false);
+    };
+
+    const currentAllowance = async (tokenName: string, receiveName: string): Promise<bigint> => {
+        if (!contractsAddress || !address) throw new Error("Wallet or contracts are not ready for approval");
+        const { token, contractAllow } = ApproveTokenContract(contractsAddress, tokenName, receiveName, caIndex);
+        const allowance = await readContract(config, {
+            address: token.address,
+            abi: token.abi,
+            functionName: "allowance",
+            args: [address, contractAllow.address],
+        });
+        if (typeof allowance !== "bigint") throw new Error(`Could not read ${tokenName} allowance`);
+        return allowance;
+    };
+
+    const showAllowancePayCurrencyExchange = async (): Promise<boolean> =>
+        amountYouExchangeLimit > await currentAllowance(currencyYouExchange, currencyYouReceive);
+
+    const showAllowancePayCommissionCA = async (): Promise<boolean> =>
+        calculateLimit(commissionsByKey[`CA_${caIndex}`].commission, slippageTolerance / 100) >
+        await currentAllowance(`CA_${caIndex}`, `CA_${caIndex}`);
+
+    const showAllowancePayAnotherToken = async (): Promise<boolean> =>
+        operationType === "COMBINED_REDEEM" &&
+        amountAnotherToken.amount > await currentAllowance(`TP_${tpIndex}`, `TP_${tpIndex}`);
+
+    const showAllowancePayCommissionFeeToken = async (): Promise<boolean> => {
+        const tokenAllowance = await currentAllowance(`TF_${caIndex}`, `TF_${caIndex}`);
+        const payingFeeWithFeeToken = selectedFeeCurrency === "TF";
+
+        if (
+            !payingFeeWithFeeToken &&
+            tokenAllowance > commissionsByKey["FeeToken"].commission
+        ) {
             // if we select not to pay with fee token, please disallow to use Fee token
             setDisAllowanceFeeToken(true);
             // show allowance window
             return true;
-        } else if (radioSelectFee > 0) {
-            return commissionFeeToken >= tokenAllowance;
+        } else if (payingFeeWithFeeToken) {
+            return (commissionsByKey["FeeToken"].commission * 150n) / 100n > tokenAllowance;
         }
 
         return false;
     };
 
-    const onSendTransactionAllowFeeToken = (): void => {
-        // Show modal allowance
-        if (showAllowanceFeeToken()) {
-            onShowModalAllowanceFeeToken();
-            return;
+    const onSendTransaction = async (
+        startPoint: AllowanceStep = "AllowancePayCommissionCA"
+    ): Promise<void> => {
+        if (checkingAllowances.current || submittingOperation.current) return;
+        checkingAllowances.current = true;
+        try {
+            const startIndex = ALLOWANCE_STEPS.indexOf(startPoint);
+
+            for (let i = startIndex; i < ALLOWANCE_STEPS.length; i++) {
+                const step = ALLOWANCE_STEPS[i];
+
+                if (step === "AllowancePayCommissionCA") {
+                    if (
+                        operationType === "SWAP_TPFORTP" ||
+                        operationType === "SWAP_TCFORTP" ||
+                        operationType === "SWAP_TPFORTC"
+                    ) {
+                        if (await showAllowancePayCommissionCA()) {
+                            onShowModalAllowancePayCommission();
+                            return;
+                        }
+                    }
+                }
+
+                if (step === "AllowancePayCommissionFeeToken") {
+                    if (await showAllowancePayCommissionFeeToken()) {
+                        onShowModalAllowancePayCommissionFeeToken();
+                        return;
+                    }
+                }
+
+                if (step === "AllowancePayCurrencyExchange") {
+                    if (await showAllowancePayCurrencyExchange()) {
+                        onShowModalAllowancePayCurrencyExchange();
+                        return;
+                    }
+                }
+
+                if (step === "AllowancePayAnotherToken") {
+                    if (await showAllowancePayAnotherToken()) {
+                        onShowModalAllowancePayAnotherToken();
+                        return;
+                    }
+                }
+
+                if (step === "SubmitOperationTransaction") {
+                    onRealSendTransaction();
+                    return;
+                }
+            }
+        } catch (error) {
+            console.error("Could not verify allowances:", error);
+            setStatus("ERROR");
+        } finally {
+            checkingAllowances.current = false;
         }
-
-        // If allowance is ok please send real operation transaction
-        onSendTransaction();
-    };
-
-    const onSendTransaction = (): void => {
-        // Show modal allowance
-        if (showAllowance()) {
-            onShowModalAllowance();
-            return;
-        }
-
-        // If allowance is ok please send real operation transaction
-        onRealSendTransaction();
     };
 
     const onRealSendTransaction = (): void => {
-        // Real send transaction
-        setStatus("SIGN");
+        if (submittingOperation.current) return;
 
         let tokenAmount: bigint;
         let limitAmount: bigint;
-        if (IS_MINT) {
+        let qAssetMaxFees: bigint = 0n;
+        if (operationType === "MINT" || operationType === "COMBINED_MINT") {
             tokenAmount = amountYouReceive;
-            limitAmount = amountYouExchangeLimit;
-        } else {
+            limitAmount = amountYouExchange;
+        } else if (
+            operationType === "REDEEM" ||
+            operationType === "COMBINED_REDEEM"
+        ) {
+            tokenAmount = amountYouExchangeLimit;
+            limitAmount = amountYouReceive;
+        } else if (
+            operationType === "SWAP_TCFORTP" ||
+            operationType === "SWAP_TPFORTC" ||
+            operationType === "SWAP_TPFORTP"
+        ) {
             tokenAmount = amountYouExchange;
-            limitAmount = amountYouReceiveLimit;
+            limitAmount = amountYouReceive;
+            qAssetMaxFees = calculateLimit(
+                commissionsByKey[`CA_${caIndex}`].commission,
+                slippageTolerance / 100
+            );
+        } else {
+            throw new Error("Invalid type operation");
         }
 
+        submittingOperation.current = true;
+        setStatus("SIGN");
         void interfaceExchangeMethod(
             currencyYouExchange,
             currencyYouReceive,
             tokenAmount,
             limitAmount,
+            qAssetMaxFees,
+            caIndex,
+            tpIndex,
+            operationType,
+            amountAnotherToken.amount, // Pass amount of qTC
             onTransaction,
             onReceipt
         )
-            .then((/*value*/) => {
-                //console.warn("DONE!");
+            .then((receipt) => {
+                if (!receipt || typeof receipt !== "object" || !("status" in receipt) || receipt.status !== "success") {
+                    throw new Error("Operation transaction did not succeed");
+                }
             })
             .catch((error: AxiosError) => {
                 if (error.response) {
@@ -443,6 +491,9 @@ export default function ConfirmOperation(
                     console.error("Error setting up request:", error.message);
                     setStatus("ERROR");
                 }
+            })
+            .finally(() => {
+                submittingOperation.current = false;
             });
     };
 
@@ -454,7 +505,7 @@ export default function ConfirmOperation(
     };
 
     const onQueued = (filteredEvents: ContractEvent[]): void => {
-        let operId: number = 0;
+        let operId: number = -1;
         filteredEvents.forEach(function (events: ContractEvent) {
             if (events.eventName === "OperationQueued") {
                 // Is the event operation queue
@@ -466,7 +517,7 @@ export default function ConfirmOperation(
             }
         });
 
-        if (operId > 0) {
+        if (operId >= 0) {
             console.warn("Setting operation ID:", operId);
             setOpID(operId);
             //setOpID(33)
@@ -510,107 +561,57 @@ export default function ConfirmOperation(
         ERROR: t("exchange.confirm.error"),
         DEFAULT: t("exchange.confirm.default"),
     };
-    /*let sentIcon = "";
-    let statusLabel = "";
-    switch (status) {
-        case "SUBMIT":
-            sentIcon = "icon-tx-waiting";
-            statusLabel = t("exchange.confirm.submit");
-            break;
-        case "SIGN":
-            sentIcon = "icon-tx-signWallet";
-            statusLabel = t("exchange.confirm.sign");
-            break;
-        case "QUEUING":
-            sentIcon = "icon-tx-waiting";
-            statusLabel = t("exchange.confirm.queuing");
-            break;
-        case "QUEUED":
-            sentIcon = "icon-tx-waiting";
-            statusLabel = t("exchange.confirm.queued");
-            break;
-        case "CONFIRMING":
-            sentIcon = "icon-operation-tx-confirming";
-            statusLabel = t("exchange.confirm.confirming");
-            break;
-        case "SUCCESS":
-            sentIcon = "icon-tx-success";
-            statusLabel = t("exchange.confirm.confirmed");
-            break;
-        case "ERROR":
-            sentIcon = "icon-tx-error";
-            statusLabel = t("exchange.confirm.error");
-            break;
-        default:
-            sentIcon = "icon-tx-waiting";
-            statusLabel = t("exchange.confirm.default");
-    }*/
-
-    const markStyle: MarkStyle = {
-        style: {
-            color: "#707070",
-            fontSize: 10,
-        },
-    };
-
-    const priceVariationToleranceMarks: PriceVariationToleranceMarks = {
-        0: { ...markStyle, label: "0.0%" },
-        1: { ...markStyle, label: "1%" },
-        2: { ...markStyle, label: "2%" },
-        5: { ...markStyle, label: "5%" },
-        10: { ...markStyle, label: "10%" },
-    };
-
-    const changeTolerance = (newTolerance: number): void => {
-        setAmountChanged(true);
-        setTolerance(newTolerance);
-        const limits: ToleranceLimits = toleranceLimits(newTolerance);
-        const totalBalance: bigint = TokenBalance(
-            userBalance,
-            currencyYouExchange
-        );
-        if (limits.exchange > totalBalance) {
-            console.warn("Insufficient balance");
-            setToleranceError("Tolerance exceeds user balance");
-            setAmountYouExchangeLimit(limits.exchange);
-            setAmountYouReceiveLimit(limits.receive);
-            return;
-        }
-        setToleranceError("");
-        setAmountYouExchangeLimit(limits.exchange);
-        setAmountYouReceiveLimit(limits.receive);
-    };
 
     const onClose = (): void => {
-        setStatus("SUBMIT");
         onCloseModal();
     };
 
     // Commission Select Radio
-
-    let commissionPAY: bigint = commission;
-    let commissionPAYUSD: bigint = commissionUSD;
-    let commissionPercentPAY: bigint = commissionPercent;
+    let commissionPAY: bigint = commissionsByKey[`CA_${caIndex}`].commission;
+    let commissionPAYUSD: bigint =
+        commissionsByKey[`CA_${caIndex}`].commissionUSD;
+    let commissionPercentPAY: bigint =
+        commissionsByKey[`CA_${caIndex}`].commissionPercent;
     let commissionSettings: ReturnType<typeof TokenSettings> = TokenSettings(
         `CA_${caIndex}`
     );
     let commissionTokenName: string;
+    const executionFeeInGwei = (executionFee + 999999999n) / 1000000000n;
+    const gweiToken = {
+        ...TokenSettings("COINBASE"),
+        decimals: 0,
+        visibleDecimals: 0,
+        visibleBalanceDecimals: 0,
+    };
 
-    if (IS_MINT) {
+    if (operationType === "MINT" || operationType === "COMBINED_MINT") {
         commissionTokenName = t(`exchange.tokens.${currencyYouExchange}.abbr`, {
             ns: ns,
         });
-    } else {
+    } else if (
+        operationType === "REDEEM" ||
+        operationType === "COMBINED_REDEEM"
+    ) {
         commissionTokenName = t(`exchange.tokens.${currencyYouReceive}.abbr`, {
             ns: ns,
         });
+    } else if (
+        operationType === "SWAP_TPFORTP" ||
+        operationType === "SWAP_TPFORTC" ||
+        operationType === "SWAP_TCFORTP"
+    ) {
+        commissionTokenName = t(`exchange.tokens.CA_${caIndex}.abbr`, {
+            ns: ns,
+        });
+    } else {
+        throw new Error("Invalid type operation");
     }
 
-    if (radioSelectFee > 0) {
+    if (selectedFeeCurrency === "TF") {
         // Pay with Fee Token
-        commissionPAY = commissionFeeToken;
-        commissionPAYUSD = commissionFeeTokenUSD;
-        commissionPercentPAY = commissionPercentFeeToken;
+        commissionPAY = commissionsByKey["FeeToken"].commission;
+        commissionPAYUSD = commissionsByKey["FeeToken"].commissionUSD;
+        commissionPercentPAY = commissionsByKey["FeeToken"].commissionPercent;
         commissionSettings = TokenSettings(`TF_${caIndex}`);
         commissionTokenName = t(`exchange.tokens.TF.abbr`, {
             ns: ns,
@@ -622,25 +623,54 @@ export default function ConfirmOperation(
             <div className="tx-amount-group">
                 <div className="tx-amount-container">
                     <div className="tx-amount-data">
-                        <div className="tx-amount">
-                            {PrecisionNumbers({
-                                amount: amountYouExchangeLimit,
-                                token: TokenSettings(currencyYouExchange),
-                                decimals: amountYouExchangeLimit < 1n ? 12 : 8,
-                                i18n: i18n,
-                            })}
-                        </div>
-                        <div className="tx-token">
-                            {t(`exchange.tokens.${currencyYouExchange}.abbr`, {
-                                ns: ns,
-                            })}
-                        </div>
+                        <DisplayAmount
+                            label={
+                                operationType === "COMBINED_MINT" ||
+                                operationType === "MINT"
+                                    ? t("exchange.labelSendingMint")
+                                    : t("exchange.labelSending")
+                            }
+                            value={amountYouExchange}
+                            token={t(
+                                `exchange.tokens.${currencyYouExchange}.abbr`,
+                                {
+                                    ns: ns,
+                                }
+                            )}
+                            decimals={amountYouExchange < 1n ? 12 : 8}
+                            /* equivalentValue={!contractProtocolStatus.data
+                                ? 0n
+                                : ConvertAmount(
+                                    contractProtocolStatus,
+                                    currencyYouExchange,
+                                    "USD",
+                                    amountYouExchange,
+                                    caIndex
+                                )} */
+                        />
                     </div>
-                    {!amountChanged && IS_MINT && (
-                        <div className="tx-amount-info">
-                            {t(`exchange.priceVariation.warning`, {
-                                ns: ns,
-                            })}
+
+                    {operationType === "COMBINED_REDEEM" && (
+                        <div className="tx-amount-data">
+                            <DisplayAmount
+                                label={t("exchange.labelSendingMint")}
+                                value={amountAnotherToken.amount}
+                                token={t(`exchange.tokens.TP_${tpIndex}.abbr`, {
+                                    ns: ns,
+                                })}
+                                decimals={
+                                    amountAnotherToken.amount < 1n ? 12 : 8
+                                }
+                                /* equivalentValue={!contractProtocolStatus.data
+                                ? 0n
+                                : ConvertAmount(
+                                    contractProtocolStatus,
+                                    `TP_${tpIndex}`,
+                                    "USD",
+                                    amountAnotherToken.amount,
+                                    caIndex
+                                )} */
+                            />
                         </div>
                     )}
                 </div>
@@ -651,41 +681,62 @@ export default function ConfirmOperation(
                 </div>
                 <div className="tx-amount-container">
                     <div className="tx-amount-data">
-                        <div className="tx-amount">
-                            {PrecisionNumbers({
-                                amount: amountYouReceive,
-                                token: TokenSettings(currencyYouReceive),
-                                decimals: amountYouReceive < 1n ? 12 : 8,
-                                i18n: i18n,
-                            })}
-                        </div>
-                        <div className="tx-token">
-                            {t(`exchange.tokens.${currencyYouReceive}.abbr`, {
-                                ns: ns,
-                            })}
-                        </div>
+                        <DisplayAmount
+                            label={
+                                operationType === "COMBINED_REDEEM" ||
+                                operationType === "REDEEM" ||
+                                operationType === "SWAP_TPFORTP" ||
+                                operationType === "SWAP_TPFORTC" ||
+                                operationType === "SWAP_TCFORTP"
+                                    ? t("exchange.labelReceivingRedeem")
+                                    : t("exchange.labelReceiving")
+                            }
+                            value={amountYouReceive}
+                            token={t(
+                                `exchange.tokens.${currencyYouReceive}.abbr`,
+                                {
+                                    ns: ns,
+                                }
+                            )}
+                            decimals={amountYouReceive < 1n ? 12 : 8}
+                            /* equivalentValue={!contractProtocolStatus.data
+                                ? 0n
+                                : ConvertAmount(
+                                    contractProtocolStatus,
+                                    currencyYouReceive,
+                                    "USD",
+                                    amountYouReceive,
+                                    caIndex
+                                )} */
+                        />
                     </div>
-                    <div className="tx-amount-info">
-                        {!IS_MINT && (
-                            <div className="tx-amount-info">
-                                {t("exchange.confirm.minimumWarning")}
-                                <div className="">
-                                    {PrecisionNumbers({
-                                        amount: amountYouReceiveLimit,
-                                        token: TokenSettings(
-                                            currencyYouReceive
-                                        ),
-                                        decimals: 4,
-                                        i18n: i18n,
-                                    })}
-                                </div>
-                                {t("exchange.confirm.minimumExplanation")}
-                            </div>
-                        )}
-                    </div>
+                    {operationType === "COMBINED_MINT" && (
+                        <div className="tx-amount-data">
+                            <DisplayAmount
+                                label={t("exchange.labelReceiving")}
+                                value={amountAnotherToken.amount}
+                                token={t(`exchange.tokens.TC_${caIndex}.abbr`, {
+                                    ns: ns,
+                                })}
+                                decimals={
+                                    amountAnotherToken.amount < 1n ? 12 : 8
+                                }
+                                /* equivalentValue={!contractProtocolStatus.data
+                                ? 0n
+                                : ConvertAmount(
+                                    contractProtocolStatus,
+                                    `TC_${caIndex}`,
+                                    "USD",
+                                    amountAnotherToken.amount,
+                                    caIndex
+                                )} */
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
             <div className="divider-horizontal"></div>
+
             <div className="tx-fees-container">
                 <div className="tx-fees-data">
                     <div className="tx-fees-item">
@@ -696,6 +747,7 @@ export default function ConfirmOperation(
                                 token: commissionSettings,
                                 decimals: 2,
                                 i18n: i18n,
+                                compact: true,
                             })}
                             %)
                         </span>
@@ -706,6 +758,7 @@ export default function ConfirmOperation(
                                 decimals: 10,
                                 token: commissionSettings,
                                 i18n: i18n,
+                                compact: true,
                             })}
                         </span>
                         <span className={"token_receive_name"}>
@@ -714,18 +767,14 @@ export default function ConfirmOperation(
                         </span>
                         <span className={""}> (</span>
                         <span>
-                            {!(
-                                contractProtocolStatus?.data?.canOperate ??
-                                false
-                            )
-                                ? "--"
-                                : PrecisionNumbers({
-                                      amount: commissionPAYUSD,
-                                      decimals: 2,
-                                      token: TokenSettings(`CA_${caIndex}`),
-                                      i18n: i18n,
-                                      isUSD: true,
-                                  })}
+                            {PrecisionNumbers({
+                                amount: commissionPAYUSD,
+                                decimals: 2,
+                                token: TokenSettings(`CA_${caIndex}`),
+                                i18n: i18n,
+                                isUSD: true,
+                                compact: true,
+                            })}
                         </span>
                         <span className={""}>
                             {" "}
@@ -740,36 +789,38 @@ export default function ConfirmOperation(
                         <span className={"symbol"}> ≈ </span>
                         <span className={"token_receive"}>
                             {PrecisionNumbers({
-                                amount: executionFee,
-                                decimals: 10,
-                                token: TokenSettings("COINBASE"),
+                                amount: executionFeeInGwei,
+                                token: gweiToken,
                                 i18n: i18n,
+                                decimals: 0,
+                                isInWei: false,
                             })}
                         </span>
-                        <span className={"token_receive_name"}>
-                            {" "}
-                            {t(`exchange.tokens.COINBASE.abbr`, {
-                                ns: ns,
-                            })}{" "}
-                        </span>
-
+                        <span className={"token_receive_name"}> GWEI </span>
                         <span className={""}> (</span>
                         <span>
-                            {!(
-                                contractProtocolStatus?.data?.canOperate ??
-                                false
-                            )
-                                ? "--"
-                                : PrecisionNumbers({
-                                      amount: executionFeeUSD,
-                                      decimals: 2,
-                                      token: TokenSettings(`CA_${caIndex}`),
-                                      i18n: i18n,
-                                      isUSD: true,
-                                  })}
+                            {PrecisionNumbers({
+                                amount: executionFeeUSD,
+                                decimals: 2,
+                                token: TokenSettings(`CA_${caIndex}`),
+                                i18n: i18n,
+                                isUSD: true,
+                                compact: true,
+                            })}
                         </span>
                         <span className={""}> USD</span>
                         <span className={""}>) </span>
+                    </div>
+                </div>{" "}
+                <div className="tx-slippageTolerance">
+                    <div className="tx-fees-item">
+                        <span className="token_exchange">
+                            {t("slippageTolerance.title")}
+                        </span>
+                        : {space}
+                        <span className="token_receive">
+                            {slippageTolerance}%
+                        </span>
                     </div>
                 </div>
                 <div className="tx-fees-info">
@@ -778,49 +829,9 @@ export default function ConfirmOperation(
                     {t("fees.disclaimer2")}
                 </div>
             </div>
-            <div className="divider-horizontal"></div>
+            {/* <div className="divider-horizontal"></div> */}
             {status === "SUBMIT" && (
                 <div className="tx-submit">
-                    <div className="customize-tolerance">
-                        <Collapse accordion className="CollapseTolerance">
-                            <Panel
-                                showArrow={false}
-                                header={
-                                    <div className="VariationHeader">
-                                        <div className="PriceVariationSetting">
-                                            <i className="icon-preferences"></i>
-                                            <span className="SliderText">
-                                                {t(
-                                                    "exchange.priceVariation.title"
-                                                )}
-                                            </span>
-                                        </div>
-                                    </div>
-                                }
-                                key="1"
-                            >
-                                <div className="PriceVariationContainer">
-                                    <div className="warningSlider">
-                                        {t(
-                                            "exchange.priceVariation.sliderLabel"
-                                        )}
-                                    </div>
-                                    <Slider
-                                        className="SliderControl"
-                                        marks={priceVariationToleranceMarks}
-                                        defaultValue={tolerance}
-                                        min={0}
-                                        max={10}
-                                        step={0.1}
-                                        dots={false}
-                                        onChange={(val: number) =>
-                                            changeTolerance(val)
-                                        }
-                                    />
-                                </div>
-                            </Panel>
-                        </Collapse>
-                    </div>
                     <div className="cta-container">
                         <div className="cta-info-group">
                             <div className="cta-info-summary">
@@ -835,9 +846,10 @@ export default function ConfirmOperation(
                                     {PrecisionNumbers({
                                         amount: exchangingUSD,
                                         token: TokenSettings(`CA_${caIndex}`),
-                                        decimals: 4,
+                                        decimals: 2,
                                         i18n: i18n,
                                         isUSD: true,
+                                        compact: true,
                                     })}
                                 </div>
                                 <div className={"token_receive_name"}>
@@ -846,26 +858,19 @@ export default function ConfirmOperation(
                                 </div>
                             </div>
                         </div>
-                        {toleranceError !== "" && (
-                            <div className="error-container">
-                                <span className="confirm-error">
-                                    {toleranceError}
-                                </span>
-                            </div>
-                        )}
                         <div className="cta-options-group">
-                            <Button
-                                type="default"
+                            <button
+                                type="button"
                                 className="button secondary"
                                 onClick={onClose}
                             >
                                 {t("exchange.buttonCancel")}
-                            </Button>
+                            </button>
                             <button
                                 type="button"
                                 className="button"
-                                onClick={onSendTransactionAllowFeeToken}
-                                disabled={toleranceError !== ""}
+                                data-testid="confirm-operation-submit"
+                                onClick={() => { void onSendTransaction(); }}
                             >
                                 {t("exchange.buttonConfirm")}
                             </button>
@@ -921,6 +926,7 @@ export default function ConfirmOperation(
                                 type="button"
                                 className="button secondary"
                                 onClick={onClose}
+                                data-testid="button-close-operation"
                             >
                                 {t("exchange.buttonClose")}
                             </button>
@@ -930,30 +936,67 @@ export default function ConfirmOperation(
                 </div>
             )}
             <ModalAllowanceOperation
+                name="AllowancePayCurrencyExchange"
                 title={`${t("allowance.cardTitle")}  ${t(`exchange.tokens.${currencyYouExchange}.label`, { ns: ns })}`}
                 visible={showModalAllowance}
-                onHideModalAllowance={onHideModalAllowance}
+                onHideModalAllowance={onHideModalAllowancePayCurrencyExchange}
                 currencyYouExchange={currencyYouExchange}
                 currencyYouReceive={currencyYouReceive}
                 amountYouExchangeLimit={amountYouExchangeLimit}
                 //amountYouReceiveLimit={amountYouReceiveLimit}
-                onRealSendTransaction={onRealSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={false}
+                caIndex={caIndex}
             />
             <ModalAllowanceOperation
+                name="AllowancePayCommissionFeeToken"
                 title={
                     disAllowanceFeeToken
                         ? `${t("allowance.disallowanceTitle")}  ${t(`exchange.tokens.TF.abbr`, { ns: ns })}`
                         : `${t("allowance.cardTitle")}  ${t(`exchange.tokens.TF.abbr`, { ns: ns })}`
                 }
                 visible={showModalAllowanceFeeToken}
-                onHideModalAllowance={onHideModalAllowanceFeeToken}
+                onHideModalAllowance={onHideModalAllowancePayCommissionFeeToken}
                 currencyYouExchange={`TF_${caIndex}`}
                 currencyYouReceive={`TF_${caIndex}`}
-                amountYouExchangeLimit={commissionFeeToken}
+                amountYouExchangeLimit={
+                    selectedFeeCurrency === "TF"
+                        ? (commissionsByKey["FeeToken"].commission * 150n) /
+                          100n
+                        : commissionsByKey["FeeToken"].commission
+                }
                 //amountYouReceiveLimit={commissionFeeToken}
-                onRealSendTransaction={onSendTransaction}
+                onCallback={step => { void onSendTransaction(step); }}
                 disAllowance={disAllowanceFeeToken}
+                caIndex={caIndex}
+            />
+            <ModalAllowanceOperation
+                name="AllowancePayCommissionCA"
+                title={`${t("allowance.cardTitle")}  ${t(`exchange.tokens.CA_${caIndex}.abbr`, { ns: ns })}`}
+                visible={showModalAllowancePayCommission}
+                onHideModalAllowance={onHideModalAllowancePayCommission}
+                currencyYouExchange={`CA_${caIndex}`}
+                currencyYouReceive={`CA_${caIndex}`}
+                amountYouExchangeLimit={calculateLimit(
+                    commissionsByKey[`CA_${caIndex}`].commission,
+                    slippageTolerance / 100
+                )}
+                //amountYouReceiveLimit={commissionFeeToken}
+                onCallback={step => { void onSendTransaction(step); }}
+                disAllowance={false}
+                caIndex={caIndex}
+            />
+            <ModalAllowanceOperation
+                name="AllowancePayAnotherToken"
+                title={`${t("allowance.cardTitle")}  ${t(`exchange.tokens.${anotherTokenName}.abbr`, { ns: ns })}`}
+                visible={showModalAllowancePayAnotherToken}
+                onHideModalAllowance={onHideModalAllowancePayAnotherToken}
+                currencyYouExchange={anotherTokenName}
+                currencyYouReceive={anotherTokenName}
+                amountYouExchangeLimit={amountAnotherToken.amount}
+                onCallback={step => { void onSendTransaction(step); }}
+                disAllowance={false}
+                caIndex={caIndex}
             />
         </div>
     );

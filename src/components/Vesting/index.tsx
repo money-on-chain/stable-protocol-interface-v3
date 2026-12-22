@@ -1,6 +1,5 @@
 import "./Styles.scss";
 
-import { Input } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { recoverMessageAddress, type TransactionReceipt } from "viem";
 
@@ -17,7 +16,8 @@ import {
     saveDefaultVestingToLocalStorage,
     saveVestingAddressesToLocalStorage,
 } from "../../helpers/vesting";
-import settings from "../../settings/settings.json";
+import settings from "../../settings";
+import Input from "../Input";
 import OperationStatusModal from "../Modals/OperationStatusModal/OperationStatusModal";
 import { PrecisionNumbers } from "../PrecisionNumbers";
 
@@ -267,7 +267,7 @@ const Vesting: React.FC = () => {
 
         if (getParameters) {
             percents.forEach(function (percent: bigint, itemIndex: number) {
-                const date_release = new Date(dates[itemIndex] as string);
+                const date_release = new Date(dates[itemIndex]);
                 const date_now = new Date();
                 const timeDifference =
                     date_release.getTime() - date_now.getTime();
@@ -750,6 +750,7 @@ const Vesting: React.FC = () => {
                                             ),
                                             //numericLabelParams: {},
                                             i18n: i18n,
+                                            compact: true,
                                         })}
                                         {t("staking.governanceToken")}
                                     </div>
@@ -1004,6 +1005,7 @@ const Vesting: React.FC = () => {
                                         ),
                                         //numericLabelParams: {},
                                         i18n: i18n,
+                                        compact: true,
                                     })}
                                 </div>
                                 <div className="vesting__label">
@@ -1042,6 +1044,7 @@ const Vesting: React.FC = () => {
                                     ),
                                     //numericLabelParams: {},
                                     i18n: i18n,
+                                    compact: true,
                                 })}
                             </div>
                             <div className="vesting__label">
@@ -1081,6 +1084,7 @@ const Vesting: React.FC = () => {
                                     ),
                                     //numericLabelParams: {},
                                     i18n: i18n,
+                                    compact: true,
                                 })}{" "}
                             </div>
                             <div className="vesting__label">
@@ -1109,6 +1113,7 @@ const Vesting: React.FC = () => {
                                     ),
                                     //numericLabelParams: {},
                                     i18n: i18n,
+                                    compact: true,
                                 })}
                             </div>
                             <div className="vesting__label">
@@ -1141,6 +1146,7 @@ const Vesting: React.FC = () => {
                                     ),
                                     //numericLabelParams: {},
                                     i18n: i18n,
+                                    compact: true,
                                 })}
                                 {space}
                                 {t("staking.tokens.TG.abbr", { ns: ns })}
