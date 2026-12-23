@@ -113,6 +113,8 @@ export default function OperationsTable({
 
     const renderMovements = (operation: LendingOperation): React.ReactNode => (
         <div className="lb-operations-table__movements">
+            {/* A queued repay with collateral only knows its amounts once executed. */}
+            {operation.movements.length === 0 ? <span>--</span> : null}
             {operation.movements.map((movement, index) => (
                 <span
                     className={`lb-operations-table__movement lb-operations-table__movement--${movement.direction}`}

@@ -31,6 +31,7 @@
         "lint": "eslint . --max-warnings 0",
         "lint:fix": "eslint . --fix",
         "test:bpro": "node --experimental-strip-types --test src/helpers/requestSignal.test.mjs src/helpers/bproForecast.test.mjs src/components/Charts/TimeSeriesChart/warehouseHistory.test.mjs",
+        "test:lending": "node --experimental-strip-types --test src/helpers/lendingOperationRows.test.mjs",
         "test:precision-numbers": "node --test src/components/PrecisionNumbers/formatters.test.js",
         "typecheck": "tsc --noEmit",
         "typecheck:roc": "bash ./prepare_target.sh roc && tsc --noEmit",
