@@ -22,6 +22,7 @@ interface PrecisionNumbersProps {
     i18n: I18n;
     isInWei?: boolean;
     isUSD?: boolean;
+    showTooltip?: boolean;
     compact?: boolean;
     tooltipVariant?: "raw" | "formatted";
     useNoLimit?: boolean;
@@ -34,6 +35,7 @@ export const PrecisionNumbers: React.FC<PrecisionNumbersProps> = ({
     i18n,
     isInWei = true,
     isUSD = false,
+    showTooltip = true,
     compact = false,
     tooltipVariant,
     useNoLimit = false,
@@ -89,7 +91,7 @@ export const PrecisionNumbers: React.FC<PrecisionNumbersProps> = ({
               )
             : formattedString;
 
-    return isUSD ? (
+    return isUSD || !showTooltip ? (
         <span data-testid="value" data-raw-value={formattedString}>
             {displayValue}
         </span>

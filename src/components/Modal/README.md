@@ -6,6 +6,7 @@ migrated uses cover `open`, `title`, `width`, `footer={null}`, `className`,
 `centered`, `closable`, `keyboard`, `maskClosable`, `maskStyle`, `onCancel`, and
 `data-testid`. `visible` is supported as a legacy alias; `open` takes precedence.
 This is a compatibility subset, not the complete Ant API (no static methods).
+Dialogs are centered by default; pass `centered={false}` to opt out.
 
 Modal styles use app-owned `app-modal*` classes. The local stylesheet supplies
 baseline geometry in a CSS layer, so existing theme and component overrides

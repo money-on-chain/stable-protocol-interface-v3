@@ -252,7 +252,23 @@
         }
     },
     "portfolio": {
+        "netWorth": "Net Worth",
+        "positions": {
+            "collateral": "Collateral",
+            "lending": "Lending",
+            "staking": "Staking",
+            "pendingWithdrawal": "Pending withdrawal",
+            "vestingStaking": "Vesting stake",
+            "vestingWithdrawal": "Vesting withdrawal"
+        },
         "tokensTable": {
+            "inWallet": "In Wallet",
+            "inProtocol": "In Protocol",
+            "debt": "Debt",
+            "netBalance": "Net Balance",
+            "netValueUSD": "Net Value (USD)",
+            "total": "Total",
+            "rowDetails": "Position details for {{token}}",
             "tokenName": "Token",
             "variation": "Variation 24hs",
             "balance": "Balance",
