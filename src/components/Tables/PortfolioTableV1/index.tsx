@@ -1,28 +1,48 @@
 import "./Styles.scss";
 
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { getActivePortfolioPositions, hasPortfolioRowDetails, type PortfolioRowV1 } from "../../../helpers/portfolioV1";
+import { getActivePortfolioPositions, type PortfolioRowV1 } from "../../../helpers/portfolioV1";
 import { useProjectTranslation } from "../../../helpers/translations";
+import ActionMenu, { type ActionMenuItem } from "../../ActionMenu";
 import Skeleton from "../../Skeleton";
 import DataTable, { type DataTableColumn } from "../DataTable";
 import PortfolioAmount from "./PortfolioAmount";
-import PositionDetails, { PositionDetailsContent, PositionLens } from "./PositionDetails";
+import { PositionLens } from "./PositionDetails";
 import ProtocolBalance from "./ProtocolBalance";
 
 interface PortfolioTableV1Props {
     rows: PortfolioRowV1[];
     ready: boolean;
-    detailPresentation?: "popover" | "inline" | "lens";
 }
 
-export default function PortfolioTableV1({ rows, ready, detailPresentation = "lens" }: PortfolioTableV1Props): JSX.Element {
+export default function PortfolioTableV1({ rows, ready }: PortfolioTableV1Props): JSX.Element {
     const { t } = useProjectTranslation();
-    const useLens = detailPresentation === "lens";
-    const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
-    const detailsId = useId();
-    const isExpanded = (row: PortfolioRowV1) => detailPresentation === "inline" && expandedRowKey === row.key && hasPortfolioRowDetails(row);
-    const rowDetailsId = (row: PortfolioRowV1) => `${detailsId}-${row.key}`;
+    const navigate = useNavigate();
+    const lendingEnabled = Boolean(import.meta.env.REACT_APP_LENDING_READER);
+
+    const getActions = (row: PortfolioRowV1): ActionMenuItem[] => {
+        const action = (id: string, label: string, path: string): ActionMenuItem => ({
+            id,
+            label,
+            icon: <span className={`portfolio-v1-action-icon portfolio-v1-action-icon--${id}`} aria-hidden="true" />,
+            onSelect: () => {
+                void navigate(path);
+            },
+        });
+
+        if (row.tokenTicker === "DOC" && lendingEnabled) {
+            return [action("lending", t("portfolio.tokensTable.lendAndBorrow"), "/lending-borrowing")];
+        }
+        if (row.tokenTicker === "MOC") {
+            return [
+                action("stake", t("staking.staking.tabStake"), "/staking"),
+                action("claim", t("portfolio.tokensTable.claimRewards"), "/liquidity-mining"),
+            ];
+        }
+        return [];
+    };
 
     const amountColumn = (
         id: string,
@@ -47,7 +67,7 @@ export default function PortfolioTableV1({ rows, ready, detailPresentation = "le
         {
             id: "name",
             header: t("portfolio.tokensTable.tokenName"),
-            width: useLens ? "20%" : "19%",
+            width: "19%",
             className: "portfolio-v1-cell--name",
             render: (row) => (
                 <div className="token">
@@ -59,35 +79,14 @@ export default function PortfolioTableV1({ rows, ready, detailPresentation = "le
                 </div>
             ),
         },
-        ...(!useLens ? [{
-            id: "expand",
-            header: null,
-            width: "3%",
-            align: "center",
-            className: "portfolio-v1-cell--expand",
-            render: (row) => hasPortfolioRowDetails(row) && (
-                detailPresentation !== "inline" ? <PositionDetails row={row} /> : (
-                    <button
-                        type="button"
-                        className="portfolio-v1-row__toggle"
-                        aria-label={t("portfolio.tokensTable.rowDetails", { token: row.tokenTicker })}
-                        aria-expanded={isExpanded(row)}
-                        aria-controls={isExpanded(row) ? rowDetailsId(row) : undefined}
-                        onClick={() => setExpandedRowKey((previous) => previous === row.key ? null : row.key)}
-                    >
-                        <span className="portfolio-v1-row__details-icon" aria-hidden="true" />
-                    </button>
-                )
-            ),
-        } satisfies DataTableColumn<PortfolioRowV1>] : []),
-        amountColumn("price", t("portfolio.tokensTable.priceInUSD"), useLens ? "12%" : "11%", (row) => (
+        amountColumn("price", t("portfolio.tokensTable.priceInUSD"), "11%", (row) => (
             <PortfolioAmount
                 amount={row.priceAvailable ? row.price : undefined}
                 decimals={row.visiblePriceDecimals}
                 testId={`portfolio-price-${row.tokenTicker}`}
             />
         )),
-        amountColumn("wallet", t("portfolio.tokensTable.inWallet"), useLens ? "14%" : "13%", (row) => (
+        amountColumn("wallet", t("portfolio.tokensTable.inWallet"), "13%", (row) => (
             <PortfolioAmount
                 amount={row.walletBalance}
                 decimals={row.visibleBalanceDecimals}
@@ -95,21 +94,24 @@ export default function PortfolioTableV1({ rows, ready, detailPresentation = "le
                 testId={`portfolio-balance-${row.tokenTicker}`}
             />
         )),
-        amountColumn("protocol", t("portfolio.tokensTable.inProtocol"), "15%", (row) => (
-            useLens && getActivePortfolioPositions(row).length > 1 ? (
-                <PositionLens row={row} scope="protocol"><ProtocolBalance row={row} showTooltip={false} /></PositionLens>
-            ) : <ProtocolBalance row={row} />
-        )),
+        amountColumn("protocol", t("portfolio.tokensTable.inProtocol"), "14%", (row) =>
+            getActivePortfolioPositions(row).length > 0 ? (
+                <PositionLens row={row}>
+                    <ProtocolBalance row={row} showTooltip={false} />
+                </PositionLens>
+            ) : (
+                <ProtocolBalance row={row} />
+            )
+        ),
         amountColumn("debt", t("portfolio.tokensTable.debt"), "11%", (row) => (
-                <PortfolioAmount
-                    amount={row.debt === undefined ? undefined : -row.debt}
-                    decimals={row.visibleBalanceDecimals}
-                    price={row.price}
-                    positionLabel={useLens && row.debt !== undefined && row.debt > 0n ? `${t("portfolio.positions.collateral")}: RBTC` : undefined}
-                    testId={`portfolio-debt-${row.tokenTicker}`}
-                />
+            <PortfolioAmount
+                amount={row.debt === undefined ? undefined : -row.debt}
+                decimals={row.visibleBalanceDecimals}
+                price={row.price}
+                testId={`portfolio-debt-${row.tokenTicker}`}
+            />
         )),
-        amountColumn("net", t("portfolio.tokensTable.netBalance"), "14%", (row) => (
+        amountColumn("net", t("portfolio.tokensTable.netBalance"), "13%", (row) => (
             <PortfolioAmount
                 amount={row.netBalance}
                 decimals={row.visibleBalanceDecimals}
@@ -124,6 +126,20 @@ export default function PortfolioTableV1({ rows, ready, detailPresentation = "le
                 testId={`portfolio-net-value-${row.tokenTicker}`}
             />
         )),
+        {
+            id: "actions",
+            header: <span className="portfolio-v1-actions__header">{t("portfolio.tokensTable.actions")}</span>,
+            width: "5%",
+            align: "center",
+            className: "portfolio-v1-cell--actions",
+            render: (row) => (
+                <ActionMenu
+                    label={t("portfolio.tokensTable.tokenActions", { token: row.tokenTicker })}
+                    actions={getActions(row)}
+                    testId={`portfolio-actions-${row.tokenTicker}`}
+                />
+            ),
+        },
     ];
 
     if (!ready) {
@@ -132,25 +148,12 @@ export default function PortfolioTableV1({ rows, ready, detailPresentation = "le
 
     return (
         <DataTable
-            className={`portfolio-v1-consolidated${useLens ? " portfolio-v1-consolidated--lens" : ""}`}
+            className="portfolio-v1-consolidated"
             items={rows}
             columns={columns}
             rowKey={(row) => row.key}
+            rowClassName={(row) => (getActions(row).length ? "portfolio-v1-row--has-actions" : "")}
             rowTestId={(row) => `portfolio-row-${row.tokenTicker}`}
-            expandedRow={detailPresentation === "inline" ? {
-                isExpanded,
-                render: (row) => (
-                    <div
-                        id={rowDetailsId(row)}
-                        className={`portfolio-v1-detail-lens${row.debt !== undefined && row.debt > 0n ? " portfolio-v1-detail-lens--debt" : ""}${getActivePortfolioPositions(row).length === 0 ? " portfolio-v1-detail-lens--debt-only" : ""}`}
-                        style={{ gridTemplateColumns: columns.map(({ width }) => width ?? "1fr").join(" ") }}
-                    >
-                        <div className="portfolio-v1-detail-lens__panel">
-                            <PositionDetailsContent row={row} inline />
-                        </div>
-                    </div>
-                ),
-            } : undefined}
             label={t("portfolio.sectionTitle")}
             emptyText={t("common.dataTable.noResults")}
         />

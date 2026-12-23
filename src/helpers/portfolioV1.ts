@@ -50,10 +50,6 @@ export function getActivePortfolioPositions(row: PortfolioRowV1): PortfolioPosit
     return row.positions.filter(({ amount }) => amount !== undefined && amount > 0n);
 }
 
-export function hasPortfolioRowDetails(row: PortfolioRowV1): boolean {
-    return getActivePortfolioPositions(row).length > 1 || (row.debt !== undefined && row.debt > 0n);
-}
-
 type PortfolioPositionSources = {
     lendingEnabled: boolean;
     lending?: UserLendingStatus;

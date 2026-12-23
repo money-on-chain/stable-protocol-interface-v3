@@ -7,6 +7,26 @@
         vertical-align: top;
     }
 
+    .portfolio-v1-actions__header {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    th.portfolio-v1-cell--actions,
+    td.portfolio-v1-cell--actions {
+        padding-inline: 2px;
+    }
+
+    td.portfolio-v1-cell--actions {
+        vertical-align: top;
+        padding-top: 10px;
+    }
+
     .portfolio-v1-cell__label {
         display: none;
     }
@@ -65,19 +85,6 @@
         line-height: 1.2;
     }
 
-    .portfolio-v1-protocol__kind {
-        color: var(--color-txt-secondary);
-        font-size: 10px;
-        font-weight: 600;
-        line-height: 1.2;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-    }
-
-    .portfolio-v1-amount__position-label {
-        margin-top: -2px;
-    }
-
     .portfolio-v1-amount--negative {
         color: var(--color-semantic-negative);
     }
@@ -86,50 +93,10 @@
         color: var(--color-txt-secondary);
     }
 
-    th.portfolio-v1-cell--expand {
-        padding-inline: 0;
-    }
-
-    td.portfolio-v1-cell--expand {
-        padding: 22px 0 16px;
-        line-height: 1;
-    }
-
-    .portfolio-v1-row__toggle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex: 0 0 auto;
-        height: 20px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-
-        &:focus-visible,
-        &[aria-expanded="true"] {
-            outline: 2px solid var(--color-controls-foreground-on);
-            border-radius: 50%;
-        }
-    }
-
-    .portfolio-v1-row__details-icon {
-        display: block;
-        width: 20px;
-        height: 20px;
-        background: var(--color-controls-foreground-on);
-        mask: url("../../../assets/icons/PositionDetailsOutline.svg") center / contain no-repeat;
-    }
-
     .portfolio-v1-details {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .portfolio-v1-details__title {
-        font-size: 14px;
-        font-weight: 700;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 8px;
     }
 
     .portfolio-v1-details__group {
@@ -160,79 +127,6 @@
 
         .portfolio-v1-amount__primary {
             justify-content: flex-end;
-        }
-    }
-
-    // The details occupy their own table row, but only the lens is painted.
-    .data-table__expanded-row > td {
-        padding: 0;
-        background: transparent;
-    }
-
-    .data-table__expanded-row .data-table__expanded-content {
-        margin-top: -8px;
-    }
-
-    .data-table__expanded-row .data-table__expanded-inner {
-        padding: 0;
-    }
-
-    .portfolio-v1-detail-lens {
-        --lens-radius: var(--card-border-radius);
-        --lens-background: var(--surface-color-2);
-        display: grid;
-    }
-
-    .portfolio-v1-detail-lens__panel {
-        position: relative;
-        grid-column: 4 / 7;
-        justify-self: center;
-        width: min(340px, calc(100% - 2 * var(--lens-radius)));
-        min-width: 0;
-        padding: 8px 12px 14px;
-        box-sizing: border-box;
-        border-radius: 0 0 var(--lens-radius) var(--lens-radius);
-        background: var(--lens-background);
-
-        // Inverted corners join the narrower panel to the summary card.
-        &::before,
-        &::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            width: var(--lens-radius);
-            height: var(--lens-radius);
-            pointer-events: none;
-        }
-
-        &::before {
-            right: 100%;
-            background: radial-gradient(circle at 0 100%, transparent calc(var(--lens-radius) - 0.5px), var(--lens-background) var(--lens-radius));
-        }
-
-        &::after {
-            left: 100%;
-            background: radial-gradient(circle at 100% 100%, transparent calc(var(--lens-radius) - 0.5px), var(--lens-background) var(--lens-radius));
-        }
-    }
-
-    .portfolio-v1-detail-lens--debt .portfolio-v1-detail-lens__panel {
-        grid-column: 4 / 8;
-        width: min(580px, calc(100% - 2 * var(--lens-radius)));
-    }
-
-    .portfolio-v1-detail-lens--debt-only .portfolio-v1-detail-lens__panel {
-        grid-column: 5 / 8;
-        width: min(340px, calc(100% - 2 * var(--lens-radius)));
-    }
-
-    .portfolio-v1-details--inline {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-        gap: 8px;
-
-        .portfolio-v1-details__group {
-            background: var(--surface-color-3);
         }
     }
 
@@ -291,6 +185,25 @@
     }
 }
 
+.portfolio-v1-action-icon {
+    flex: 0 0 18px;
+    height: 18px;
+    background: currentColor;
+    mask: var(--portfolio-action-icon) center / contain no-repeat;
+
+    &--lending {
+        --portfolio-action-icon: url("../../../assets/icons/LendingBorrowing.svg");
+    }
+
+    &--stake {
+        --portfolio-action-icon: url("../../../assets/icons/StakeOutline.svg");
+    }
+
+    &--claim {
+        --portfolio-action-icon: url("../../../assets/icons/LiquidityMiningOutline.svg");
+    }
+}
+
 @media (max-width: 768px) {
     .portfolio-v1-consolidated {
         table,
@@ -319,44 +232,26 @@
             text-align: left !important;
         }
 
-        tbody > tr > td:only-child {
+        tbody > tr > td:only-child,
+        tbody > tr > td.portfolio-v1-cell--name {
             grid-column: 1 / -1;
         }
 
-        tbody > tr > td.portfolio-v1-cell--name {
+        tbody > tr.portfolio-v1-row--has-actions > td.portfolio-v1-cell--name {
             grid-column: span 3;
         }
 
-        tbody > tr > td.portfolio-v1-cell--expand {
-            grid-column: span 1;
-            padding: 14px 8px 8px;
-            text-align: right !important;
+        tbody > tr > td.portfolio-v1-cell--actions {
+            display: none;
         }
 
-        tbody > tr.data-table__expanded-row {
-            display: block;
-            margin-top: -8px;
+        tbody > tr.portfolio-v1-row--has-actions > td.portfolio-v1-cell--actions {
+            display: flex;
+            grid-column: 4;
+            grid-row: 1;
+            justify-content: flex-end;
+            align-items: center;
             padding: 0;
-            border-radius: 0;
-            background: transparent;
-        }
-
-        tbody > tr.data-table__expanded-row > td {
-            display: block;
-            padding: 0;
-        }
-
-        .data-table__expanded-row .data-table__expanded-content {
-            margin-top: 0;
-        }
-
-        .portfolio-v1-detail-lens {
-            display: block;
-            padding-inline: var(--lens-radius);
-        }
-
-        .portfolio-v1-detail-lens .portfolio-v1-detail-lens__panel {
-            width: 100%;
         }
 
         .portfolio-v1-amount__primary {
@@ -373,9 +268,5 @@
             letter-spacing: 1.2px;
             text-transform: uppercase;
         }
-    }
-
-    .portfolio-v1-consolidated--lens tbody > tr > td.portfolio-v1-cell--name {
-        grid-column: 1 / -1;
     }
 }

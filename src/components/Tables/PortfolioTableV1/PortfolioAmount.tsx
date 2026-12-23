@@ -9,7 +9,6 @@ interface PortfolioAmountProps {
     usd?: boolean;
     testId?: string;
     showTooltip?: boolean;
-    positionLabel?: string;
 }
 
 // Keep the primary amount separate so legacy balance test IDs still identify
@@ -21,7 +20,6 @@ export default function PortfolioAmount({
     usd = false,
     testId,
     showTooltip = true,
-    positionLabel,
 }: PortfolioAmountProps): JSX.Element {
     const { i18n } = useProjectTranslation();
     const isZero = amount === 0n;
@@ -68,7 +66,6 @@ export default function PortfolioAmount({
                     )}
                 </span>
             )}
-            {positionLabel && <span className="portfolio-v1-protocol__kind portfolio-v1-amount__position-label">{positionLabel}</span>}
         </span>
     );
 }

@@ -262,13 +262,15 @@
             "vestingWithdrawal": "Vesting withdrawal"
         },
         "tokensTable": {
+            "actions": "Actions",
+            "tokenActions": "Actions for {{token}}",
+            "claimRewards": "Claim rewards",
             "inWallet": "In Wallet",
             "inProtocol": "In Protocol",
             "debt": "Debt",
             "netBalance": "Net Balance",
             "netValueUSD": "Net Value (USD)",
             "total": "Total",
-            "rowDetails": "Position details for {{token}}",
             "tokenName": "Token",
             "variation": "Variation 24hs",
             "balance": "Balance",

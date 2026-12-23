@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getPortfolioPositionsV1, getPortfolioRowsV1, getPortfolioTotalUsdV1, hasPortfolioRowDetails } from "./portfolioV1.ts";
+import { getActivePortfolioPositions, getPortfolioPositionsV1, getPortfolioRowsV1, getPortfolioTotalUsdV1 } from "./portfolioV1.ts";
 import { WAD } from "./precision.ts";
 
 const units = (value) => BigInt(value) * WAD;
@@ -72,14 +72,16 @@ test("retains a negative token net balance as a liability", () => {
     assert.equal(getPortfolioTotalUsdV1(rows), units(9100));
 });
 
-test("shows position details for multiple active positions or an outstanding debt", () => {
+test("selects only positive, known protocol positions for the details lens", () => {
     const [rbtc, bpro, doc, moc] = rowsFor();
-    assert.equal(hasPortfolioRowDetails(rbtc), false);
-    assert.equal(hasPortfolioRowDetails(bpro), false);
-    assert.equal(hasPortfolioRowDetails(doc), true);
-    assert.equal(hasPortfolioRowDetails(moc), true);
-    assert.equal(hasPortfolioRowDetails({ ...doc, debt: 0n }), false);
-    assert.equal(hasPortfolioRowDetails({ ...doc, debt: undefined }), false);
+    assert.equal(getActivePortfolioPositions(rbtc).length, 1);
+    assert.equal(getActivePortfolioPositions(bpro).length, 0);
+    assert.equal(getActivePortfolioPositions(doc).length, 1);
+    assert.equal(getActivePortfolioPositions(moc).length, 2);
+    assert.equal(getActivePortfolioPositions({ ...moc, positions: [
+        { kind: "staking", amount: 0n },
+        { kind: "pendingWithdrawal", amount: undefined },
+    ] }).length, 0);
 });
 
 test("includes both wallet and linked vesting stake and pending withdrawals without counting locked stake twice", () => {
