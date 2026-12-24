@@ -1,185 +1,161 @@
-import "../PortfolioTable/Styles.scss";
+import "./Styles.scss";
 
-import React from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useWalletContext } from "../../../context/Wallet";
-import { getPortfolioRowsV1 } from "../../../helpers/portfolioV1";
+import { getActivePortfolioPositions, type PortfolioRowV1 } from "../../../helpers/portfolioV1";
 import { useProjectTranslation } from "../../../helpers/translations";
-import { usePortfolioCurrentDebt } from "../../../hooks/usePortfolioCurrentDebt";
-import { PrecisionNumbers } from "../../PrecisionNumbers";
+import ActionMenu, { type ActionMenuItem } from "../../ActionMenu";
 import Skeleton from "../../Skeleton";
+import DataTable, { type DataTableColumn } from "../DataTable";
+import PortfolioAmount from "./PortfolioAmount";
+import { PositionLens } from "./PositionDetails";
+import ProtocolBalance from "./ProtocolBalance";
 
-// v1's portfolio is a fixed 4-token set (RBTC/BPro/DOC/MOC) — no CA-indexed
-// loop or portfolio_table config needed, unlike the v3 PortfolioTable.
-export default function PortfolioTableV1(): React.ReactElement {
-    const { t, i18n } = useProjectTranslation();
+interface PortfolioTableV1Props {
+    rows: PortfolioRowV1[];
+    ready: boolean;
+}
+
+export default function PortfolioTableV1({ rows, ready }: PortfolioTableV1Props): JSX.Element {
+    const { t } = useProjectTranslation();
     const navigate = useNavigate();
-    const {
-        address,
-        contractsAddress,
-        contractProtocolStatusV1,
-        displayPricesV1,
-        userBalanceV1,
-        userBaseCoinBalance,
-    } = useWalletContext();
-    const { hasCurrentDebt, lendingReaderConfigured } = usePortfolioCurrentDebt(
-        contractsAddress,
-        address
-    );
+    const lendingEnabled = Boolean(import.meta.env.REACT_APP_LENDING_READER);
 
-    const ready =
-        contractProtocolStatusV1.data != null && userBalanceV1.data != null;
+    const getActions = (row: PortfolioRowV1): ActionMenuItem[] => {
+        const action = (id: string, label: string, path: string): ActionMenuItem => ({
+            id,
+            label,
+            icon: <span className={`portfolio-v1-action-icon portfolio-v1-action-icon--${id}`} aria-hidden="true" />,
+            onSelect: () => {
+                void navigate(path);
+            },
+        });
+
+        if (row.tokenTicker === "DOC" && lendingEnabled) {
+            return [action("lending", t("portfolio.tokensTable.lendAndBorrow"), "/lending-borrowing")];
+        }
+        if (row.tokenTicker === "MOC") {
+            return [
+                action("stake", t("staking.staking.tabStake"), "/staking"),
+                action("claim", t("portfolio.tokensTable.claimRewards"), "/liquidity-mining"),
+            ];
+        }
+        return [];
+    };
+
+    const amountColumn = (
+        id: string,
+        label: string,
+        width: string,
+        render: (row: PortfolioRowV1) => ReactNode
+    ): DataTableColumn<PortfolioRowV1> => ({
+        id,
+        header: label,
+        align: "right",
+        width,
+        className: `portfolio-v1-cell--${id}`,
+        render: (row) => (
+            <>
+                <div className="portfolio-v1-cell__label">{label}</div>
+                {render(row)}
+            </>
+        ),
+    });
+
+    const columns: DataTableColumn<PortfolioRowV1>[] = [
+        {
+            id: "name",
+            header: t("portfolio.tokensTable.tokenName"),
+            width: "19%",
+            className: "portfolio-v1-cell--name",
+            render: (row) => (
+                <div className="token">
+                    <div className={`icon-token-${row.tokenTicker} token__icon`} />
+                    <div className="portfolio-v1-token-name">
+                        <span className="token__name">{row.tokenName}</span>
+                        <span className="token__ticker">{row.tokenTicker}</span>
+                    </div>
+                </div>
+            ),
+        },
+        amountColumn("price", t("portfolio.tokensTable.priceInUSD"), "11%", (row) => (
+            <PortfolioAmount
+                amount={row.priceAvailable ? row.price : undefined}
+                decimals={row.visiblePriceDecimals}
+                testId={`portfolio-price-${row.tokenTicker}`}
+            />
+        )),
+        amountColumn("wallet", t("portfolio.tokensTable.inWallet"), "13%", (row) => (
+            <PortfolioAmount
+                amount={row.walletBalance}
+                decimals={row.visibleBalanceDecimals}
+                price={row.price}
+                testId={`portfolio-balance-${row.tokenTicker}`}
+            />
+        )),
+        amountColumn("protocol", t("portfolio.tokensTable.inProtocol"), "14%", (row) =>
+            getActivePortfolioPositions(row).length > 0 ? (
+                <PositionLens row={row}>
+                    <ProtocolBalance row={row} showTooltip={false} />
+                </PositionLens>
+            ) : (
+                <ProtocolBalance row={row} />
+            )
+        ),
+        amountColumn("debt", t("portfolio.tokensTable.debt"), "11%", (row) => (
+            <PortfolioAmount
+                amount={row.debt === undefined ? undefined : -row.debt}
+                decimals={row.visibleBalanceDecimals}
+                price={row.price}
+                testId={`portfolio-debt-${row.tokenTicker}`}
+            />
+        )),
+        amountColumn("net", t("portfolio.tokensTable.netBalance"), "13%", (row) => (
+            <PortfolioAmount
+                amount={row.netBalance}
+                decimals={row.visibleBalanceDecimals}
+                testId={`portfolio-net-balance-${row.tokenTicker}`}
+            />
+        )),
+        amountColumn("usd", t("portfolio.tokensTable.netValueUSD"), "14%", (row) => (
+            <PortfolioAmount
+                amount={row.netValueUSD}
+                decimals={2}
+                usd
+                testId={`portfolio-net-value-${row.tokenTicker}`}
+            />
+        )),
+        {
+            id: "actions",
+            header: <span className="portfolio-v1-actions__header">{t("portfolio.tokensTable.actions")}</span>,
+            width: "5%",
+            align: "center",
+            className: "portfolio-v1-cell--actions",
+            render: (row) => (
+                <ActionMenu
+                    label={t("portfolio.tokensTable.tokenActions", { token: row.tokenTicker })}
+                    actions={getActions(row)}
+                    testId={`portfolio-actions-${row.tokenTicker}`}
+                />
+            ),
+        },
+    ];
 
     if (!ready) {
         return <Skeleton variant="portfolio" active />;
     }
 
-    const rows = getPortfolioRowsV1(
-        displayPricesV1,
-        userBalanceV1,
-        userBaseCoinBalance
-    );
     return (
-        <div className="portfolio-table portfolio-table--v1">
-            <div className="table__header">
-                <div className="table__cell__name">
-                    {t("portfolio.tokensTable.tokenName")}
-                </div>
-                <div aria-hidden="true" className="table__cell__claim"></div>
-                <div className="table__cell__price">
-                    {t("portfolio.tokensTable.priceInUSD")}
-                </div>
-                <div className="table__cell__amount">
-                    {t("portfolio.tokensTable.balance")}
-                </div>
-                <div className="table__cell__usdBalance">
-                    {t("portfolio.tokensTable.usdBalance")}
-                </div>
-            </div>
-            <div className="table__body">
-                {rows.map((row) => (
-                    <div
-                        key={row.key}
-                        data-testid={`portfolio-row-${row.tokenTicker}`}
-                        className="table__row"
-                    >
-                        <div className="table__cell__name">
-                            <div className="token">
-                                <div
-                                    className={`icon-token-${row.tokenTicker} token__icon`}
-                                ></div>
-                                <span className="token__name">
-                                    {row.tokenName}
-                                </span>
-                                <span className="token__ticker">
-                                    ({row.tokenTicker})
-                                </span>
-                            </div>
-                        </div>
-                        <div
-                            className={`table__cell table__cell__claim${
-                                row.tokenTicker === "DOC"
-                                    ? ""
-                                    : " table__cell__claim--empty"
-                            }`}
-                        >
-                            {row.tokenTicker === "DOC" &&
-                            lendingReaderConfigured &&
-                            hasCurrentDebt === undefined ? (
-                                <Skeleton.Button active size="small" />
-                            ) : row.tokenTicker === "DOC" &&
-                              lendingReaderConfigured ? (
-                                <button
-                                    className="portfolioActionV1__button"
-                                    data-testid="portfolio-lending-borrowing-DOC"
-                                    onClick={() =>
-                                        navigate("/lending-borrowing")
-                                    }
-                                    type="button"
-                                >
-                                    {t(
-                                        hasCurrentDebt === true
-                                            ? "portfolio.tokensTable.viewCurrentDebt"
-                                            : "portfolio.tokensTable.lendAndBorrow"
-                                    )}
-                                </button>
-                            ) : (
-                                <span aria-hidden="true">&nbsp;</span>
-                            )}
-                        </div>
-                        <div
-                            data-testid={`portfolio-price-${row.tokenTicker}`}
-                            className="table__cell table__cell__price"
-                        >
-                            {row.priceAvailable ? (
-                                <PrecisionNumbers
-                                    amount={row.price}
-                                    token={{
-                                        name: "",
-                                        decimals: 18,
-                                        visibleDecimals:
-                                            row.visiblePriceDecimals,
-                                    }}
-                                    decimals={row.visiblePriceDecimals}
-                                    i18n={i18n}
-                                    compact={true}
-                                />
-                            ) : (
-                                <>--</>
-                            )}
-                            <div className="table__cell__label">
-                                {t("portfolio.tokensTable.priceInUSD")}
-                            </div>
-                        </div>
-                        <div
-                            data-testid={`portfolio-balance-${row.tokenTicker}`}
-                            className="table__cell table__cell__amount"
-                        >
-                            {row.balanceLoaded ? (
-                                <PrecisionNumbers
-                                    amount={row.balance}
-                                    token={{
-                                        name: "",
-                                        decimals: 18,
-                                        visibleDecimals:
-                                            row.visibleBalanceDecimals,
-                                    }}
-                                    decimals={row.visibleBalanceDecimals}
-                                    i18n={i18n}
-                                    compact={true}
-                                />
-                            ) : (
-                                <>--</>
-                            )}
-                            <div className="table__cell__label">
-                                {t("portfolio.tokensTable.balance")}
-                            </div>
-                        </div>
-                        <div className="table__cell table__cell__usdBalance">
-                            {row.balanceLoaded && row.priceAvailable ? (
-                                <PrecisionNumbers
-                                    amount={row.balanceUSD}
-                                    token={{
-                                        name: "",
-                                        decimals: 18,
-                                        visibleDecimals:
-                                            row.visibleBalanceUSDDecimals,
-                                    }}
-                                    decimals={row.visibleBalanceUSDDecimals}
-                                    i18n={i18n}
-                                    compact={true}
-                                />
-                            ) : (
-                                <>--</>
-                            )}
-                            <div className="table__cell__label">
-                                {t("portfolio.tokensTable.usdBalance")}
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
+        <DataTable
+            className="portfolio-v1-consolidated"
+            items={rows}
+            columns={columns}
+            rowKey={(row) => row.key}
+            rowClassName={(row) => (getActions(row).length ? "portfolio-v1-row--has-actions" : "")}
+            rowTestId={(row) => `portfolio-row-${row.tokenTicker}`}
+            label={t("portfolio.sectionTitle")}
+            emptyText={t("common.dataTable.noResults")}
+        />
     );
 }

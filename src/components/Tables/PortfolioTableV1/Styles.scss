@@ -1,0 +1,272 @@
+.portfolio-v1-consolidated {
+    width: 100%;
+    margin-bottom: 32px;
+
+    // Keep primary row values aligned even when a cell has a secondary label.
+    tbody > tr > td {
+        vertical-align: top;
+    }
+
+    .portfolio-v1-actions__header {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    th.portfolio-v1-cell--actions,
+    td.portfolio-v1-cell--actions {
+        padding-inline: 2px;
+    }
+
+    td.portfolio-v1-cell--actions {
+        vertical-align: top;
+        padding-top: 10px;
+    }
+
+    .portfolio-v1-cell__label {
+        display: none;
+    }
+
+    .portfolio-v1-cell--name {
+        .token {
+            margin-left: 0;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .token__icon {
+            flex-shrink: 0;
+            margin-right: 0;
+        }
+    }
+
+    .portfolio-v1-token-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 6px;
+        min-width: 0;
+
+        .token__ticker {
+            font-family: var(--main-font);
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+    }
+
+    .portfolio-v1-amount {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .portfolio-v1-amount__primary {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-height: 20px;
+        color: var(--color-txt-primary);
+        font-weight: 700;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .portfolio-v1-amount__secondary {
+        color: var(--color-txt-secondary);
+        font-size: 11px;
+        font-weight: 400;
+        line-height: 1.2;
+    }
+
+    .portfolio-v1-amount--negative {
+        color: var(--color-semantic-negative);
+    }
+
+    .portfolio-v1-amount--muted {
+        color: var(--color-txt-secondary);
+    }
+
+    .portfolio-v1-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 8px;
+    }
+
+    .portfolio-v1-details__group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-radius: var(--card-border-radius);
+        background: var(--surface-color-2);
+    }
+
+    .portfolio-v1-details__entry {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+
+        > span:first-child {
+            min-width: 0;
+            padding-top: 2px;
+        }
+
+        .portfolio-v1-amount {
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .portfolio-v1-amount__primary {
+            justify-content: flex-end;
+        }
+    }
+
+    .portfolio-v1-lens-trigger {
+        .portfolio-v1-amount__primary > span {
+            text-decoration: underline dotted var(--color-txt-secondary);
+            text-underline-offset: 3px;
+        }
+
+        &:hover .portfolio-v1-amount__primary > span,
+        &[aria-expanded="true"] .portfolio-v1-amount__primary > span {
+            text-decoration-style: solid;
+        }
+
+    }
+
+    .detail-lens__summary-value {
+        .portfolio-v1-amount__primary {
+            justify-content: flex-end;
+        }
+    }
+
+    .detail-lens__details {
+        .portfolio-v1-details__group {
+            background: transparent;
+            padding: 0;
+            gap: 12px;
+        }
+
+        .portfolio-v1-details__entry {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 2px;
+
+            .portfolio-v1-amount {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 4px 8px;
+                text-align: left;
+            }
+
+            .portfolio-v1-amount__primary {
+                justify-content: flex-start;
+            }
+        }
+
+        .portfolio-v1-details__entry > span:first-child {
+            color: var(--color-txt-secondary);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    }
+}
+
+.portfolio-v1-action-icon {
+    flex: 0 0 18px;
+    height: 18px;
+    background: currentColor;
+    mask: var(--portfolio-action-icon) center / contain no-repeat;
+
+    &--lending {
+        --portfolio-action-icon: url("../../../assets/icons/LendingBorrowing.svg");
+    }
+
+    &--stake {
+        --portfolio-action-icon: url("../../../assets/icons/StakeOutline.svg");
+    }
+
+    &--claim {
+        --portfolio-action-icon: url("../../../assets/icons/LiquidityMiningOutline.svg");
+    }
+}
+
+@media (max-width: 768px) {
+    .portfolio-v1-consolidated {
+        table,
+        tbody {
+            display: block;
+        }
+
+        thead {
+            display: none;
+        }
+
+        tbody > tr {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            margin-bottom: 8px;
+            border-radius: var(--card-border-radius);
+            background: var(--surface-color-2);
+            padding: 8px;
+        }
+
+        tbody > tr > td {
+            grid-column: span 2;
+            min-width: 0;
+            background: transparent;
+            padding: 8px;
+            text-align: left !important;
+        }
+
+        tbody > tr > td:only-child,
+        tbody > tr > td.portfolio-v1-cell--name {
+            grid-column: 1 / -1;
+        }
+
+        tbody > tr.portfolio-v1-row--has-actions > td.portfolio-v1-cell--name {
+            grid-column: span 3;
+        }
+
+        tbody > tr > td.portfolio-v1-cell--actions {
+            display: none;
+        }
+
+        tbody > tr.portfolio-v1-row--has-actions > td.portfolio-v1-cell--actions {
+            display: flex;
+            grid-column: 4;
+            grid-row: 1;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0;
+        }
+
+        .portfolio-v1-amount__primary {
+            justify-content: flex-start;
+        }
+
+        .portfolio-v1-cell__label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--color-txt-secondary);
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+    }
+}

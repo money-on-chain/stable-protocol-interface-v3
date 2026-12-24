@@ -9,6 +9,19 @@ import {
 
 // One owner across all instances, including amounts in different tables/modals.
 let activeTooltip: { close: (immediate?: boolean) => void } | null = null;
+let tooltipSuppressionCount = 0;
+
+/** Interactive overlays take precedence over passive tooltip hints. */
+export function suppressTooltips(): () => void {
+    tooltipSuppressionCount++;
+    activeTooltip?.close(true);
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        tooltipSuppressionCount--;
+    };
+}
 
 export function useTooltipVisibility(
     panel: RefObject<HTMLSpanElement>,
@@ -85,7 +98,7 @@ export function useTooltipVisibility(
     );
     const show = useCallback(() => {
         clearTimeout(timer.current);
-        if (!enabled || dismissed.current) return;
+        if (!enabled || dismissed.current || tooltipSuppressionCount > 0) return;
         if (activeTooltip?.close !== close) activeTooltip?.close(true);
         exitAnimation.current?.cancel();
         exitAnimation.current = null;
@@ -127,7 +140,7 @@ export function useTooltipVisibility(
         dismiss,
         triggerProps: {
             onPointerEnter: (event: PointerEvent<HTMLSpanElement>) => {
-                if (event.pointerType === "touch") return;
+                if (event.pointerType === "touch" || tooltipSuppressionCount > 0) return;
                 hovered.current = true;
                 dismissed.current = false;
                 cancelTimer();

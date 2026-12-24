@@ -1,111 +1,200 @@
-// Portfolio USD valuation for the legacy v1 MoC contracts.
-// v1 has exactly 4 fixed tokens (no CA-indexed/portfolio_table-driven loop like
-// the v3 helper in helpers/portfolio.ts) — RBTC, BPro, DOC (pegged), MOC.
-import { mulPrecision, WAD } from "../helpers/precision";
-import type { DisplayPricesV1 } from "../helpers/pricesV1";
+// MoC v1 has a fixed RBTC/BPRO/DOC/MOC portfolio and a single DOC/RBTC vault.
+import type { UserBalanceV1Result } from "../types/hooks-v1";
 import type {
-    ContractProtocolStatusV1Result,
-    UserBalanceV1Result,
-} from "../types/hooks-v1";
-import type { UseBaseCoinBalanceResult } from "../types/status";
+    ContractStatusLending,
+    UseBaseCoinBalanceResult,
+    UserLendingStatus,
+    UserOmocBalance,
+    UserVesting,
+} from "../types/status";
+import { mulPrecision, WAD } from "./precision.ts";
+import type { DisplayPricesV1 } from "./pricesV1";
+
+export type PortfolioTickerV1 = "RBTC" | "BPRO" | "DOC" | "MOC";
+
+export type PortfolioPositionKind =
+    | "collateral"
+    | "lending"
+    | "staking"
+    | "pendingWithdrawal"
+    | "vestingStaking"
+    | "vestingWithdrawal";
+
+export type PortfolioPosition = {
+    kind: PortfolioPositionKind;
+    amount: bigint | undefined;
+};
+
+export type PortfolioPositionsV1 = Record<
+    PortfolioTickerV1,
+    { positions: PortfolioPosition[]; debt: bigint | undefined }
+>;
 
 export type PortfolioRowV1 = {
     key: string;
-    tokenTicker: string;
+    tokenTicker: PortfolioTickerV1;
     tokenName: string;
     price: bigint;
     priceAvailable: boolean;
-    balance: bigint;
-    balanceLoaded: boolean;
-    balanceUSD: bigint;
-    liquidityMiningEnabled: boolean;
+    walletBalance: bigint | undefined;
+    protocolBalance: bigint | undefined;
+    positions: PortfolioPosition[];
+    debt: bigint | undefined;
+    netBalance: bigint | undefined;
+    netValueUSD: bigint | undefined;
     visiblePriceDecimals: number;
     visibleBalanceDecimals: number;
-    visibleBalanceUSDDecimals: number;
 };
+
+export function getActivePortfolioPositions(row: PortfolioRowV1): PortfolioPosition[] {
+    return row.positions.filter(({ amount }) => amount !== undefined && amount > 0n);
+}
+
+type PortfolioPositionSources = {
+    lendingEnabled: boolean;
+    lending?: UserLendingStatus;
+    lendingStatus?: ContractStatusLending;
+    staking?: UserOmocBalance;
+    vestingEnabled: boolean;
+    vesting?: UserVesting;
+};
+
+function balanceFromUnits(units: bigint | undefined, unitPrice: bigint | undefined): bigint | undefined {
+    if (typeof units !== "bigint") return undefined;
+    if (units === 0n) return 0n;
+    return typeof unitPrice === "bigint" && unitPrice > 0n ? mulPrecision(units, unitPrice) : undefined;
+}
+
+// Count balances held by staking and delay contracts separately, never the
+// voting-locked subset of a stake or individual withdrawals on top of it.
+export function getPortfolioPositionsV1({
+    lendingEnabled,
+    lending,
+    lendingStatus,
+    staking,
+    vestingEnabled,
+    vesting,
+}: PortfolioPositionSources): PortfolioPositionsV1 {
+    const pool = lendingStatus?.lendingmanager?.pools?.[0];
+    const deposit = lending?.[0];
+    const vault = deposit?.[0];
+    const mocPositions: PortfolioPosition[] = [
+        { kind: "staking", amount: staking?.stakingmachine?.getBalance },
+        { kind: "pendingWithdrawal", amount: staking?.delaymachine?.getBalance },
+    ];
+
+    if (vestingEnabled) {
+        mocPositions.push(
+            { kind: "vestingStaking", amount: vesting?.vestingmachine?.staking?.balance },
+            { kind: "vestingWithdrawal", amount: vesting?.vestingmachine?.delay?.getBalance }
+        );
+    }
+
+    return {
+        RBTC: {
+            positions: lendingEnabled ? [{ kind: "collateral", amount: vault?.getUserVaultACBalance }] : [],
+            debt: 0n,
+        },
+        BPRO: { positions: [], debt: 0n },
+        DOC: {
+            positions: lendingEnabled
+                ? [
+                      {
+                          kind: "lending",
+                          amount: balanceFromUnits(deposit?.getUserDepositBalance, pool?.getPriceDepositUnit),
+                      },
+                  ]
+                : [],
+            debt: lendingEnabled ? balanceFromUnits(vault?.getUserVaultCreditBalance, pool?.getPriceCreditUnit) : 0n,
+        },
+        MOC: { positions: mocPositions, debt: 0n },
+    };
+}
+
+function sumKnownAmounts(amounts: (bigint | undefined)[]): bigint | undefined {
+    let total = 0n;
+    for (const amount of amounts) {
+        if (typeof amount !== "bigint") return undefined;
+        total += amount;
+    }
+    return total;
+}
+
+export function getPortfolioValueUsd(amount: bigint | undefined, price: bigint): bigint | undefined {
+    if (typeof amount !== "bigint") return undefined;
+    if (amount === 0n) return 0n;
+    return price > 0n ? mulPrecision(amount, price) : undefined;
+}
 
 export function getPortfolioRowsV1(
     prices: DisplayPricesV1,
     userBalance: UserBalanceV1Result,
-    userBaseCoinBalance: UseBaseCoinBalanceResult
+    userBaseCoinBalance: UseBaseCoinBalanceResult,
+    protocol: PortfolioPositionsV1
 ): PortfolioRowV1[] {
     const balances = userBalance.data;
-    const rbtcBalance = userBaseCoinBalance.balance;
-
-    const rbtcPrice = prices.btcUsd;
-    const bproPrice = prices.bproUsd;
-    const mocPrice = prices.mocUsd;
-
-    return [
+    const tokens = [
         {
             key: "COINBASE",
             tokenTicker: "RBTC",
             tokenName: "Smart Bitcoin",
-            price: rbtcPrice,
-            priceAvailable: rbtcPrice > 0n,
-            balance: rbtcBalance ?? 0n,
-            balanceLoaded: rbtcBalance != null,
-            balanceUSD: mulPrecision(rbtcBalance ?? 0n, rbtcPrice),
-            liquidityMiningEnabled: false,
+            price: prices.btcUsd,
+            walletBalance: userBaseCoinBalance.balance,
             visiblePriceDecimals: 2,
             visibleBalanceDecimals: 8,
-            visibleBalanceUSDDecimals: 2,
         },
         {
             key: "TC",
             tokenTicker: "BPRO",
             tokenName: "BPro",
-            price: bproPrice,
-            priceAvailable: bproPrice > 0n,
-            balance: balances?.BPro?.balance ?? 0n,
-            balanceLoaded: balances?.BPro?.balance != null,
-            balanceUSD: mulPrecision(balances?.BPro?.balance ?? 0n, bproPrice),
-            liquidityMiningEnabled: true,
+            price: prices.bproUsd,
+            walletBalance: balances?.BPro?.balance,
             visiblePriceDecimals: 2,
             visibleBalanceDecimals: 8,
-            visibleBalanceUSDDecimals: 2,
         },
         {
             key: "TP",
             tokenTicker: "DOC",
             tokenName: "Dollar on Chain",
             price: WAD,
-            priceAvailable: true,
-            balance: balances?.DOC?.balance ?? 0n,
-            balanceLoaded: balances?.DOC?.balance != null,
-            balanceUSD: balances?.DOC?.balance ?? 0n,
-            liquidityMiningEnabled: false,
+            walletBalance: balances?.DOC?.balance,
             visiblePriceDecimals: 2,
             visibleBalanceDecimals: 2,
-            visibleBalanceUSDDecimals: 2,
         },
         {
             key: "TG",
             tokenTicker: "MOC",
             tokenName: "MOC",
-            price: mocPrice,
-            priceAvailable: mocPrice > 0n,
-            balance: balances?.MOC?.balance ?? 0n,
-            balanceLoaded: balances?.MOC?.balance != null,
-            balanceUSD: mulPrecision(balances?.MOC?.balance ?? 0n, mocPrice),
-            liquidityMiningEnabled: false,
+            price: prices.mocUsd,
+            walletBalance: balances?.MOC?.balance,
             visiblePriceDecimals: 4,
             visibleBalanceDecimals: 2,
-            visibleBalanceUSDDecimals: 2,
         },
-    ];
+    ] as const;
+
+    return tokens.map((token) => {
+        const { positions, debt } = protocol[token.tokenTicker];
+        const protocolBalance = sumKnownAmounts(positions.map(({ amount }) => amount));
+        const netBalance = sumKnownAmounts([
+            token.walletBalance,
+            protocolBalance,
+            debt === undefined ? undefined : -debt,
+        ]);
+
+        return {
+            ...token,
+            priceAvailable: token.price > 0n,
+            positions,
+            protocolBalance,
+            debt,
+            netBalance,
+            netValueUSD: getPortfolioValueUsd(netBalance, token.price),
+        };
+    });
 }
 
-export function getPortfolioTotalUsdV1(
-    contractProtocolStatus: ContractProtocolStatusV1Result,
-    prices: DisplayPricesV1,
-    userBalance: UserBalanceV1Result,
-    userBaseCoinBalance: UseBaseCoinBalanceResult
-): bigint {
-    if (!contractProtocolStatus.data || !userBalance.data) return 0n;
-
-    return getPortfolioRowsV1(prices, userBalance, userBaseCoinBalance).reduce(
-        (total, row) => total + row.balanceUSD,
-        0n
-    );
+// Do not present a partial sum as a complete net worth while balances or prices
+// are unavailable. Negative net token balances are valid liabilities.
+export function getPortfolioTotalUsdV1(rows: PortfolioRowV1[]): bigint | undefined {
+    return sumKnownAmounts(rows.map(({ netValueUSD }) => netValueUSD));
 }
