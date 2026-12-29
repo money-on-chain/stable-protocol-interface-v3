@@ -167,10 +167,16 @@
     }
 }
 .notification-history-row {
-    --notice-accent: var(--notification-muted, var(--color-txt-secondary));
-    margin: 3px 0;
+    --notice-accent: var(--color-semantic-neutral);
+    margin: 8px 0;
     padding: 0;
-    border-radius: 8px;
+    border: 1px solid var(--dividers);
+    border-left-width: 3px;
+    border-radius: var(--card-border-radius);
+    background: var(--surface-color-1);
+    &[data-type="info"] {
+        --notice-accent: #467fc5;
+    }
     transition: background-color 160ms ease;
     &[data-type="success"] {
         --notice-accent: var(--color-semantic-positive);
@@ -179,13 +185,30 @@
         --notice-accent: var(--color-semantic-negative);
     }
     &[data-type="warning"] {
-        --notice-accent: var(--notification-warning-text);
+        --notice-accent: #b77a16;
     }
     &[data-unread="true"] {
-        background: color-mix(in srgb, var(--surface-color-2) 60%, transparent);
+        border-color: color-mix(
+            in srgb,
+            var(--notice-accent) 24%,
+            var(--dividers)
+        );
+        border-left-color: var(--notice-accent);
+        background: color-mix(
+            in srgb,
+            var(--notice-accent) 14%,
+            var(--surface-color-1)
+        );
     }
     &:hover {
         background: var(--surface-color-2);
+    }
+    &[data-unread="true"]:hover {
+        background: color-mix(
+            in srgb,
+            var(--notice-accent) 18%,
+            var(--surface-color-1)
+        );
     }
     &__body {
         min-width: 0;
@@ -257,11 +280,55 @@
         padding: 0 10px 12px 40px;
         a,
         button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-sizing: border-box;
+            min-height: 32px;
+            padding: 6px 10px;
+            border: 1px solid
+                color-mix(
+                    in srgb,
+                    var(--notification-link, var(--color-txt-link)) 30%,
+                    var(--dividers)
+                );
+            border-radius: 5px;
+            background: color-mix(
+                in srgb,
+                var(--notification-link, var(--color-txt-link)) 12%,
+                var(--surface-color-1)
+            );
             color: var(--notification-link, var(--color-txt-link));
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 600;
+            line-height: 1.4;
             text-decoration: none;
-            padding: 2px 0;
+            cursor: pointer;
+            &:hover:not(:disabled) {
+                background: color-mix(
+                    in srgb,
+                    var(--notification-link, var(--color-txt-link)) 22%,
+                    var(--surface-color-1)
+                );
+                border-color: var(--notification-link, var(--color-txt-link));
+            }
+            &:active:not(:disabled) {
+                background: color-mix(
+                    in srgb,
+                    var(--notification-link, var(--color-txt-link)) 28%,
+                    var(--surface-color-1)
+                );
+            }
+            &:focus-visible {
+                outline: 2px solid
+                    var(--notification-link, var(--color-txt-link));
+                outline-offset: 2px;
+            }
+            &:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
         }
     }
 }
@@ -287,14 +354,6 @@
     }
 }
 
-// Leave room below the history for the compact live notice surface.
-.notification-inbox__panel--with-active {
-    max-height: min(
-        360px,
-        calc(var(--notification-available-height, 600px) * 0.5)
-    );
-}
-
 // Keep the shared palette intact; raise contrast only on notification surfaces.
 :root:not([data-theme="dark"]) .notification-inbox-layer {
     --notification-scrollbar: color-mix(
@@ -312,26 +371,6 @@
         var(--color-txt-primary) 40%,
         var(--color-txt-link)
     );
-    .notification-history-row[data-unread="true"] {
-        background: color-mix(
-            in srgb,
-            var(--color-txt-link) 8%,
-            var(--surface-color-1)
-        );
-    }
-    .notification-history-row[data-type="success"] {
-        --notice-accent: color-mix(
-            in srgb,
-            var(--color-semantic-positive) 70%,
-            var(--color-txt-primary)
-        );
-    }
-    .notification-history-row[data-type="warning"] {
-        --notice-accent: #986910;
-    }
-    .notification-history-row[data-type="info"] {
-        --notice-accent: #467fc5;
-    }
 }
 
 :root:not([data-theme="dark"]) .notification-inbox__badge {

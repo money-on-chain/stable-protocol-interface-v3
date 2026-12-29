@@ -130,7 +130,7 @@ export function NotificationInbox() {
                         ref={panel}
                         tabIndex={-1}
                         aria-label={es ? "Notificaciones" : "Notifications"}
-                        className={`notification-inbox__panel${notifications.some((item) => item.placement === "toast" && !item.hidden) ? " notification-inbox__panel--with-active" : ""}`}
+                        className="notification-inbox__panel"
                     >
                         <header className="notification-inbox__header">
                             <h2>

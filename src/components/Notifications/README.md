@@ -163,29 +163,45 @@ There is no indexer or backend integration for notifications.
 
 ## Active notices and history
 
-Active notices sit at the lower right; history opens at the upper right below
-the menu. Native popover hosts stay inside the active dialog's inertness boundary.
-While history is open, the active surface shows one compact notice and an overflow
-count; the history height is bounded to reserve space below. Expanding that batch
-closes history and expands locally upward. Existing timer instances remain mounted
-through all display changes, so no expiration is restarted. Passive overflow
-notices expire even before being expanded.
+The bell is the only expandable notification list. A new event is recorded
+immediately and briefly presented at the upper right, below the menu and near the bell. Up to two overlapping cards behind the front card show their own tinted surfaces,
+rounded borders, with only 6px of each card exposed. Backing cards have no visible
+text and are inset symmetrically by 6px per layer, without a sideways shift.
+Their accessible labels still identify each notification. When more than three
+notices are active, a pill-shaped “View all” control sits centered below the stack, without
+overlapping the cards, and shows the hidden count (total minus the front card and two backing
+cards). It opens the center rather than expanding a second list. Its elevated surface
+uses `--surface-color-4` and `--surface-shadow-4`, defined in light/dark themes
+for every project and the base theme. Each opens the bell;
+there is no separately expandable floating list. All active notices remain newest
+first, regardless of severity or actions. Severity and topic never merge events.
+Passive notices keep their original expiration behind other cards; hover or
+keyboard focus anywhere in the deck pauses those timers.
+A compact text control (for example “4 notifications”) is integrated into the
+front card and opens the center. A single event instead shows “View in notification
+center”, without a redundant count. It has no separate border, bell icon or arrow.
+Operation actions use filled, bordered buttons on both floating and history cards. The
+upper-right close icon (with an accessible explanation) minimizes the presentation
+to the center; Escape does the same while focus is inside the toast. Manual dismissal
+and passive expiration hide only the floating presentation, preserving the live
+entry and its actions until explicitly resolved. Reading remains independent.
 
-Compact mode shows the newest active group, with one or two inset backing cards
-and a “+N notifications” label when more remain. Both the label and the exposed
-backing cards expand the
-**active notices in place**, inside a bounded scrollable container with a collapse
-control. Expansion animates height briefly, respects reduced motion and pauses
-expiration while the active list is being consulted. Collapsing preserves the
-remaining lifetime of notices that stay in the compact set.
+Opening the bell retires current floating presentations. Notifications arriving
+while it is open appear only in the center and do not resurface when it closes.
+Inline protocol alerts remain in their original context. Native popover hosts
+stay inside the active dialog's inertness boundary.
 
 Messages with `requiresAction` or actions have no automatic timeout, even if a
-caller supplies one. Passive notices retain their configured timeout; hover,
-keyboard focus and expanded consultation pause it. A small countdown and receding
-bottom edge communicate expiration, not transaction progress.
+caller supplies one. Passive notices retain their configured timeout; hover and
+keyboard focus pause it. A small countdown and receding
+bottom edge of the complete front card (below its center link) communicate
+expiration, not transaction progress.
 
-The bell opens the history panel. It is a single list with soft background/font
-changes for unread entries, relative times and contextual actions. Clicking an
+The bell opens the history panel. It is a single list of cards using the same
+severity colors, tinted surfaces and leading accents as floating notices. Unread
+entries have a tinted surface, colored leading accent and stronger title weight;
+read cards use neutral surfaces and borders, retaining severity color only in
+the icon, including on hover. Entries include relative times and contextual actions. Clicking an
 entry marks it read, without resolving pending work. “Mark all as read” is a
 secondary text action. No filter tabs, unread dots or checkmark controls.
 
@@ -227,12 +243,12 @@ modal controls. Examples simulate operations without wallet requests.
 Unit checks: `node --experimental-strip-types --test
 src/components/Notifications/{notificationPolicy,toastGroups,storage}.test.js`.
 Also validate scoped ESLint, TypeScript and a Vite production build. Interactive
-checks cover expansion in place, paused countdowns, exclusive history/toast
+checks cover minimizing to the bell, paused countdowns, exclusive center/toast
 views, read-versus-resolve semantics, nested dialogs and the surface glow. Real
 wallet sequencing is outside this component verification.
 
-Floating notices use one low-contrast surface with a shared, integrated expansion
-footer. Severity is carried by a softly tinted background, a narrow leading accent,
+Floating notices use one low-contrast surface with a close icon to minimize and an integrated group count to open
+the notification center. Severity is carried by a softly tinted background, a narrow leading accent,
 colored icons and expiry edges: neutral gray, information blue, success green,
 warning amber and error red. Primary text retains the theme foreground contrast. Actions use a compact soft fill aligned with the message,
 without pill outlines. Native default icons use SVG masks for reliable contrast
@@ -241,9 +257,8 @@ on both themes. These styles are scoped to the floating surface.
 Light-mode notification surfaces use stronger secondary text and link colors,
 plus a tinted unread background. The changes are scoped to notifications; shared
 project theme tokens stay unchanged. Development theme preview buttons do not
-write preferences and reset on reload. Interactive checks covered light-mode
-history/action legibility, clicking exposed backing cards, and independent primary
-actions that do not expand the stack.
+write preferences and reset on reload. Earlier interactive checks covered light-mode history/action legibility. The
+current floating surface delegates all list browsing to the bell.
 
 Cached completed approval outcomes never recreate actionable startup alerts. Only
 pending transaction receipts are rechecked against the network before a new

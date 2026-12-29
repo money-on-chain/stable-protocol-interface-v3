@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react";
 
-/** History sits below the menu; active notices stay anchored to the lower edge. */
+/** Both notification surfaces share the same anchor below the menu. */
 export function useNotificationPosition(
     host: HTMLElement,
     enabled: boolean,

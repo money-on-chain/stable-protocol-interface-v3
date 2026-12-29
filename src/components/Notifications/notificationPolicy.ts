@@ -11,3 +11,14 @@ export function notificationTimeout(options: {
         ? undefined
         : options.autoCloseAfterMs;
 }
+
+/** Retain live actions in the center while retiring floating presentations. */
+export function minimizeToastPresentations<
+    T extends { placement?: string; hidden?: boolean },
+>(items: T[]): T[] {
+    return items.map((item) =>
+        item.placement === "toast" && !item.hidden
+            ? { ...item, hidden: true }
+            : item
+    );
+}

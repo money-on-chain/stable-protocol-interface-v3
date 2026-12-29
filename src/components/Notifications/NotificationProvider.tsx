@@ -14,7 +14,10 @@ import { ALLOWED_CHAIN } from "../../wagmiConfig";
 import type { AppNotificationVisibilityChangeReason } from "./BaseAppNotification";
 import { NotificationAttention } from "./NotificationAttention";
 import { NotificationContext } from "./NotificationContext";
-import { notificationTimeout } from "./notificationPolicy";
+import {
+    minimizeToastPresentations,
+    notificationTimeout,
+} from "./notificationPolicy";
 import { NotificationToastViewport } from "./NotificationToastViewport";
 import { OperationRecovery } from "./OperationRecovery";
 import {
@@ -59,6 +62,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
 }) => {
     const { address } = useAccount();
     const [inboxOpen, setInboxOpen] = useState(false);
+    const inboxOpenRef = useRef(inboxOpen);
+    inboxOpenRef.current = inboxOpen;
     const scope = `notifications:v1:${settings.project}:${ALLOWED_CHAIN.id}:${address?.toLowerCase() ?? "public"}`;
     const [historyState, setHistoryState] = useState<{
         scope: string;
@@ -183,6 +188,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
                                       ".app-modal__content"
                                   ) ?? undefined)
                             : undefined),
+                    hidden:
+                        inboxOpenRef.current && options.placement === "toast",
                     itemOnDismiss: onDismiss,
                 };
 
@@ -195,7 +202,6 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
                     next[existingIndex] = {
                         ...next[existingIndex],
                         ...nextNotification,
-                        hidden: undefined,
                         revision: (next[existingIndex].revision ?? 0) + 1,
                     };
                     return [
@@ -238,7 +244,9 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
                 prev.flatMap((notification) =>
                     notification.id !== id
                         ? [notification]
-                        : notification.kind === "state" && reason
+                        : (notification.kind === "state" ||
+                                notification.placement === "toast") &&
+                            reason
                           ? [{ ...notification, hidden: true }]
                           : []
                 )
@@ -246,6 +254,12 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         },
         [cancelPendingDismiss]
     );
+
+    // Consulting the center consumes the floating presentation, never its actions.
+    useEffect(() => {
+        if (!inboxOpen) return;
+        setNotifications(minimizeToastPresentations);
+    }, [inboxOpen]);
 
     const clearAll = useCallback(() => {
         dismissTimersRef.current.forEach((timerId) => {
