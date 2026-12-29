@@ -1,0 +1,20 @@
+.app-popover {
+    width: 340px;
+    max-width: calc(100vw - 16px);
+    white-space: normal;
+    font-weight: 400;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.app-popover--overlay {
+    &::after {
+        display: none;
+    }
+
+    > .app-tooltip__content {
+        padding: 0;
+    }
+}

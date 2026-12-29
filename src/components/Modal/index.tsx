@@ -97,7 +97,7 @@ export default function Modal({
     width = 520,
     className = "",
     wrapClassName = "",
-    centered = false,
+    centered = true,
     closable = true,
     closeIcon = "×",
     keyboard = true,

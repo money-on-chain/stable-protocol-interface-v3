@@ -254,7 +254,25 @@
         }
     },
     "portfolio": {
+        "netWorth": "Patrimonio neto",
+        "positions": {
+            "collateral": "Colateral",
+            "lending": "Lending",
+            "staking": "Staking",
+            "pendingWithdrawal": "Retiro pendiente",
+            "vestingStaking": "Staking de vesting",
+            "vestingWithdrawal": "Retiro de vesting"
+        },
         "tokensTable": {
+            "actions": "Acciones",
+            "tokenActions": "Acciones para {{token}}",
+            "claimRewards": "Reclamar recompensas",
+            "inWallet": "En billetera",
+            "inProtocol": "En protocolo",
+            "debt": "Deuda",
+            "netBalance": "Saldo neto",
+            "netValueUSD": "Valor neto (USD)",
+            "total": "Total",
             "tokenName": "Token",
             "variation": "Variación 24hs",
             "balance": "Balance",

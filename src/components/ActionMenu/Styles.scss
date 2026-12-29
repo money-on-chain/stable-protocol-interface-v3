@@ -1,0 +1,97 @@
+.action-menu__trigger {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--data-background-radius);
+    color: var(--color-txt-secondary);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-txt-primary);
+        background: var(--surface-color-3);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 2px;
+    }
+}
+
+.action-menu__dots {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow:
+        0 -6px currentColor,
+        0 6px currentColor;
+}
+
+.app-popover.action-menu__panel {
+    width: max-content;
+    min-width: min(196px, calc(100vw - 16px));
+    background: var(--surface-color-2);
+    border-color: var(--dividers);
+    border-radius: var(--card-border-radius);
+    box-shadow:
+        var(--surface-shadow-3),
+        0 6px 18px rgb(0 0 0 / 18%);
+
+    &::after {
+        display: none;
+    }
+
+    > .app-tooltip__content {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px;
+    }
+}
+
+.action-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--data-background-radius);
+    background: transparent;
+    color: var(--color-txt-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--color-txt-primary);
+        background: var(--surface-color-3);
+        outline: none;
+    }
+
+    &:disabled {
+        color: var(--color-txt-secondary);
+        opacity: 0.55;
+        cursor: default;
+    }
+}
+
+@media (max-width: 768px) {
+    .action-menu__trigger {
+        width: 44px;
+        height: 44px;
+    }
+
+    .action-menu__item {
+        min-height: 44px;
+    }
+}
