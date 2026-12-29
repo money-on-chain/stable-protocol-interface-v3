@@ -70,7 +70,7 @@ export function parseBproForecast(raw: unknown): Forecast {
         const rows = data.scenarios.map(record);
         BPRO_SCENARIOS.forEach((scenario, index) => {
             const matches = rows.filter(
-                (row) => Number(row.cooling_factor) === [0, 0.6, 1][index]
+                (row) => Number(row.cooling_factor) === [0.661, 0.831, 1][index]
             );
             if (matches.length === 0) return;
             if (matches.length !== 1)

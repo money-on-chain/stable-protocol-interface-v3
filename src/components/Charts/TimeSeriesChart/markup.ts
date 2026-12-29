@@ -23,7 +23,7 @@ const escapeHtml = (value: string) =>
             })[char]!
     );
 
-/** All descendants of this node belong to the chart engine, never to React. */
+/** The engine owns the chart DOM; React portals the shared tooltip into data-title-help. */
 export function createChartRoot(options: ChartMountOptions): HTMLElement {
     const root = document.createElement("div");
     const { copy } = options;
@@ -61,12 +61,13 @@ export function createChartRoot(options: ChartMountOptions): HTMLElement {
         },
     ]);
     root.innerHTML = `
-        <div class="chart-heading"><h4 title="${description}">${title}</h4>
+        <div class="chart-heading"><div class="chart-heading__title"><h4>${title}</h4><span data-title-help></span></div>
             <details class="export-menu" data-export-menu><summary aria-label="${text("exports")}">⋮</summary>
                 <div class="export-options"><button type="button" data-export="jpg" disabled>${text("jpg")}</button><button type="button" data-export="svg" disabled>${text("svg")}</button><button type="button" data-export="csv" disabled>${text("csv")}</button></div>
             </details>
         </div>
         <div class="legend" data-legend></div>
+        <p class="history-note" data-history-note role="status" hidden></p>
         <div class="toolbar" aria-label="${title}">
             ${[1, 3, 6, 12].map((months) => `<button type="button" data-months="${months}" aria-pressed="false">${months === 12 ? text("oneYear") : text("month").replace("{{months}}", String(months))}</button>`).join("")}
             <button type="button" data-all>${text("all")}</button>

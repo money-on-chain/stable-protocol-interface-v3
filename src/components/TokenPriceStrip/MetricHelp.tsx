@@ -1,39 +1,24 @@
-import React, { useId, useState } from "react";
+import React from "react";
+
+import Tooltip from "../Tooltip";
 
 export default function MetricHelp({
     text,
     label,
 }: {
-    text: string;
+    text: React.ReactNode;
     label: string;
 }): JSX.Element {
-    const [open, setOpen] = useState(false);
-    const id = useId();
     return (
-        <span
-            className="bpro-metric-help"
-            onMouseEnter={() => setOpen(true)}
-            onMouseLeave={() => setOpen(false)}
-            onFocus={() => setOpen(true)}
-            onBlur={() => setOpen(false)}
-            onKeyDown={(event) => {
-                if (event.key === "Escape" && open) {
-                    event.stopPropagation();
-                    setOpen(false);
-                }
-            }}
-        >
-            <button
-                type="button"
-                aria-label={label}
-                aria-describedby={open ? id : undefined}
-                onClick={() => setOpen(true)}
-            >
-                ⓘ
-            </button>
-            <span id={id} role="tooltip" hidden={!open}>
-                {text}
-            </span>
+        <span className="bpro-metric-help">
+            <Tooltip title={text}>
+                <button type="button" aria-label={label}>
+                    <span
+                        className="app-tooltip-info-icon"
+                        aria-hidden="true"
+                    />
+                </button>
+            </Tooltip>
         </span>
     );
 }

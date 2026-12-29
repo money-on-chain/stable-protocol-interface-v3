@@ -9,6 +9,10 @@ const defaults = {
     leftAxis: "Left axis · solid grid",
     rightAxis: "Right axis · dashed grid",
     autoScale: "Auto vertical scale",
+    limitedHistory:
+        "Only one complete four-year comparison is available. Dots show that comparison; a curve needs more dates with observations from four years earlier.",
+    noComparisons:
+        "The available history has no complete four-year periods to compare.",
     loading: "Loading historical data…",
     error: "Historical data could not be loaded.",
     retry: "Retry",
@@ -24,8 +28,9 @@ const defaults = {
     all: "All",
     oneYear: "1Y",
     month: "{{months}}M",
-    observed: "Observed BPRO",
-    predicted: "Predicted BPRO · 4 years",
+    difference: "Actual minus projected (percentage points)",
+    observed: "Actual return",
+    predicted: "Projected return",
     above: "Area: BPRO above prediction",
     below: "Area: BPRO below prediction",
 };

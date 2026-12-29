@@ -52,11 +52,37 @@ test("missing legacy scenarios do not hide the remaining scenarios", () => {
         inputs: { market_data_date: "2026-12-02" },
         common_results: {},
         scenarios: [
-            { cooling_factor: 0.6, expected_bpro_return_btc_4y: "0.05" },
+            { cooling_factor: 0.831, expected_bpro_return_btc_4y: "0.05" },
         ],
     });
     assert.equal(result.returns.btc.neutral, 0.05);
     assert.equal(result.returns.btc.pessimistic, null);
+});
+
+test("current cooling factors preserve all legacy scenarios, including zero returns and costs", () => {
+    const result = parseBproForecast({
+        configuration: { ema_window_days: 120, forecast_years: 4 },
+        inputs: { market_data_date: "2026-12-23" },
+        common_results: {},
+        scenarios: [0.661, 0.831, 1].map((cooling_factor) => ({
+            cooling_factor,
+            expected_bpro_return_btc_4y: 0,
+            expected_bpro_return_usd_4y: cooling_factor,
+        })),
+    });
+    for (const [index, scenario] of [
+        "pessimistic",
+        "neutral",
+        "optimistic",
+    ].entries()) {
+        assert.equal(result.returns.btc[scenario], 0);
+        assert.equal(result.returns.usd[scenario], [0.661, 0.831, 1][index]);
+    }
+    assert.equal(
+        parseBproForecast({ ...snapshot(), total_cost_ratio_4y_btc: 0 })
+            .costBtc,
+        0
+    );
 });
 
 test("close fallback follows the transform duration, delay, and CSS list repetition", () => {

@@ -2,6 +2,8 @@ import React, { useId, useState } from "react";
 
 import { useProjectTranslation } from "../../helpers/translations";
 import { useBproForecast } from "../../hooks/useBproForecast";
+import Tooltip from "../Tooltip";
+import BproOutlookHelp from "./BproOutlookHelp";
 import BproPanel from "./BproPanel";
 
 export default function BproForecast({
@@ -26,82 +28,89 @@ export default function BproForecast({
     const status = isPending
         ? label("loading", "Loading estimate")
         : label("unavailable", "Estimate unavailable");
-    const title = `${label("descriptionBtc", "Estimated BTC return over 4 years · EMA120")}${data && !isError ? ` · ${data.date}` : ` · ${status}`}`;
+    const title = (
+        <span className="app-tooltip-copy">
+            <BproOutlookHelp />
+            <p>{data && !isError ? data.date : status}</p>
+        </span>
+    );
 
     return (
         <>
-            <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={Boolean(anchor)}
-                aria-describedby={openHintId}
-                onClick={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    setOrigin(
-                        event.detail > 0
-                            ? { x: event.clientX, y: event.clientY }
-                            : {
-                                  x: rect.left + rect.width / 2,
-                                  y: rect.top + rect.height / 2,
-                              }
-                    );
-                    setAnchor(event.currentTarget);
-                }}
-                className="token-price-strip__bpro-button"
-                title={title}
-            >
-                {children}
-                <span className="token-price-strip__forecast">
-                    <span className="token-price-strip__forecast-window">
-                        <span
-                            className="token-price-strip__forecast-value"
-                            key={`${currency}-${scenario}`}
-                        >
-                            <strong
-                                className={
-                                    value == null
-                                        ? ""
-                                        : value < 0
-                                          ? "is-negative"
-                                          : "is-positive"
-                                }
+            <Tooltip title={title} open={anchor ? false : undefined}>
+                <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={Boolean(anchor)}
+                    aria-describedby={openHintId}
+                    onClick={(event) => {
+                        const rect =
+                            event.currentTarget.getBoundingClientRect();
+                        setOrigin(
+                            event.detail > 0
+                                ? { x: event.clientX, y: event.clientY }
+                                : {
+                                      x: rect.left + rect.width / 2,
+                                      y: rect.top + rect.height / 2,
+                                  }
+                        );
+                        setAnchor(event.currentTarget);
+                    }}
+                    className="token-price-strip__bpro-button"
+                >
+                    {children}
+                    <span className="token-price-strip__forecast">
+                        <span className="token-price-strip__forecast-window">
+                            <span
+                                className="token-price-strip__forecast-value"
+                                key={`${currency}-${scenario}`}
                             >
-                                {value == null
-                                    ? "—"
-                                    : new Intl.NumberFormat(
-                                          i18n.resolvedLanguage ||
-                                              i18n.language,
-                                          {
-                                              style: "percent",
-                                              maximumFractionDigits: 1,
-                                              signDisplay: "exceptZero",
-                                          }
-                                      ).format(value)}
-                                <svg
-                                    className="token-price-strip__open-icon"
-                                    width="12"
-                                    height="12"
-                                    viewBox="0 0 12 12"
-                                    fill="none"
-                                    aria-hidden="true"
+                                <strong
+                                    className={
+                                        value == null
+                                            ? ""
+                                            : value < 0
+                                              ? "is-negative"
+                                              : "is-positive"
+                                    }
                                 >
-                                    <path
-                                        d="m3 4.5 3 3 3-3"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                            </strong>
-                            <span>
-                                {label("forecast", "Forecast")} ·{" "}
-                                {label("horizonBtc", "4y BTC est.")}
+                                    {value == null
+                                        ? "—"
+                                        : new Intl.NumberFormat(
+                                              i18n.resolvedLanguage ||
+                                                  i18n.language,
+                                              {
+                                                  style: "percent",
+                                                  maximumFractionDigits: 1,
+                                                  signDisplay: "exceptZero",
+                                              }
+                                          ).format(value)}
+                                    <svg
+                                        className="token-price-strip__open-icon"
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 12 12"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="m3 4.5 3 3 3-3"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                </strong>
+                                <span>
+                                    {label("forecast", "BPRO 4-Year Outlook")} ·{" "}
+                                    {label("horizonBtc", "4y BTC est.")}
+                                </span>
                             </span>
                         </span>
                     </span>
-                </span>
-            </button>
+                </button>
+            </Tooltip>
             <span id={openHintId} className="token-price-strip__open-hint">
                 {label("open", "Open BPRO estimate details")}
             </span>

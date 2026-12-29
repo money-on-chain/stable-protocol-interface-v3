@@ -11,7 +11,9 @@ import {
     type Forecast,
 } from "../../hooks/useBproForecast";
 import { PrecisionNumbers } from "../PrecisionNumbers";
+import Tooltip from "../Tooltip";
 import BproHistory from "./BproHistory";
+import BproOutlookHelp from "./BproOutlookHelp";
 import MetricHelp from "./MetricHelp";
 
 interface Props {
@@ -38,7 +40,6 @@ export default function BproPanel({
     const ref = useRef<HTMLDialogElement>(null);
     const [entered, setEntered] = useState(false);
     const [closing, setClosing] = useState(false);
-    const [helpOpen, setHelpOpen] = useState(false);
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
     const closeCompleted = useRef(false);
@@ -151,7 +152,6 @@ export default function BproPanel({
         dialog
             .querySelector<HTMLButtonElement>("[data-drawer-close]")
             ?.focus({ preventScroll: true });
-        setHelpOpen(false);
         // Paint the complete drawer above its clipping viewport before zooming it in.
         let secondFrame = 0;
         const firstFrame = window.requestAnimationFrame(() => {
@@ -210,11 +210,15 @@ export default function BproPanel({
                         <div>
                             <div className="bpro-panel__title-row">
                                 <h2 id="bpro-panel-title">
-                                    {label(
-                                        "panelTitle",
-                                        "BPRO four-year projection"
-                                    )}
+                                    {label("panelTitle", "BPRO 4-Year Outlook")}
                                 </h2>
+                                <MetricHelp
+                                    label={label(
+                                        "metricHelp",
+                                        "Explain this metric"
+                                    )}
+                                    text={<BproOutlookHelp />}
+                                />
                             </div>
                             <p role="status">
                                 {data
@@ -236,25 +240,70 @@ export default function BproPanel({
                             )}
                         </div>
                         <div className="bpro-panel__header-actions">
-                            <div
-                                className="bpro-panel__help"
-                                onMouseEnter={() => setHelpOpen(true)}
-                                onMouseLeave={() => setHelpOpen(false)}
-                                onFocus={() => setHelpOpen(true)}
-                                onBlur={(event) => {
-                                    if (
-                                        !event.currentTarget.contains(
-                                            event.relatedTarget
-                                        )
-                                    )
-                                        setHelpOpen(false);
-                                }}
-                                onKeyDown={(event) => {
-                                    if (event.key === "Escape" && helpOpen) {
-                                        event.stopPropagation();
-                                        setHelpOpen(false);
-                                    }
-                                }}
+                            <Tooltip
+                                title={
+                                    <div className="bpro-panel__help-content">
+                                        <strong>
+                                            {label(
+                                                "assumptions",
+                                                "Model assumptions"
+                                            )}
+                                        </strong>
+                                        <p>
+                                            {label(
+                                                "method",
+                                                "The model uses BTC/USD EMA120 cumulative growth over four years, with cooling factors of 0.661, 0.831 and 1.000 for the pessimistic, base case and optimistic scenarios. Balances and rates remain fixed at the starting date, with no new operations, and costs are extrapolated linearly over four years. DOC interest and the MOC fee are deducted. In this first implementation, lending is not active yet and the rate funded by BPRO is zero; the indicator remains valid."
+                                            )}
+                                        </p>
+                                        <p>
+                                            {label(
+                                                "unitsNote",
+                                                "BTC compares BPRO with holding bitcoin. USD shows the change in dollar value. Both readings represent the same estimated final price. The projection starts at the latest available daily close; the live price may differ."
+                                            )}
+                                        </p>
+                                        <p>
+                                            {label(
+                                                "riskNote",
+                                                "Scenarios describe assumptions, not probabilities or a worst case. Returns are cumulative over four years, not an annual rate or a guarantee. BPRO can lose value even in the base case."
+                                            )}
+                                        </p>
+                                        <dl className="bpro-panel__help-metrics">
+                                            <div>
+                                                <dt>
+                                                    {label(
+                                                        "coverage",
+                                                        "Coverage"
+                                                    )}
+                                                </dt>
+                                                <dd>
+                                                    {number(data?.coverage)}×
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>
+                                                    {label(
+                                                        "leverage",
+                                                        "Leverage"
+                                                    )}
+                                                </dt>
+                                                <dd>
+                                                    {number(data?.leverage)}×
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>
+                                                    {label(
+                                                        "cost",
+                                                        "Four-year cost in BTC"
+                                                    )}
+                                                </dt>
+                                                <dd>
+                                                    {percent(data?.costBtc)}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+                                }
                             >
                                 <button
                                     type="button"
@@ -263,68 +312,13 @@ export default function BproPanel({
                                         "assumptions",
                                         "Model assumptions"
                                     )}
-                                    aria-describedby={
-                                        helpOpen ? "bpro-model-help" : undefined
-                                    }
-                                    onClick={() => setHelpOpen(true)}
                                 >
-                                    ⓘ
+                                    <span
+                                        className="app-tooltip-info-icon"
+                                        aria-hidden="true"
+                                    />
                                 </button>
-                                <div
-                                    id="bpro-model-help"
-                                    role="tooltip"
-                                    hidden={!helpOpen}
-                                    className="bpro-panel__help-content"
-                                >
-                                    <strong>
-                                        {label(
-                                            "assumptions",
-                                            "Model assumptions"
-                                        )}
-                                    </strong>
-                                    <p>
-                                        {label(
-                                            "method",
-                                            "EMA120 uses Bitcoin’s four-year historical return, with cooling factors of 0, 0.6 and 1 for the pessimistic, base case and optimistic scenarios. Returns are cumulative over four years and include model costs. Estimates are not guaranteed."
-                                        )}
-                                    </p>
-                                    <p>
-                                        {label(
-                                            "unitsNote",
-                                            "USD measures the projected change in dollar value; BTC measures the projected change in BPRO’s Bitcoin value. Both returns cover four years, rather than one year."
-                                        )}
-                                    </p>
-                                    <p>
-                                        {label(
-                                            "riskNote",
-                                            "Scenario names describe assumptions, not probabilities. The pessimistic case assumes no BTC growth and is not a worst-case outcome. BPRO can lose value."
-                                        )}
-                                    </p>
-                                    <dl className="bpro-panel__help-metrics">
-                                        <div>
-                                            <dt>
-                                                {label("coverage", "Coverage")}
-                                            </dt>
-                                            <dd>{number(data?.coverage)}×</dd>
-                                        </div>
-                                        <div>
-                                            <dt>
-                                                {label("leverage", "Leverage")}
-                                            </dt>
-                                            <dd>{number(data?.leverage)}×</dd>
-                                        </div>
-                                        <div>
-                                            <dt>
-                                                {label(
-                                                    "cost",
-                                                    "Four-year cost in BTC"
-                                                )}
-                                            </dt>
-                                            <dd>{percent(data?.costBtc)}</dd>
-                                        </div>
-                                    </dl>
-                                </div>
-                            </div>
+                            </Tooltip>
                             <button
                                 type="button"
                                 onClick={close}
@@ -405,10 +399,7 @@ export default function BproPanel({
                                             "metricHelp",
                                             "Explain this metric"
                                         )}
-                                        text={label(
-                                            "returnHelp",
-                                            "Cumulative BPRO return over four years for the selected scenario, in USD or BTC. This is not an annual rate; costs are included in the API estimate."
-                                        )}
+                                        text={<BproOutlookHelp />}
                                     />
                                 </dt>
                                 <dd className="cardHeaderMetrics__value">

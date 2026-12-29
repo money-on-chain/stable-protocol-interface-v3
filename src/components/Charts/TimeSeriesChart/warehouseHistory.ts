@@ -59,14 +59,38 @@ export function parseWarehouseHistory(
     }
     observed.sort((a, b) => a.time - b.time);
     predicted.sort((a, b) => a.time - b.time);
-    if (observed.length < 2 || !predicted.some((point) => point.value !== null))
-        throw new Error("No historical predictions");
-    // A common observed-price baseline preserves the gap between both curves.
-    const base = observed[0].value!;
-    const percentage = (points: HistoryPoint[]) =>
-        points.map((point) => ({
+    if (observed.length < 2) throw new Error("No historical predictions");
+    // Match calendar periods, never the first visible point or the closing-day forecast.
+    // A missing anniversary stays a gap; February 29 maps to February 28.
+    const pricesByDate = new Map(
+        observed.map((point) => [point.time, point.value!])
+    );
+    const predictionsByDate = new Map(
+        predicted.map((point) => [point.time, point.value])
+    );
+    const actualReturns: HistoryPoint[] = [];
+    const projectedReturns: HistoryPoint[] = [];
+    for (const point of observed) {
+        const start = new Date(point.time);
+        const month = start.getUTCMonth();
+        start.setUTCFullYear(start.getUTCFullYear() - 4);
+        if (start.getUTCMonth() !== month) start.setUTCDate(0);
+        const initialPrice = pricesByDate.get(start.getTime());
+        const projection = predictionsByDate.get(start.getTime());
+        actualReturns.push({
             time: point.time,
-            value: point.value === null ? null : (point.value / base - 1) * 100,
-        }));
-    return { observed: percentage(observed), predicted: percentage(predicted) };
+            value:
+                initialPrice == null
+                    ? null
+                    : (point.value! / initialPrice - 1) * 100,
+        });
+        projectedReturns.push({
+            time: point.time,
+            value:
+                initialPrice == null || projection == null
+                    ? null
+                    : (projection / initialPrice - 1) * 100,
+        });
+    }
+    return { observed: actualReturns, predicted: projectedReturns };
 }

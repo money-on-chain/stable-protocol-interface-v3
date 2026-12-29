@@ -5,7 +5,7 @@ import {
     downloadChart,
     standaloneChartSvg,
 } from "./chartExport";
-import { type ChartMountOptions,createChartRoot } from "./markup";
+import { type ChartMountOptions, createChartRoot } from "./markup";
 import { parseWarehouseHistory } from "./warehouseHistory";
 export interface ChartPoint {
     time: number;
@@ -592,7 +592,11 @@ export function mountTimeSeriesChart(
                             `${i ? "L" : "M"}${px(p.time).toFixed(2)},${py(p.value!, layer.config.axis).toFixed(2)}`
                     )
                     .join(" ");
-                path += d + " ";
+                // A single complete period has no line segment; show its observation as a dot.
+                path +=
+                    segment.length === 1
+                        ? `M${px(segment[0].time) - 3},${py(segment[0].value!, layer.config.axis)} a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 `
+                        : d + " ";
                 fill += `${d} L${px(segment.slice(-1)[0].time)},${bottom} L${px(segment[0].time)},${bottom} Z `;
                 segment = [];
             }
@@ -834,7 +838,27 @@ export function mountTimeSeriesChart(
         cursor.setAttribute("x1", String(px(selectedTime)));
         cursor.setAttribute("x2", String(px(selectedTime)));
         cursor.setAttribute("visibility", "visible");
-        tooltip.hidden = true;
+        const periodStart = new Date(selectedTime);
+        const month = periodStart.getUTCMonth();
+        periodStart.setUTCFullYear(periodStart.getUTCFullYear() - 4);
+        if (periodStart.getUTCMonth() !== month) periodStart.setUTCDate(0);
+        const actual = layers
+            .find((layer) => !layer.config.prediction)
+            ?.points.find((point) => point.time === selectedTime)?.value;
+        const projected = layers
+            .find((layer) => layer.config.prediction)
+            ?.points.find((point) => point.time === selectedTime)?.value;
+        tooltip.textContent = [
+            `${copy.start}: ${date.format(periodStart)} · ${copy.end}: ${date.format(selectedTime)}`,
+            ...rows,
+            ...(actual != null && projected != null
+                ? [`${copy.difference}: ${format(actual - projected, "")}`]
+                : []),
+        ].join("\n");
+        tooltip.style.whiteSpace = "pre-line";
+        tooltip.style.left = "12px";
+        tooltip.style.top = "12px";
+        tooltip.hidden = false;
         const dateLabel = $("[data-cursor-date]");
         dateLabel.textContent = date.format(selectedTime);
         dateLabel.hidden = false;
@@ -1217,6 +1241,15 @@ export function mountTimeSeriesChart(
             end = max;
             controls.forEach((b) => (b.disabled = false));
             status.textContent = "";
+            const comparisons = history.observed.filter(
+                (point, index) =>
+                    point.value !== null &&
+                    history.predicted[index].value !== null
+            ).length;
+            const historyNote = $("[data-history-note]");
+            historyNote.hidden = comparisons > 1;
+            historyNote.textContent =
+                comparisons === 0 ? copy.noComparisons : copy.limitedHistory;
             draw();
         } catch {
             if (!lifecycle.signal.aborted) {

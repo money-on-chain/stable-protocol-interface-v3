@@ -21,7 +21,8 @@ export default function BproHistory({
         <TimeSeriesChart
             title={t("bproForecast.returnChartTitle", {
                 currency: currency.toUpperCase(),
-                defaultValue: "BPRO performance · {{currency}} (%)",
+                defaultValue:
+                    "Projected vs. actual returns · last 4 years · {{currency}} (%)",
             })}
             historyEndpoint={HISTORY_URL}
             scenario={scenario}
@@ -29,7 +30,7 @@ export default function BproHistory({
             description={t("bproForecast.percentHistoryExplanation", {
                 currency: currency.toUpperCase(),
                 defaultValue:
-                    "Observed and four-year projected BPRO value in {{currency}}, expressed as percentage changes from the first observed price in the history. Both curves share the same baseline and snapshot dates.",
+                    "Each date marks the end of a four-year period. The blue line shows the return the model projected four years earlier for the selected scenario, using the data available at the time. The orange line shows BPRO’s actual return over those same four years in the selected currency. Compare both lines on the same date. Green shading means BPRO beat the projection. Red means it fell short. For example, a 5% gain appears in red if the projected gain was 8%.",
             })}
             locale={i18n.resolvedLanguage || i18n.language}
         />
