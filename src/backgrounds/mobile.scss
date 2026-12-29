@@ -1,0 +1,10 @@
+/* Configured scenes use a solid theme surface on phones, without mounting art.
+   Projects/themes without a scene keep their original background unchanged. */
+:root[data-background-mobile] #root {
+    background-image: none;
+    background-color: var(--surface-color-3) !important;
+}
+
+:root[data-background-mobile][data-theme="dark"] #root {
+    background-color: var(--surface-color-0) !important;
+}
