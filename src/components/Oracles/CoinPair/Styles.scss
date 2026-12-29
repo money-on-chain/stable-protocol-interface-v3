@@ -565,6 +565,21 @@
     }
 }
 
+// The shared table lets text break anywhere, which splits long numbers.
+.coinPair__numberCell {
+    white-space: nowrap;
+}
+
+.coinPair__gas--low {
+    color: var(--color-semantic-negative);
+}
+
+.coinPair__issues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
 .coinPair__missedRounds--disabled {
     color: var(--color-txt-secondary);
 }
@@ -582,5 +597,16 @@
 }
 
 .coinPair .coinPair__oraclesTable > .data-table__results > table {
-    min-width: 560px;
+    min-width: 980px;
+
+    > tbody > tr.data-table__group-row > td {
+        border-top: 1px solid var(--color-semantic-neutral-alt) !important;
+        border-radius: 0;
+        background: transparent !important;
+        padding: 12px 8px 4px;
+        color: var(--color-semantic-neutral-alt);
+        font-weight: 600;
+        font-size: 12px;
+        text-align: left;
+    }
 }

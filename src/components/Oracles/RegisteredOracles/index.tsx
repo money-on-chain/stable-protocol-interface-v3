@@ -1,7 +1,7 @@
 import "./Styles.scss";
 
 import React, { useMemo } from "react";
-import { formatUnits, parseUnits } from "viem";
+import { formatUnits } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { useProjectTranslation } from "../../../helpers/translations";
@@ -9,12 +9,6 @@ import type { RegisteredOracleInfo } from "../../../hooks/useRegisteredOracles";
 import CardHeaderMetrics from "../../CardHeaderMetrics";
 import CopyAddress from "../../CopyAddress";
 import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
-import Tooltip from "../../Tooltip";
-
-// Not derived from any contract value — RBTC gas cost isn't an on-chain
-// parameter. This is a conservative "you're basically out of gas to publish
-// a price" floor, not a precise estimate of one publish tx's real cost.
-const LOW_GAS_THRESHOLD = parseUnits("0.001", 18);
 
 export default function RegisteredOracles(): React.ReactElement {
     const { i18n, t } = useProjectTranslation();
@@ -70,32 +64,6 @@ export default function RegisteredOracles(): React.ReactElement {
                 Number(formatUnits(stake, 18)).toLocaleString(undefined, {
                     maximumFractionDigits: 4,
                 }),
-        },
-        {
-            header: t("oracles.registeredOracles.table.gas"),
-            id: "gas",
-            align: "right",
-            render: ({ gas }) => {
-                const formattedGas = Number(
-                    formatUnits(gas, 18)
-                ).toLocaleString(undefined, { maximumFractionDigits: 6 });
-
-                if (gas >= LOW_GAS_THRESHOLD) {
-                    return <span>{formattedGas}</span>;
-                }
-
-                return (
-                    <Tooltip
-                        title={t(
-                            "oracles.registeredOracles.table.lowGasWarning"
-                        )}
-                    >
-                        <span className="registeredOracles__gas--low">
-                            {formattedGas}
-                        </span>
-                    </Tooltip>
-                );
-            },
         },
         {
             header: t("oracles.registeredOracles.table.subscribedPairs"),

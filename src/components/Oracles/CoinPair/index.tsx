@@ -1,7 +1,7 @@
 import "./Styles.scss";
 
 import React, { useMemo, useState } from "react";
-import { formatUnits } from "viem";
+import { formatUnits, parseUnits } from "viem";
 
 import { useWalletContext } from "../../../context/Wallet";
 import { ConvertAmount } from "../../../helpers/currencies";
@@ -14,6 +14,7 @@ import type {
 } from "../../../hooks/useCoinPairOracles";
 import { useCoinPairOracles } from "../../../hooks/useCoinPairOracles";
 import type { OracleCoinPairInfo } from "../../../hooks/useOracleCoinPairs";
+import type { RegisteredOracleInfo } from "../../../hooks/useRegisteredOracles";
 import CardHeaderMetrics, {
     type CardHeaderMetric,
 } from "../../CardHeaderMetrics";
@@ -21,6 +22,7 @@ import CopyAddress from "../../CopyAddress";
 import InlineWarning from "../../InlineWarning";
 import OperationStatusModal from "../../Modals/OperationStatusModal/OperationStatusModal";
 import DataTable, { type DataTableColumn } from "../../Tables/DataTable";
+import Tooltip from "../../Tooltip";
 
 interface OperationModalInfo {
     operationStatus: string;
@@ -33,6 +35,32 @@ interface OperationModalInfo {
 // (roc) derive it via ConvertAmount, same split TokenPriceStrip uses.
 const IS_MOC_V1 =
     import.meta.env.REACT_APP_ENVIRONMENT_APP_PROJECT === "moc-v1";
+
+// Not derived from any contract value — RBTC gas cost isn't an on-chain
+// parameter. This is a conservative "you're basically out of gas to publish
+// a price" floor, not a precise estimate of one publish tx's real cost.
+const LOW_GAS_THRESHOLD = parseUnits("0.001", 18);
+
+type OracleIssue = "unsubscribed" | "zeroStake" | "lowGas";
+
+interface CoinPairOracleRow extends CoinPairOracleInfo {
+    // Undefined until the registered-oracles list has loaded.
+    gas: bigint | undefined;
+    issues: OracleIssue[];
+}
+
+// Stake/gas are only judged once the registered-oracles data is available, so
+// a balance that hasn't loaded yet is never reported as an issue.
+function getOracleIssues(
+    oracle: CoinPairOracleInfo,
+    registered: RegisteredOracleInfo | undefined
+): OracleIssue[] {
+    const issues: OracleIssue[] = [];
+    if (!oracle.isSubscribed) issues.push("unsubscribed");
+    if (registered?.stake === 0n) issues.push("zeroStake");
+    if (registered && registered.gas < LOW_GAS_THRESHOLD) issues.push("lowGas");
+    return issues;
+}
 
 function formatDurationParts(totalSeconds: number): string {
     const safeSeconds = Math.max(0, totalSeconds);
@@ -109,12 +137,46 @@ export default function CoinPair(): React.ReactElement {
         contractsAddress?.StakingMachine,
         exploringPair?.pairRaw
     );
+    // Stake and gas come from the shared registered-oracles query, looked up
+    // here so they stay current as that query refetches.
+    const registeredByOwner = useMemo(
+        () =>
+            new Map(
+                registeredOracles.data.map((oracle) => [
+                    oracle.owner.toLowerCase(),
+                    oracle,
+                ])
+            ),
+        [registeredOracles.data]
+    );
+    // Healthy oracles first, the ones with issues at the bottom; by points
+    // within each group.
     const sortedCoinPairOracles = useMemo(
         () =>
-            [...coinPairOracles.data].sort((a, b) =>
-                b.points > a.points ? 1 : b.points < a.points ? -1 : 0
-            ),
-        [coinPairOracles.data]
+            coinPairOracles.data
+                .map((oracle): CoinPairOracleRow => {
+                    const registered = registeredByOwner.get(
+                        oracle.owner.toLowerCase()
+                    );
+                    return {
+                        ...oracle,
+                        stake: registered?.stake ?? oracle.stake,
+                        gas: registered?.gas,
+                        issues: getOracleIssues(oracle, registered),
+                    };
+                })
+                .sort((a, b) => {
+                    const byIssues =
+                        Number(a.issues.length > 0) -
+                        Number(b.issues.length > 0);
+                    if (byIssues !== 0) return byIssues;
+                    return b.points > a.points
+                        ? 1
+                        : b.points < a.points
+                          ? -1
+                          : 0;
+                }),
+        [coinPairOracles.data, registeredByOwner]
     );
     const [operationModalInfo, setOperationModalInfo] =
         useState<OperationModalInfo>({
@@ -376,7 +438,7 @@ export default function CoinPair(): React.ReactElement {
         },
     ];
 
-    const coinPairOraclesColumns: DataTableColumn<CoinPairOracleInfo>[] = [
+    const coinPairOraclesColumns: DataTableColumn<CoinPairOracleRow>[] = [
         {
             header: "#",
             id: "rank",
@@ -399,11 +461,36 @@ export default function CoinPair(): React.ReactElement {
             header: t("oracles.coinpair.explore.stake"),
             id: "stake",
             align: "right",
-            width: 96,
+            width: 150,
+            className: "coinPair__numberCell",
             render: ({ stake }) =>
                 Number(formatUnits(stake, 18)).toLocaleString(undefined, {
                     maximumFractionDigits: 4,
                 }),
+        },
+        {
+            header: t("oracles.coinpair.explore.gas"),
+            id: "gas",
+            align: "right",
+            width: 100,
+            className: "coinPair__numberCell",
+            render: ({ gas, issues }) =>
+                gas === undefined ? (
+                    "—"
+                ) : (
+                    <span
+                        className={
+                            issues.includes("lowGas")
+                                ? "coinPair__gas--low"
+                                : ""
+                        }
+                    >
+                        {Number(formatUnits(gas, 18)).toLocaleString(
+                            undefined,
+                            { maximumFractionDigits: 6 }
+                        )}
+                    </span>
+                ),
         },
         {
             header: t("oracles.coinpair.explore.points"),
@@ -460,6 +547,31 @@ export default function CoinPair(): React.ReactElement {
                 );
             },
         },
+        {
+            header: t("oracles.coinpair.explore.issues"),
+            id: "issues",
+            render: ({ issues }) =>
+                issues.length === 0 ? (
+                    "—"
+                ) : (
+                    <div className="coinPair__issues">
+                        {issues.map((issue) => (
+                            <Tooltip
+                                key={issue}
+                                title={t(
+                                    `oracles.coinpair.explore.issue.${issue}Hint`
+                                )}
+                            >
+                                <span className="coinPair__detailTag coinPair__detailTag--warning">
+                                    {t(
+                                        `oracles.coinpair.explore.issue.${issue}`
+                                    )}
+                                </span>
+                            </Tooltip>
+                        ))}
+                    </div>
+                ),
+        },
     ];
 
     const getRoundMetrics = (
@@ -478,9 +590,15 @@ export default function CoinPair(): React.ReactElement {
             ];
         }
 
-        const selectedMetric: CardHeaderMetric = {
-            label: t("oracles.coinpair.explore.selectedLabel"),
-            value: `${roundInfo.selectedCount} / ${roundInfo.maxOraclesPerRound.toString()}`,
+        // Oracles working in this round without issues, out of the round's
+        // slots. Unknown until stake/gas have loaded, or it would overcount.
+        const healthyCount = sortedCoinPairOracles.filter(
+            ({ selectedInCurrentRound, issues }) =>
+                selectedInCurrentRound && issues.length === 0
+        ).length;
+        const healthyMetric: CardHeaderMetric = {
+            label: t("oracles.coinpair.explore.healthyLabel"),
+            value: `${registeredOracles.data.length > 0 ? healthyCount : "…"} / ${roundInfo.maxOraclesPerRound.toString()}`,
         };
         const totalPointsMetric: CardHeaderMetric = {
             label: t("oracles.coinpair.explore.totalPointsLabel"),
@@ -497,7 +615,7 @@ export default function CoinPair(): React.ReactElement {
                     label: t("oracles.coinpair.explore.statusLabel"),
                     value: t("oracles.coinpair.explore.roundNotStartedValue"),
                 },
-                selectedMetric,
+                healthyMetric,
                 totalPointsMetric,
             ];
         }
@@ -514,7 +632,7 @@ export default function CoinPair(): React.ReactElement {
                     label: t("oracles.coinpair.explore.statusLabel"),
                     value: t("oracles.coinpair.explore.roundReadyValue"),
                 },
-                selectedMetric,
+                healthyMetric,
                 totalPointsMetric,
             ];
         }
@@ -530,7 +648,7 @@ export default function CoinPair(): React.ReactElement {
                 label: t("oracles.coinpair.explore.endsInLabel"),
                 value: formatDurationParts(secondsLeft),
             },
-            selectedMetric,
+            healthyMetric,
             totalPointsMetric,
         ];
     };
@@ -795,11 +913,19 @@ export default function CoinPair(): React.ReactElement {
                                         </div>
                                     </div>
                                 ) : (
-                                    <DataTable<CoinPairOracleInfo>
+                                    <DataTable<CoinPairOracleRow>
                                         className="coinPair__oraclesTable"
                                         rowKey={(row) => row.owner}
                                         columns={coinPairOraclesColumns}
                                         items={sortedCoinPairOracles}
+                                        groupHeader={(oracleRow, previous) =>
+                                            oracleRow.issues.length > 0 &&
+                                            !previous?.issues.length
+                                                ? t(
+                                                      "oracles.coinpair.explore.attentionTitle"
+                                                  )
+                                                : null
+                                        }
                                         pagination={false}
                                         rowClassName={(oracleRow) =>
                                             ownAddress &&
