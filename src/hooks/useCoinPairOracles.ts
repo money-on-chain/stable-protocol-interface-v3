@@ -22,6 +22,9 @@ export interface CoinPairOracleInfo {
     stake: bigint;
     points: bigint;
     selectedInCurrentRound: boolean;
+    // False for an oracle that unsubscribed mid-round: the contract keeps it
+    // in the round it was selected for until that round closes.
+    isSubscribed: boolean;
     // Consecutive rounds without a valid signature — reaching
     // maxMissedSigRounds triggers automatic unsubscription.
     missedSignatureRounds: bigint;
@@ -32,9 +35,7 @@ export interface CoinPairRoundInfo {
     // Timestamp after which the round is ready to switch — i.e. the round's
     // effective end (see RoundInfoLib.isReadyToSwitch on-chain).
     lockPeriodTimestamp: bigint;
-    // How many oracles are actually selected to participate in this round —
-    // the top-stake subset of subscribedOracles, capped at maxOraclesPerRound.
-    selectedCount: number;
+    // Cap on how many of the top-stake subscribed oracles join each round.
     maxOraclesPerRound: bigint;
     // Sum of points accumulated by selected oracles so far in this round —
     // the denominator used to split availableRewardFees on round close.
@@ -77,7 +78,8 @@ const emptyPriceStatus: CoinPairPriceStatus = {
 
 /**
  * For a single coin pair's CoinPairPrice contract, reads which oracle owners
- * are currently subscribed, their round info (points, whether selected in
+ * are currently subscribed (plus any that unsubscribed but are still selected
+ * in the running round), their round info (points, whether selected in
  * the current round), and the pair's current round number/lock-period end.
  * Owner -> oracleAddr/url is looked up from the already fetched
  * registered-oracles list rather than re-reading it here.
@@ -219,6 +221,7 @@ export function useCoinPairOracles(
                         stake: oracle.stake,
                         points: 0n,
                         selectedInCurrentRound: false,
+                        isSubscribed: true,
                         missedSignatureRounds: 0n,
                     }));
 
@@ -280,7 +283,6 @@ export function useCoinPairOracles(
             const roundInfo: CoinPairRoundInfo = {
                 round: roundInfoRaw[0],
                 lockPeriodTimestamp: roundInfoRaw[2],
-                selectedCount: roundInfoRaw[4].length,
                 maxOraclesPerRound,
                 totalPoints: roundInfoRaw[3],
             };
@@ -324,7 +326,8 @@ export function useCoinPairOracles(
             };
 
             const subscribedLen = Number(len);
-            if (subscribedLen <= 0) {
+            const selectedOwners = roundInfoRaw[4];
+            if (subscribedLen <= 0 && selectedOwners.length === 0) {
                 return {
                     oracles: [],
                     roundInfo,
@@ -344,14 +347,25 @@ export function useCoinPairOracles(
                     keys: ["getSubscribedOracleAtIndex", i],
                 });
             }
-            const ownerRes = await runMulticallSync(
-                publicClient,
-                ownerCalls as SyncMulticallInput[]
-            );
-            const owners =
+            const ownerRes = ownerCalls.length
+                ? await runMulticallSync(
+                      publicClient,
+                      ownerCalls as SyncMulticallInput[]
+                  )
+                : { data: undefined };
+            const subscribedOwners =
                 (ownerRes.data?.getSubscribedOracleAtIndex as
                     | Address[]
                     | undefined) ?? [];
+            const subscribedSet = new Set(
+                subscribedOwners.map((owner) => owner.toLowerCase())
+            );
+            const owners = [
+                ...subscribedOwners,
+                ...selectedOwners.filter(
+                    (owner) => !subscribedSet.has(owner.toLowerCase())
+                ),
+            ];
 
             const roundInfoCalls: CallRequest[] = owners.map((owner, i) => ({
                 contract,
@@ -374,15 +388,13 @@ export function useCoinPairOracles(
                     | [bigint, boolean][]
                     | undefined) ?? [];
 
-            const missedRoundsCalls: CallRequest[] = owners.map(
-                (owner, i) => ({
-                    contract,
-                    functionName: "getMissedSignatureRounds",
-                    args: [owner],
-                    resultType: "uint256",
-                    keys: ["getMissedSignatureRounds", i],
-                })
-            );
+            const missedRoundsCalls: CallRequest[] = owners.map((owner, i) => ({
+                contract,
+                functionName: "getMissedSignatureRounds",
+                args: [owner],
+                resultType: "uint256",
+                keys: ["getMissedSignatureRounds", i],
+            }));
             const missedRoundsRes = missedRoundsCalls.length
                 ? await runMulticallSync(
                       publicClient,
@@ -409,8 +421,8 @@ export function useCoinPairOracles(
                     url: registered?.url ?? "",
                     stake: registered?.stake ?? 0n,
                     points: oracleRoundInfos[i]?.[0] ?? 0n,
-                    selectedInCurrentRound:
-                        oracleRoundInfos[i]?.[1] ?? false,
+                    selectedInCurrentRound: oracleRoundInfos[i]?.[1] ?? false,
+                    isSubscribed: subscribedSet.has(owner.toLowerCase()),
                     missedSignatureRounds: missedRounds[i] ?? 0n,
                 };
             });

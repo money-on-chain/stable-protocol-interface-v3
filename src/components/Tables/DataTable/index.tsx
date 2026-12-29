@@ -142,6 +142,8 @@ export interface DataTableBaseProps<T> {
         isExpanded: (item: T) => boolean;
         render: (item: T) => React.ReactNode;
     };
+    /** Full-width separator rendered above an item; return null for none. */
+    groupHeader?: (item: T, previousItem: T | undefined) => React.ReactNode;
     /** Reserve the measured results height and footer across filtering and pages. */
     preserveHeight?: boolean;
     /** Dataset identity: resets pagination/height, but retains search and filters. */
@@ -213,6 +215,7 @@ export default function DataTable<T>({
     rowClassName,
     rowTestId,
     expandedRow,
+    groupHeader,
     preserveHeight = false,
     resetKey,
     className = "",
@@ -458,44 +461,70 @@ export default function DataTable<T>({
                                 </td>
                             </tr>
                         ) : (
-                            visibleItems.map((item, index) => (
-                                <React.Fragment key={rowKey(item)}>
-                                    <tr
-                                        data-testid={rowTestId?.(item, index)}
-                                        className={rowClassName?.(item)}
-                                    >
-                                        {columns ? (
-                                            columns.map((column) => (
+                            visibleItems.map((item, index) => {
+                                const group = groupHeader?.(
+                                    item,
+                                    visibleItems[index - 1]
+                                );
+                                return (
+                                    <React.Fragment key={rowKey(item)}>
+                                        {group ? (
+                                            <tr className="data-table__group-row">
                                                 <td
-                                                    key={column.id}
-                                                    className={column.className}
-                                                    style={{
-                                                        textAlign: column.align,
-                                                    }}
+                                                    colSpan={Math.max(
+                                                        1,
+                                                        columns?.length ?? 1
+                                                    )}
                                                 >
-                                                    {column.render(item)}
+                                                    {group}
                                                 </td>
-                                            ))
-                                        ) : (
-                                            <td>{renderRow(item)}</td>
-                                        )}
-                                    </tr>
-                                    {expandedRow?.isExpanded(item) ? (
-                                        <tr className="data-table__expanded-row">
-                                            <td
-                                                colSpan={Math.max(
-                                                    1,
-                                                    columns?.length ?? 1
-                                                )}
-                                            >
-                                                <ExpandedRowContent>
-                                                    {expandedRow.render(item)}
-                                                </ExpandedRowContent>
-                                            </td>
+                                            </tr>
+                                        ) : null}
+                                        <tr
+                                            data-testid={rowTestId?.(
+                                                item,
+                                                index
+                                            )}
+                                            className={rowClassName?.(item)}
+                                        >
+                                            {columns ? (
+                                                columns.map((column) => (
+                                                    <td
+                                                        key={column.id}
+                                                        className={
+                                                            column.className
+                                                        }
+                                                        style={{
+                                                            textAlign:
+                                                                column.align,
+                                                        }}
+                                                    >
+                                                        {column.render(item)}
+                                                    </td>
+                                                ))
+                                            ) : (
+                                                <td>{renderRow(item)}</td>
+                                            )}
                                         </tr>
-                                    ) : null}
-                                </React.Fragment>
-                            ))
+                                        {expandedRow?.isExpanded(item) ? (
+                                            <tr className="data-table__expanded-row">
+                                                <td
+                                                    colSpan={Math.max(
+                                                        1,
+                                                        columns?.length ?? 1
+                                                    )}
+                                                >
+                                                    <ExpandedRowContent>
+                                                        {expandedRow.render(
+                                                            item
+                                                        )}
+                                                    </ExpandedRowContent>
+                                                </td>
+                                            </tr>
+                                        ) : null}
+                                    </React.Fragment>
+                                );
+                            })
                         )}
                     </tbody>
                 </table>

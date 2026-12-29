@@ -188,3 +188,5 @@ Run `npm run typecheck` and lint changed TypeScript files. Review unpaginated re
 For API-backed lists, set `pagination.remote: { page, total, onChange }` alongside the usual page size and labels. `items` must contain only the requested page: the table does not slice it again. The parent owns fetching, loading, errors, and resetting the page when the dataset changes. Search and filters remain local to supplied items; omit them for server lists unless that behavior is intended.
 
 `expandedRow: { isExpanded(item), render(item) }` adds a detail row spanning all columns. The consumer owns expanded keys and the accessible toggle. Optional `rowTestId(item, index)` labels data rows for integration checks.
+
+`groupHeader(item, previousItem)` renders a full-width separator row above an item when it returns content; return `null` for no separator. Sort `items` so each group is contiguous.
