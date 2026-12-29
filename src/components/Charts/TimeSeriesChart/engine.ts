@@ -446,6 +446,11 @@ export function mountTimeSeriesChart(
                 end,
                 autoScale
             );
+            // BTC returns use holding bitcoin as the benchmark, so keep 0% in view.
+            if (bounds && options.currency === "btc") {
+                bounds.min = Math.min(bounds.min, 0);
+                bounds.max = Math.max(bounds.max, 0);
+            }
             if (bounds) scales[axis] = bounds;
             const units = [
                 ...new Set(
@@ -454,15 +459,7 @@ export function mountTimeSeriesChart(
                     )
                 ),
             ];
-            const values = bounds
-                ? dualAxis
-                    ? roundAxisTicks(bounds.min, bounds.max)
-                    : Array.from(
-                          { length: 5 },
-                          (_, i) =>
-                              bounds.max - (i * (bounds.max - bounds.min)) / 4
-                      )
-                : [];
+            const values = bounds ? roundAxisTicks(bounds.min, bounds.max) : [];
             const ticks = values.map((value) => compact.format(value));
             return {
                 axis,
@@ -597,9 +594,12 @@ export function mountTimeSeriesChart(
                     x2: String(right),
                     y1: String(y),
                     y2: String(y),
-                    stroke: color,
-                    "stroke-opacity": dualAxis ? ".16" : ".55",
+                    stroke: values[i] === 0 ? "var(--text)" : color,
+                    "stroke-width": values[i] === 0 ? "1.5" : "1",
+                    "stroke-opacity":
+                        values[i] === 0 ? ".85" : dualAxis ? ".16" : ".55",
                     "stroke-dasharray": axis === "right" ? "5 5" : "none",
+                    "data-zero-reference": String(values[i] === 0),
                 });
                 if (dualAxis)
                     el("line", {
@@ -616,11 +616,15 @@ export function mountTimeSeriesChart(
                         x: String(x),
                         y: String(y + 4),
                         "text-anchor": axis === "left" ? "end" : "start",
-                        fill: dualAxis
-                            ? axis === "left"
-                                ? "#75ae91"
-                                : "#c8af7a"
-                            : "var(--muted)",
+                        "font-weight": values[i] === 0 ? "700" : "400",
+                        fill:
+                            values[i] === 0
+                                ? "var(--text)"
+                                : dualAxis
+                                  ? axis === "left"
+                                      ? "#75ae91"
+                                      : "#c8af7a"
+                                  : "var(--muted)",
                         "font-size": "12",
                     },
                     `${tick}${unit ? " " + unit : ""}`
