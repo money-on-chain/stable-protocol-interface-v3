@@ -1491,6 +1491,10 @@
         "historyTooltip": "<paragraph>Cada fecha cierra un <bold>período de cuatro años</bold>. Compará las dos líneas en la misma fecha.</paragraph><paragraph><bold>Línea azul · proyectado:</bold> lo que el modelo estimaba cuatro años antes, con los datos disponibles entonces.</paragraph><paragraph><bold>Línea naranja · real:</bold> cuánto rindió BPRO durante esos mismos cuatro años, en la moneda seleccionada.</paragraph><paragraph><bold>Área verde:</bold> rindió más de lo proyectado.<break/><bold>Área roja:</bold> rindió menos de lo proyectado.</paragraph><paragraph><bold>Ejemplo:</bold> una suba del 5 % aparece en rojo si se proyectaba una suba del 8 %.</paragraph>",
         "percentHistoryExplanation": "Cada fecha marca el final de un período de cuatro años. La línea azul muestra el rendimiento que el modelo proyectaba cuatro años antes para el escenario elegido, con los datos disponibles entonces. La naranja muestra cuánto rindió BPRO en esos mismos cuatro años, en la moneda seleccionada. Compará las dos líneas en la misma fecha. El área verde indica que BPRO rindió más de lo proyectado y la roja, que rindió menos. Por ejemplo, una suba del 5 % aparece en rojo si se proyectaba una suba del 8 %.",
         "chart": {
+            "unavailableHistoryDetail": "Cada comparación necesita precios de cuatro años antes.",
+            "availableFrom": "Comparaciones a cuatro años disponibles desde {{date}}",
+            "unavailableHistory": "Todavía falta historial",
+            "unavailableHistoryNote": "Los tramos rayados no tienen datos de rendimiento a cuatro años.",
             "limitedHistory": "Solo hay una comparación completa de cuatro años disponible. Se muestran puntos; para trazar una curva hacen falta más fechas con su observación de cuatro años antes.",
             "noComparisons": "No hay períodos completos de cuatro años para comparar en el historial disponible.",
             "difference": "Real menos proyectado (puntos porcentuales)",

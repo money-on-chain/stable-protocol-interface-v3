@@ -533,3 +533,47 @@
     color: var(--muted);
     font: 400 13px/1.5 var(--body);
 }
+
+.bpro-history .history-gap-cards {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.bpro-history .history-gap-card {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: max-content;
+    padding: 20px 24px;
+    border: 1px solid var(--dividers);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: 0 4px 20px rgb(0 0 0 / 8%);
+    text-align: center;
+    color: var(--muted);
+    font: 400 12px/1.6 var(--body);
+
+    svg {
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 10px;
+        color: var(--chart-ui-color);
+        opacity: 0.8;
+    }
+    strong {
+        display: block;
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+    }
+    p {
+        margin: 6px 0 12px;
+    }
+    small {
+        display: block;
+        padding-top: 10px;
+        border-top: 1px solid var(--dividers);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+    }
+}

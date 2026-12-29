@@ -1483,6 +1483,10 @@
         "historyTooltip": "<paragraph>Each date closes a <bold>four-year period</bold>. Compare both lines on the same date.</paragraph><paragraph><bold>Blue line · projected:</bold> what the model estimated four years earlier, using the data available at the time.</paragraph><paragraph><bold>Orange line · actual:</bold> BPRO’s return over those same four years in the selected currency.</paragraph><paragraph><bold>Green shading:</bold> return exceeded the projection.<break/><bold>Red shading:</bold> return fell short of the projection.</paragraph><paragraph><bold>Example:</bold> a 5% gain appears in red if the projected gain was 8%.</paragraph>",
         "percentHistoryExplanation": "Each date marks the end of a four-year period. The blue line shows the return the model projected four years earlier for the selected scenario, using the data available at the time. The orange line shows BPRO’s actual return over those same four years in the selected currency. Compare both lines on the same date. Green shading means BPRO beat the projection. Red means it fell short. For example, a 5% gain appears in red if the projected gain was 8%.",
         "chart": {
+            "unavailableHistoryDetail": "Each comparison needs prices from four years earlier.",
+            "availableFrom": "Four-year comparisons available from {{date}}",
+            "unavailableHistory": "Not enough history yet",
+            "unavailableHistoryNote": "Hatched sections have no four-year return data.",
             "limitedHistory": "Only one complete four-year comparison is available. Dots show that comparison; a curve needs more dates with observations from four years earlier.",
             "noComparisons": "The available history has no complete four-year periods to compare.",
             "difference": "Actual minus projected (percentage points)",

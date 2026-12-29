@@ -55,6 +55,41 @@ for (const currency of ["btc", "usd"]) {
     });
 }
 
+for (const currency of ["btc", "usd"]) {
+    test(`${currency}: each successive day uses its own four-year-old forecast and starting price`, () => {
+        const history = [
+            {
+                ...row("2022-12-18", "1", "100"),
+                [`ema120_neutral_price_${currency}`]:
+                    currency === "btc" ? "1.1" : "110",
+            },
+            {
+                ...row("2022-12-19", "2", "200"),
+                [`ema120_neutral_price_${currency}`]:
+                    currency === "btc" ? "2.4" : "240",
+            },
+            row("2026-12-18", "1.15", "115"),
+            row("2026-12-19", "2.2", "220"),
+        ];
+        const comparison = parseWarehouseHistory(history, "neutral", currency);
+        const projected = comparison.predicted.slice(-2);
+        const actual = comparison.observed.slice(-2);
+        for (const [index, expected] of [10, 20].entries()) {
+            assert.ok(Math.abs(projected[index].value - expected) < 1e-10);
+        }
+        for (const [index, expected] of [15, 10].entries()) {
+            assert.ok(Math.abs(actual[index].value - expected) < 1e-10);
+            assert.equal(actual[index].time, projected[index].time);
+        }
+        // Altering one day's origin must not change the next day's comparison.
+        history[0][`ema120_neutral_price_${currency}`] =
+            currency === "btc" ? "9" : "900";
+        const changed = parseWarehouseHistory(history, "neutral", currency);
+        assert.deepEqual(changed.predicted.at(-1), projected.at(-1));
+        assert.deepEqual(changed.observed.at(-1), actual.at(-1));
+    });
+}
+
 test("missing anniversaries and invalid predictions remain gaps", () => {
     const history = [row("2022-01-01"), row("2026-01-02"), row("2026-01-01")];
     const comparison = parseWarehouseHistory(history, "neutral");

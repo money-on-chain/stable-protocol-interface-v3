@@ -68,6 +68,7 @@ export function createChartRoot(options: ChartMountOptions): HTMLElement {
         </div>
         <div class="legend" data-legend></div>
         <p class="history-note" data-history-note role="status" hidden></p>
+        <p class="history-note" data-availability-note hidden></p>
         <div class="toolbar" aria-label="${title}">
             ${[1, 3, 6, 12].map((months) => `<button type="button" data-months="${months}" aria-pressed="false">${months === 12 ? text("oneYear") : text("month").replace("{{months}}", String(months))}</button>`).join("")}
             <button type="button" data-all>${text("all")}</button>
@@ -79,10 +80,11 @@ export function createChartRoot(options: ChartMountOptions): HTMLElement {
         <div class="plot" tabindex="0" role="group" aria-label="${title}" aria-describedby="${id}-instructions">
             <p role="status" data-status>${text("loading")}</p>
             <svg viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${title}">
-                <defs><linearGradient id="${id}-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".32"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient><clipPath id="${id}-clip"><rect x="140" y="16" width="838" height="304"/></clipPath></defs>
+                <defs><linearGradient id="${id}-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".32"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient><pattern id="${id}-unavailable" data-gap-pattern patternUnits="userSpaceOnUse" width="12" height="12"><path d="M-3,3 L3,-3 M0,12 L12,0 M9,15 L15,9" stroke="var(--muted)" stroke-opacity=".1" stroke-width="1"/></pattern><clipPath id="${id}-clip"><rect x="140" y="16" width="838" height="304"/></clipPath></defs>
                 <g data-grid></g>
                 <g clip-path="url(#${id}-clip)"><path data-area fill="url(#${id}-fill)"/><path data-line fill="none" stroke="${color}" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line data-cursor y1="16" y2="320" stroke="var(--muted)" stroke-dasharray="4 4" visibility="hidden"/><circle data-dot r="5" fill="${color}" stroke="var(--bg)" stroke-width="3" visibility="hidden"/><rect data-selection y="16" height="304" fill="var(--chart-ui-color)" fill-opacity=".16" visibility="hidden"/></g><g data-annotations-layer></g>
             </svg>
+            <div class="history-gap-cards" data-gap-cards></div>
             <div class="last-value" data-last hidden></div><div class="cursor-date" data-cursor-date hidden></div><div class="tooltip" data-tooltip hidden></div>
         </div>
         <div class="navigator" data-navigator hidden>

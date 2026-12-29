@@ -511,6 +511,77 @@ export function mountTimeSeriesChart(
             `${(left / chartWidth) * 100}%`;
         $("[data-navigator]").style.marginRight =
             `${((chartWidth - right) / chartWidth) * 100}%`;
+        // Shade gaps without interpolating or inventing returns for unavailable dates.
+        const availability = new Map<number, boolean>();
+        points.forEach((point) =>
+            availability.set(
+                point.time,
+                Boolean(availability.get(point.time)) || point.value !== null
+            )
+        );
+        let gapStart: number | null = start;
+        const gaps: { start: number; end: number }[] = [];
+        [...availability.entries()]
+            .sort(([a], [b]) => a - b)
+            .forEach(([time, available]) => {
+                if (time <= start) {
+                    gapStart = available ? null : start;
+                    return;
+                }
+                if (time > end) return;
+                if (available && gapStart !== null) {
+                    gaps.push({ start: gapStart, end: time });
+                    gapStart = null;
+                } else if (!available && gapStart === null) gapStart = time;
+            });
+        if (gapStart !== null) gaps.push({ start: gapStart, end });
+        const availabilityNote = $("[data-availability-note]");
+        availabilityNote.hidden = gaps.length === 0;
+        const firstAvailable = points.find((point) => point.value !== null);
+        availabilityNote.textContent = firstAvailable
+            ? copy.availableFrom.replace(
+                  "{{date}}",
+                  date.format(firstAvailable.time)
+              )
+            : copy.unavailableHistoryNote;
+        const gapCards = $("[data-gap-cards]");
+        gapCards.replaceChildren();
+        gaps.forEach((gap) => {
+            const x = px(gap.start),
+                gapWidth = px(gap.end) - x;
+            el("rect", {
+                x: String(x),
+                y: "16",
+                width: String(Math.max(0, gapWidth)),
+                height: String(Math.max(1, bottom - 16)),
+                fill: `url(#${$("[data-gap-pattern]").id})`,
+                "data-unavailable-history": "",
+            });
+            if (gap.end < end)
+                el("line", {
+                    x1: String(px(gap.end)),
+                    x2: String(px(gap.end)),
+                    y1: "16",
+                    y2: String(bottom),
+                    stroke: "var(--muted)",
+                    "stroke-opacity": ".5",
+                    "stroke-dasharray": "3 6",
+                });
+            if (gapWidth < 240) return;
+            const card = document.createElement("div");
+            card.className = "history-gap-card";
+            card.style.left = `${((x + gapWidth / 2) / chartWidth) * 100}%`;
+            card.style.top = `${((bottom + 16) / 2 / chartHeight) * 100}%`;
+            card.style.maxWidth = `${Math.min(300, gapWidth - 40)}px`;
+            card.innerHTML =
+                '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="10" stroke="currentColor" stroke-width="1.3"/><path d="M14 8v6l4 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong></strong><p></p><small></small>';
+            card.querySelector("strong")!.textContent = copy.unavailableHistory;
+            card.querySelector("p")!.textContent =
+                copy.unavailableHistoryDetail;
+            card.querySelector("small")!.textContent =
+                `${date.format(gap.start)} — ${date.format(gap.end)}`;
+            gapCards.append(card);
+        });
         axes.forEach(({ axis, bounds, unit, ticks, values }) => {
             if (!bounds) return;
             ticks.forEach((tick, i) => {
@@ -1235,8 +1306,13 @@ export function mountTimeSeriesChart(
             points = layers
                 .flatMap((layer) => layer.points)
                 .sort((a, b) => a.time - b.time);
-            min = points[0].time;
-            max = points.slice(-1)[0].time;
+            // Keep the full four-year window visible, including dates without calculable returns.
+            max = points[points.length - 1].time;
+            const windowStart = new Date(max);
+            const month = windowStart.getUTCMonth();
+            windowStart.setUTCFullYear(windowStart.getUTCFullYear() - 4);
+            if (windowStart.getUTCMonth() !== month) windowStart.setUTCDate(0);
+            min = windowStart.getTime();
             start = min;
             end = max;
             controls.forEach((b) => (b.disabled = false));
