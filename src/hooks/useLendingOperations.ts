@@ -1,27 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { formatUnits } from "viem";
 
 import type {
     LendingOperation,
     LendingOperationCategory,
+    LendingOperationStatus,
     LendingOperationType,
     OperationAssetMovement,
 } from "../components/LendingBorrowing/OperationsTable";
 import { getLendingBorrowingTokenMetadata } from "../components/LendingBorrowing/tokenMetadata";
+import {
+    isQueuedRow,
+    type RawLendingUserOperation,
+    rowExtra,
+    rowStatus,
+} from "../helpers/lendingOperationRows";
+import {
+    removePendingLendingOperations,
+    usePendingLendingOperations,
+} from "../helpers/pendingLendingOperations";
 import type { DContracts } from "../types/hooks";
-
-type RawLendingUserOperation = {
-    id_event?: string | null;
-    hash?: string | null;
-    eventName?: string | null;
-    user?: string | null;
-    tpToken?: string | null;
-    extra?: Record<string, unknown> | null;
-    createdAt?: string | null;
-    lastUpdatedAt?: string | null;
-};
 
 type RawLendingUserOperationsResponse = {
     rows: RawLendingUserOperation[];
@@ -80,14 +80,14 @@ function buildMovements(
                 : null;
         }
         case "RepayWithAC": {
+            // A just-sent repay only knows the estimated TP repaid, not the AC sold.
             const acSold = extraString(extra, "acSold");
             const tpAmount = extraString(extra, "tpAmount");
-            return acSold && tpAmount && collateralTicker
-                ? [
-                      { amount: fmtAmount(acSold, collateralDecimals), ticker: collateralTicker, direction: "out" },
-                      { amount: fmtAmount(tpAmount, tpDecimals), ticker: tpTicker, direction: "out" },
-                  ]
-                : null;
+            const movements: OperationAssetMovement[] = [];
+            if (acSold && collateralTicker)
+                movements.push({ amount: fmtAmount(acSold, collateralDecimals), ticker: collateralTicker, direction: "out" });
+            if (tpAmount) movements.push({ amount: fmtAmount(tpAmount, tpDecimals), ticker: tpTicker, direction: "out" });
+            return movements.length ? movements : null;
         }
         case "Liquidate": {
             const acSwapped = extraString(extra, "acSwapped");
@@ -115,10 +115,17 @@ export function useLendingOperations(
 ): LendingOperationsResult {
     const apiBase = import.meta.env.REACT_APP_ENVIRONMENT_API_OPERATIONS as string | undefined;
 
+    // Just-sent operations the indexer has not returned yet (it processes
+    // events a few blocks late) — see helpers/pendingLendingOperations.
+    const pending = usePendingLendingOperations(userAddress);
+    const hasLocalPending = pending.length > 0;
+
     const { data: rows, isLoading } = useQuery({
         queryKey: ["lendingUserOperations", userAddress],
         enabled: !!userAddress && !!apiBase,
-        refetchInterval: 60_000,
+        // Poll faster while a row is still waiting for the indexer or the queue.
+        refetchInterval: (query) =>
+            hasLocalPending || query.state.data?.some(isQueuedRow) ? 10_000 : 60_000,
         queryFn: async () => {
             const url = new URL(String(apiBase));
             url.pathname = "/api/v1/lending/user_operations/";
@@ -129,6 +136,24 @@ export function useLendingOperations(
             return response.data.rows;
         },
     });
+
+    const apiHashes = useMemo(
+        () =>
+            new Set(
+                (rows ?? [])
+                    .map((row) => row.hash?.toLowerCase())
+                    .filter((hash): hash is string => !!hash)
+            ),
+        [rows]
+    );
+    const matchedHashes = pending
+        .filter((op) => apiHashes.has(op.hash))
+        .map((op) => op.hash)
+        .join(",");
+    useEffect(() => {
+        // The API row has arrived: the placeholder is no longer needed.
+        if (matchedHashes) removePendingLendingOperations(matchedHashes.split(","));
+    }, [matchedHashes]);
 
     // tpToken/mocBucket come back as raw addresses; map them to the same
     // ticker metadata the rest of the lending & borrowing UI uses, keyed by
@@ -152,40 +177,45 @@ export function useLendingOperations(
     }, [contractsAddress]);
 
     const operations = useMemo((): LendingOperation[] => {
-        if (!rows?.length) return [];
+        const entries: { row: RawLendingUserOperation; status: LendingOperationStatus }[] = [
+            ...pending
+                .filter((op) => !apiHashes.has(op.hash))
+                .map((op) => ({ row: op.raw, status: op.status })),
+            ...(rows ?? []).map((row) => ({ row, status: rowStatus(row) })),
+        ];
 
         const result: LendingOperation[] = [];
-        for (const row of rows) {
+        for (const { row, status } of entries) {
             if (!row.id_event || !row.eventName || !row.hash || !row.tpToken) continue;
             const mapping = EVENT_MAPPING[row.eventName];
             const tp = tpTokenByAddress.get(row.tpToken.toLowerCase());
             if (!mapping || !tp) continue;
 
-            const extra = row.extra ?? {};
+            const extra = rowExtra(row);
             const mocBucket = extraString(extra, "mocBucket");
             const ca = mocBucket ? mocBucketByAddress.get(mocBucket.toLowerCase()) : undefined;
 
             const movements = buildMovements(row.eventName, extra, tp.ticker, tp.decimals, ca?.ticker, ca?.decimals ?? 2);
-            if (!movements) continue;
+            // A confirmed row always carries its amounts; a pending or failed
+            // one may not know them yet (queued repay with collateral).
+            if (!movements && status === "confirmed") continue;
 
             result.push({
                 id: row.id_event,
                 category: mapping.category,
                 type: mapping.type,
-                // The indexed events only ever land here once confirmed on-chain —
-                // there's no queued/errored state represented in this feed.
-                status: "confirmed",
+                status,
                 timestamp: String(row.createdAt ?? row.lastUpdatedAt ?? ""),
                 tpTicker: tp.ticker,
                 collateralTicker: ca?.ticker,
-                movements,
+                movements: movements ?? [],
                 transactionHash: row.hash,
             });
         }
 
         result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
         return result;
-    }, [rows, tpTokenByAddress, mocBucketByAddress]);
+    }, [rows, pending, apiHashes, tpTokenByAddress, mocBucketByAddress]);
 
     return { isLoading, operations };
 }

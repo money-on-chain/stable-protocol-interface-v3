@@ -13,6 +13,7 @@ import {
     withdraw,
 } from "../../backend/lending/manager";
 import { useWalletContext } from "../../context/Wallet";
+import { createPendingLendingTracker } from "../../helpers/pendingLendingOperations";
 import { useProjectTranslation } from "../../helpers/translations";
 import settings from "../../settings";
 import type { LendingPoolStatus } from "../../types/status";
@@ -181,6 +182,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
 
@@ -194,7 +197,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
                     let depositHash = "";
                     await deposit(ctx, address, tpContract.address, tpAmount,
-                        (hash) => { depositHash = hash; setStepStatus("deposit-lend", "processing", hash); },
+                        (hash) => {
+                            depositHash = hash;
+                            setStepStatus("deposit-lend", "processing", hash);
+                            pendingOps.sent(hash, {
+                                eventName: "Deposit",
+                                tpToken: tpContract.address,
+                                extra: { tpAmount: tpAmount.toString() },
+                            });
+                        },
                         () => { setStepStatus("deposit-lend", "completed", depositHash); onSuccess?.(); }
                     );
 
@@ -203,6 +214,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
@@ -237,6 +249,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
                     const priceDepositUnit = pools?.[tpIndex]?.getPriceDepositUnit ?? WAD;
@@ -244,7 +258,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
                     let withdrawHash = "";
                     await withdraw(ctx, address, tpContract.address, depositUnits,
-                        (hash) => { withdrawHash = hash; setStepStatus("withdraw-lend", "processing", hash); },
+                        (hash) => {
+                            withdrawHash = hash;
+                            setStepStatus("withdraw-lend", "processing", hash);
+                            pendingOps.sent(hash, {
+                                eventName: "Withdraw",
+                                tpToken: tpContract.address,
+                                extra: { tpAmount: tpAmount.toString() },
+                            });
+                        },
                         () => { setStepStatus("withdraw-lend", "completed", withdrawHash); onSuccess?.(); }
                     );
 
@@ -253,6 +275,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
@@ -314,6 +337,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             acAmount: bigint,
             approveStepId: string | null,
             depositStepId: string,
+            pendingOps: ReturnType<typeof createPendingLendingTracker>,
         ) => {
             const erc20 = isErc20CA(caIndex);
 
@@ -334,7 +358,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
             const value = erc20 ? 0n : acAmount;
             let depositHash = "";
             await addACtoVault(ctx, ctx.address!, tpAddress, mocAddress, acAmount, value,
-                (hash) => { depositHash = hash; setStepStatus(depositStepId, "processing", hash); },
+                (hash) => {
+                    depositHash = hash;
+                    setStepStatus(depositStepId, "processing", hash);
+                    pendingOps.sent(hash, {
+                        eventName: "AddACtoVault",
+                        tpToken: tpAddress,
+                        extra: { mocBucket: mocAddress, acAmount: acAmount.toString() },
+                    });
+                },
                 () => { setStepStatus(depositStepId, "completed", depositHash); }
             );
         },
@@ -398,6 +430,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
 
@@ -405,7 +439,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                         await depositCollateral(
                             ctx, ca, tpContract.address, mocContract.address, acAmount,
                             erc20 ? "approve-ca" : null,
-                            "deposit-collateral"
+                            "deposit-collateral",
+                            pendingOps
                         );
                     }
 
@@ -416,7 +451,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                         const execFee = getExecutionFee();
                         let borrowHash = "";
                         await borrow(ctx, address, tpContract.address, mocContract.address, tpAmount, execFee,
-                            (hash) => { borrowHash = hash; setStepStatus("borrow", "processing", hash); },
+                            (hash) => {
+                                borrowHash = hash;
+                                setStepStatus("borrow", "processing", hash);
+                                pendingOps.sent(hash, {
+                                    eventName: "Borrow",
+                                    tpToken: tpContract.address,
+                                    extra: { mocBucket: mocContract.address, tpAmount: tpAmount.toString() },
+                                });
+                            },
                             () => { setStepStatus("borrow", "completed", borrowHash); onSuccess?.(); }
                         );
                     } else {
@@ -428,6 +471,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
@@ -477,6 +521,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
 
@@ -499,7 +545,18 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     let repayHash = "";
 
                     await repay(ctx, address, tpContract.address, mocContract.address, creditUnits,
-                        (hash) => { repayHash = hash; setStepStatus("repay", "processing", hash); },
+                        (hash) => {
+                            repayHash = hash;
+                            setStepStatus("repay", "processing", hash);
+                            pendingOps.sent(hash, {
+                                eventName: "Repay",
+                                tpToken: tpContract.address,
+                                extra: {
+                                    mocBucket: mocContract.address,
+                                    tpAmount: ((creditUnits * priceCreditUnit) / WAD).toString(),
+                                },
+                            });
+                        },
                         () => { setStepStatus("repay", "completed", repayHash); onSuccess?.(); }
                     );
 
@@ -508,6 +565,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[repay] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
@@ -543,13 +601,28 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
                     const execFee = getExecutionFee();
                     let repayHash = "";
 
                     await repayWithAC(ctx, tpContract.address, mocContract.address, creditUnits, execFee,
-                        (hash) => { repayHash = hash; setStepStatus("repay-collateral", "processing", hash); },
+                        (hash) => {
+                            repayHash = hash;
+                            setStepStatus("repay-collateral", "processing", hash);
+                            // TP repaid: the whole debt; the AC sold is only known once executed.
+                            const priceCreditUnit = pools?.[tp]?.getPriceCreditUnit ?? WAD;
+                            pendingOps.sent(hash, {
+                                eventName: "RepayWithAC",
+                                tpToken: tpContract.address,
+                                extra: {
+                                    mocBucket: mocContract.address,
+                                    tpAmount: ((creditUnits * priceCreditUnit) / WAD).toString(),
+                                },
+                            });
+                        },
                         () => { setStepStatus("repay-collateral", "completed", repayHash); onSuccess?.(); }
                     );
 
@@ -558,11 +631,12 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
         },
-        [address, buildCtx, contractsAddress, getExecutionFee, markActiveFailed, setStepStatus, t, userBalance, userLending]
+        [address, buildCtx, contractsAddress, getExecutionFee, markActiveFailed, pools, setStepStatus, t, userBalance, userLending]
     );
 
     const confirmBorrowDepositCollateral = React.useCallback(
@@ -604,12 +678,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
                     await depositCollateral(
                         ctx, ca, tpContract.address, mocContract.address, acAmount,
                         erc20 ? "approve-ca" : null,
-                        "deposit-collateral"
+                        "deposit-collateral",
+                        pendingOps
                     );
                     onSuccess?.();
 
@@ -618,6 +695,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
@@ -653,6 +731,8 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                     }),
                     steps,
                 });
+                // Activity table rows until the indexer lists them.
+                const pendingOps = createPendingLendingTracker(address);
                 try {
                     const ctx = buildCtx();
                     const execFee = getExecutionFee();
@@ -683,7 +763,15 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
 
                     let withdrawHash = "";
                     await removeACfromVault(ctx, address, tpContract.address, mocContract.address, acAmount, execFee,
-                        (hash) => { withdrawHash = hash; setStepStatus("withdraw-collateral", "processing", hash); },
+                        (hash) => {
+                            withdrawHash = hash;
+                            setStepStatus("withdraw-collateral", "processing", hash);
+                            pendingOps.sent(hash, {
+                                eventName: "RemoveACfromVault",
+                                tpToken: tpContract.address,
+                                extra: { mocBucket: mocContract.address, acAmount: acAmount.toString() },
+                            });
+                        },
                         () => { setStepStatus("withdraw-collateral", "completed", withdrawHash); onSuccess?.(); }
                     );
 
@@ -692,6 +780,7 @@ export function useLendingBorrowingActions(): LendingBorrowingActions {
                 } catch (error) {
                     console.error("[lending] transaction failed:", error);
                     markActiveFailed();
+                    pendingOps.failed();
                 }
             };
             void run();
