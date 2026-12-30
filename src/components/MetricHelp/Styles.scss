@@ -1,0 +1,29 @@
+// Existing BPRO metric help appearance, shared with the standalone analysis.
+// The parent owns metric-label layout; the help trigger owns its compact sizing.
+// Tooltip popover visuals remain in the app's Tooltip component.
+// The information icon is the existing app-tooltip-info-icon asset.
+// These selectors do not depend on a chart or modal ancestor.
+.bpro-metric-help {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.bpro-metric-help .bpro-metric-help__trigger {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-txt-secondary);
+    font: 13px/1 var(--main-font);
+}
+@media (max-width: 600px) {
+    .bpro-metric-help {
+        margin-left: 4px;
+    }
+}

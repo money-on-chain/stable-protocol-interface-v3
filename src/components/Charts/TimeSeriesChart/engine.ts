@@ -5,7 +5,7 @@ import {
     downloadChart,
     standaloneChartSvg,
 } from "./chartExport";
-import { type ChartMountOptions,createChartRoot } from "./markup";
+import { type ChartMountOptions, createChartRoot } from "./markup";
 import { parseWarehouseHistory } from "./warehouseHistory";
 export interface ChartPoint {
     time: number;
@@ -446,6 +446,11 @@ export function mountTimeSeriesChart(
                 end,
                 autoScale
             );
+            // BTC returns use holding bitcoin as the benchmark, so keep 0% in view.
+            if (bounds && options.currency === "btc") {
+                bounds.min = Math.min(bounds.min, 0);
+                bounds.max = Math.max(bounds.max, 0);
+            }
             if (bounds) scales[axis] = bounds;
             const units = [
                 ...new Set(
@@ -454,15 +459,7 @@ export function mountTimeSeriesChart(
                     )
                 ),
             ];
-            const values = bounds
-                ? dualAxis
-                    ? roundAxisTicks(bounds.min, bounds.max)
-                    : Array.from(
-                          { length: 5 },
-                          (_, i) =>
-                              bounds.max - (i * (bounds.max - bounds.min)) / 4
-                      )
-                : [];
+            const values = bounds ? roundAxisTicks(bounds.min, bounds.max) : [];
             const ticks = values.map((value) => compact.format(value));
             return {
                 axis,
@@ -511,6 +508,77 @@ export function mountTimeSeriesChart(
             `${(left / chartWidth) * 100}%`;
         $("[data-navigator]").style.marginRight =
             `${((chartWidth - right) / chartWidth) * 100}%`;
+        // Shade gaps without interpolating or inventing returns for unavailable dates.
+        const availability = new Map<number, boolean>();
+        points.forEach((point) =>
+            availability.set(
+                point.time,
+                Boolean(availability.get(point.time)) || point.value !== null
+            )
+        );
+        let gapStart: number | null = start;
+        const gaps: { start: number; end: number }[] = [];
+        [...availability.entries()]
+            .sort(([a], [b]) => a - b)
+            .forEach(([time, available]) => {
+                if (time <= start) {
+                    gapStart = available ? null : start;
+                    return;
+                }
+                if (time > end) return;
+                if (available && gapStart !== null) {
+                    gaps.push({ start: gapStart, end: time });
+                    gapStart = null;
+                } else if (!available && gapStart === null) gapStart = time;
+            });
+        if (gapStart !== null) gaps.push({ start: gapStart, end });
+        const availabilityNote = $("[data-availability-note]");
+        availabilityNote.hidden = gaps.length === 0;
+        const firstAvailable = points.find((point) => point.value !== null);
+        availabilityNote.textContent = firstAvailable
+            ? copy.availableFrom.replace(
+                  "{{date}}",
+                  date.format(firstAvailable.time)
+              )
+            : copy.unavailableHistoryNote;
+        const gapCards = $("[data-gap-cards]");
+        gapCards.replaceChildren();
+        gaps.forEach((gap) => {
+            const x = px(gap.start),
+                gapWidth = px(gap.end) - x;
+            el("rect", {
+                x: String(x),
+                y: "16",
+                width: String(Math.max(0, gapWidth)),
+                height: String(Math.max(1, bottom - 16)),
+                fill: `url(#${$("[data-gap-pattern]").id})`,
+                "data-unavailable-history": "",
+            });
+            if (gap.end < end)
+                el("line", {
+                    x1: String(px(gap.end)),
+                    x2: String(px(gap.end)),
+                    y1: "16",
+                    y2: String(bottom),
+                    stroke: "var(--muted)",
+                    "stroke-opacity": ".5",
+                    "stroke-dasharray": "3 6",
+                });
+            if (gapWidth < 240) return;
+            const card = document.createElement("div");
+            card.className = "history-gap-card";
+            card.style.left = `${((x + gapWidth / 2) / chartWidth) * 100}%`;
+            card.style.top = `${((bottom + 16) / 2 / chartHeight) * 100}%`;
+            card.style.maxWidth = `${Math.min(300, gapWidth - 40)}px`;
+            card.innerHTML =
+                '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="10" stroke="currentColor" stroke-width="1.3"/><path d="M14 8v6l4 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong></strong><p></p><small></small>';
+            card.querySelector("strong")!.textContent = copy.unavailableHistory;
+            card.querySelector("p")!.textContent =
+                copy.unavailableHistoryDetail;
+            card.querySelector("small")!.textContent =
+                `${date.format(gap.start)} — ${date.format(gap.end)}`;
+            gapCards.append(card);
+        });
         axes.forEach(({ axis, bounds, unit, ticks, values }) => {
             if (!bounds) return;
             ticks.forEach((tick, i) => {
@@ -526,9 +594,12 @@ export function mountTimeSeriesChart(
                     x2: String(right),
                     y1: String(y),
                     y2: String(y),
-                    stroke: color,
-                    "stroke-opacity": dualAxis ? ".16" : ".55",
+                    stroke: values[i] === 0 ? "var(--text)" : color,
+                    "stroke-width": values[i] === 0 ? "1.5" : "1",
+                    "stroke-opacity":
+                        values[i] === 0 ? ".85" : dualAxis ? ".16" : ".55",
                     "stroke-dasharray": axis === "right" ? "5 5" : "none",
+                    "data-zero-reference": String(values[i] === 0),
                 });
                 if (dualAxis)
                     el("line", {
@@ -545,11 +616,15 @@ export function mountTimeSeriesChart(
                         x: String(x),
                         y: String(y + 4),
                         "text-anchor": axis === "left" ? "end" : "start",
-                        fill: dualAxis
-                            ? axis === "left"
-                                ? "#75ae91"
-                                : "#c8af7a"
-                            : "var(--muted)",
+                        "font-weight": values[i] === 0 ? "700" : "400",
+                        fill:
+                            values[i] === 0
+                                ? "var(--text)"
+                                : dualAxis
+                                  ? axis === "left"
+                                      ? "#75ae91"
+                                      : "#c8af7a"
+                                  : "var(--muted)",
                         "font-size": "12",
                     },
                     `${tick}${unit ? " " + unit : ""}`
@@ -592,7 +667,11 @@ export function mountTimeSeriesChart(
                             `${i ? "L" : "M"}${px(p.time).toFixed(2)},${py(p.value!, layer.config.axis).toFixed(2)}`
                     )
                     .join(" ");
-                path += d + " ";
+                // A single complete period has no line segment; show its observation as a dot.
+                path +=
+                    segment.length === 1
+                        ? `M${px(segment[0].time) - 3},${py(segment[0].value!, layer.config.axis)} a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 `
+                        : d + " ";
                 fill += `${d} L${px(segment.slice(-1)[0].time)},${bottom} L${px(segment[0].time)},${bottom} Z `;
                 segment = [];
             }
@@ -834,7 +913,27 @@ export function mountTimeSeriesChart(
         cursor.setAttribute("x1", String(px(selectedTime)));
         cursor.setAttribute("x2", String(px(selectedTime)));
         cursor.setAttribute("visibility", "visible");
-        tooltip.hidden = true;
+        const periodStart = new Date(selectedTime);
+        const month = periodStart.getUTCMonth();
+        periodStart.setUTCFullYear(periodStart.getUTCFullYear() - 4);
+        if (periodStart.getUTCMonth() !== month) periodStart.setUTCDate(0);
+        const actual = layers
+            .find((layer) => !layer.config.prediction)
+            ?.points.find((point) => point.time === selectedTime)?.value;
+        const projected = layers
+            .find((layer) => layer.config.prediction)
+            ?.points.find((point) => point.time === selectedTime)?.value;
+        tooltip.textContent = [
+            `${copy.start}: ${date.format(periodStart)} · ${copy.end}: ${date.format(selectedTime)}`,
+            ...rows,
+            ...(actual != null && projected != null
+                ? [`${copy.difference}: ${format(actual - projected, "")}`]
+                : []),
+        ].join("\n");
+        tooltip.style.whiteSpace = "pre-line";
+        tooltip.style.left = "12px";
+        tooltip.style.top = "12px";
+        tooltip.hidden = false;
         const dateLabel = $("[data-cursor-date]");
         dateLabel.textContent = date.format(selectedTime);
         dateLabel.hidden = false;
@@ -1211,12 +1310,26 @@ export function mountTimeSeriesChart(
             points = layers
                 .flatMap((layer) => layer.points)
                 .sort((a, b) => a.time - b.time);
-            min = points[0].time;
-            max = points.slice(-1)[0].time;
+            // Keep the full four-year window visible, including dates without calculable returns.
+            max = points[points.length - 1].time;
+            const windowStart = new Date(max);
+            const month = windowStart.getUTCMonth();
+            windowStart.setUTCFullYear(windowStart.getUTCFullYear() - 4);
+            if (windowStart.getUTCMonth() !== month) windowStart.setUTCDate(0);
+            min = windowStart.getTime();
             start = min;
             end = max;
             controls.forEach((b) => (b.disabled = false));
             status.textContent = "";
+            const comparisons = history.observed.filter(
+                (point, index) =>
+                    point.value !== null &&
+                    history.predicted[index].value !== null
+            ).length;
+            const historyNote = $("[data-history-note]");
+            historyNote.hidden = comparisons > 1;
+            historyNote.textContent =
+                comparisons === 0 ? copy.noComparisons : copy.limitedHistory;
             draw();
         } catch {
             if (!lifecycle.signal.aborted) {

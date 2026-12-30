@@ -92,3 +92,30 @@
         var(--color-txt-primary)
     );
 }
+
+.app-tooltip-info-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    background: currentColor;
+    mask: url("../../assets/icons/notification-info.svg") center / contain
+        no-repeat;
+}
+
+.app-tooltip-copy {
+    display: block;
+    white-space: normal;
+
+    p {
+        margin: 0;
+    }
+
+    p + p {
+        margin-top: 10px;
+    }
+
+    strong {
+        font-weight: 700;
+    }
+}

@@ -1463,8 +1463,9 @@
         "loading": "Cargando estimación",
         "unavailable": "Estimación no disponible",
         "horizonBtc": "4a BTC est.",
-        "descriptionBtc": "Rendimiento estimado en BTC a 4 años · EMA120",
-        "panelTitle": "Proyección de BPRO a 4 años",
+        "outlookTooltip": "<paragraph>Estima el <bold>rendimiento acumulado de BPRO a cuatro años</bold>, después de la tasa a DOC y la comisión de MOC.</paragraph><paragraph><bold>Supuestos:</bold> BTC sigue el escenario elegido. Sin nuevas operaciones; saldos, demanda y tasas fijos. Los costos se extrapolan linealmente durante cuatro años.</paragraph><paragraph><bold>En BTC:</bold> comparás con mantener bitcoin.<break/><bold>En USD:</bold> ves el cambio en dólares.</paragraph><paragraph><bold>Límites:</bold> no es una tasa anual ni una garantía. Los escenarios no indican probabilidades. BPRO puede perder valor incluso en el caso base.</paragraph>",
+        "descriptionBtc": "Estima el rendimiento acumulado de BPRO en los próximos cuatro años, después de costos, si BTC sigue el escenario elegido y las condiciones del protocolo se mantienen. En BTC, comparás BPRO con mantener bitcoin. En USD, ves el cambio en dólares.",
+        "panelTitle": "BPRO a 4 años",
         "snapshot": "Datos al",
         "stale": "No se pudo actualizar. Mostramos el último snapshot disponible.",
         "close": "Cerrar",
@@ -1473,22 +1474,30 @@
         "estimatedReturn": "Rendimiento estimado · 4 años",
         "estimatedPrice": "Precio estimado",
         "assumptions": "Supuestos del modelo",
-        "method": "EMA120 utiliza el rendimiento histórico de Bitcoin a cuatro años, con factores de enfriamiento de 0, 0,6 y 1 para los escenarios pesimista, caso base y optimista. Los rendimientos son acumulados a cuatro años e incluyen los costos del modelo. Las estimaciones no están garantizadas.",
+        "method": "El modelo usa el crecimiento acumulado de la EMA120 de BTC/USD en cuatro años, con factores de enfriamiento de 0,661, 0,831 y 1,000 para los escenarios pesimista, caso base y optimista. Mantiene los saldos y las tasas de la fecha de partida, sin nuevas operaciones, y extrapola los costos linealmente durante cuatro años. Descuenta la tasa a DOC y la comisión de MOC.",
         "coverage": "Cobertura",
         "leverage": "Apalancamiento",
         "cost": "Costo a cuatro años en BTC",
         "open": "Abrir detalle de la estimación de BPRO",
-        "riskNote": "Los escenarios describen supuestos, no probabilidades. El pesimista supone que BTC no crece y no representa el peor resultado posible. BPRO puede perder valor.",
-        "unitsNote": "USD mide el cambio proyectado del valor en dólares; BTC mide el cambio del valor de BPRO en Bitcoin. Ambos rendimientos corresponden a cuatro años, no a un año.",
+        "riskNote": "Los escenarios describen supuestos, no probabilidades ni un peor caso. El rendimiento es acumulado a cuatro años, no una tasa anual ni una garantía. BPRO puede perder valor incluso en el caso base.",
+        "unitsNote": "En BTC, comparás BPRO con mantener bitcoin. En USD, ves el cambio del valor en dólares. Ambas lecturas representan el mismo precio final estimado. La proyección parte del último cierre diario disponible; el precio en vivo puede diferir.",
         "metricHelp": "Explicar esta métrica",
         "livePrice": "Precio actual de BPRO",
-        "returnHelp": "Rendimiento acumulado de BPRO a cuatro años para el escenario elegido, en USD o BTC. No es una tasa anual; la estimación de la API incluye los costos del modelo.",
+        "returnHelp": "Estima el rendimiento acumulado de BPRO en los próximos cuatro años, después de costos, si BTC sigue el escenario elegido y las condiciones del protocolo se mantienen. En BTC, comparás BPRO con mantener bitcoin. En USD, ves el cambio en dólares.",
         "priceHelp": "Precio estimado de un BPRO dentro de cuatro años para el escenario y la moneda elegidos. La API lo calcula a partir de su snapshot fechado, que puede diferir del precio actual.",
         "livePriceHelp": "Precio técnico actual de un BPRO en USD, obtenido de los mismos datos del protocolo que usa el strip. Es una referencia actual, no una predicción ni el precio del snapshot del modelo.",
         "livePriceBtcHelp": "Precio técnico actual de un BPRO en BTC, leído directamente del protocolo. Es una referencia actual, no una predicción ni el precio del snapshot del modelo.",
-        "returnChartTitle": "Rendimiento de BPRO · {{currency}} (%)",
-        "percentHistoryExplanation": "Valor observado y proyectado de BPRO a cuatro años en {{currency}}, expresado como variación porcentual respecto del primer precio observado del histórico. Ambas curvas comparten la base y las fechas de snapshot.",
+        "returnChartTitle": "Rendimiento proyectado y real · últimos 4 años · {{currency}} (%)",
+        "historyTooltip": "<paragraph>Cada fecha cierra un <bold>período de cuatro años</bold>. Compará las dos líneas en la misma fecha.</paragraph><paragraph><bold>Línea azul · proyectado:</bold> lo que el modelo estimaba cuatro años antes, con los datos disponibles entonces.</paragraph><paragraph><bold>Línea naranja · real:</bold> cuánto rindió BPRO durante esos mismos cuatro años, en la moneda seleccionada.</paragraph><paragraph><bold>Área verde:</bold> rindió más de lo proyectado.<break/><bold>Área roja:</bold> rindió menos de lo proyectado.</paragraph><paragraph><bold>Ejemplo:</bold> una suba del 5 % aparece en rojo si se proyectaba una suba del 8 %.</paragraph>",
+        "percentHistoryExplanation": "Cada fecha marca el final de un período de cuatro años. La línea azul muestra el rendimiento que el modelo proyectaba cuatro años antes para el escenario elegido, con los datos disponibles entonces. La naranja muestra cuánto rindió BPRO en esos mismos cuatro años, en la moneda seleccionada. Compará las dos líneas en la misma fecha. El área verde indica que BPRO rindió más de lo proyectado y la roja, que rindió menos. Por ejemplo, una suba del 5 % aparece en rojo si se proyectaba una suba del 8 %.",
         "chart": {
+            "unavailableHistoryDetail": "Cada comparación necesita precios de cuatro años antes.",
+            "availableFrom": "Comparaciones a cuatro años disponibles desde {{date}}",
+            "unavailableHistory": "Todavía falta historial",
+            "unavailableHistoryNote": "Los tramos rayados no tienen datos de rendimiento a cuatro años.",
+            "limitedHistory": "Solo hay una comparación completa de cuatro años disponible. Se muestran puntos; para trazar una curva hacen falta más fechas con su observación de cuatro años antes.",
+            "noComparisons": "No hay períodos completos de cuatro años para comparar en el historial disponible.",
+            "difference": "Real menos proyectado (puntos porcentuales)",
             "exports": "Descargar gráfico",
             "jpg": "Descargar JPG",
             "svg": "Descargar SVG",
@@ -1512,11 +1521,105 @@
             "all": "Todo",
             "oneYear": "1A",
             "month": "{{months}}M",
-            "observed": "BPRO observado",
-            "predicted": "BPRO predicho · 4 años",
+            "observed": "Rendimiento real",
+            "predicted": "Rendimiento proyectado",
             "above": "Área: BPRO por encima",
             "below": "Área: BPRO por debajo"
         },
-        "forecast": "Pronóstico"
+        "forecast": "BPRO a 4 años",
+        "methodology": {
+            "open": "Cómo se calcula",
+            "back": "Volver al pronóstico",
+            "title": "Cómo se estima el rendimiento de BPRO",
+            "intro": "Modelo, supuestos y límites de la estimación a cuatro años.",
+            "sections": [
+                {
+                    "title": "Qué pregunta responde",
+                    "body": "¿Cómo podría evolucionar el precio técnico de BPRO durante los próximos cuatro años si no hubiera nuevas operaciones, el estado del protocolo permaneciera congelado y BTC siguiera el escenario elegido? Es una estimación condicional para entender el balance entre apalancamiento y costos y evaluar BPRO frente a mantener BTC."
+                },
+                {
+                    "title": "Cómo leer los tres valores",
+                    "body": "El rendimiento estimado es la variación acumulada del precio técnico de BPRO durante cuatro años, después de los costos del modelo. El precio estimado es el valor de un BPRO al final de ese plazo en la moneda seleccionada. El precio actual es una referencia en vivo del protocolo: puede diferir del cierre diario utilizado como punto de partida. Por eso, dividir el precio estimado por el precio en vivo puede no reproducir el porcentaje mostrado."
+                },
+                {
+                    "title": "Una proyección, dos monedas",
+                    "body": "En BTC, el rendimiento expresa si BPRO ganaría o perdería valor frente a mantener bitcoin. En USD, expresa la variación del valor en dólares e incorpora la evolución supuesta de BTC. Ambos representan el mismo precio final estimado. BPRO puede subir en USD y, al mismo tiempo, rendir menos que BTC: una ganancia en dólares no implica superar a bitcoin."
+                },
+                {
+                    "title": "El punto de partida y las condiciones que se mantienen",
+                    "body": "La proyección parte del último cierre diario disponible. Mantiene los saldos y las tasas de esa fecha, sin nuevas emisiones, redenciones ni cambios de demanda. Los costos se extrapolan linealmente durante cuatro años. Es un ejercicio con el estado congelado, no una simulación de cómo reaccionarán los usuarios o de cómo cambiará el protocolo."
+                },
+                {
+                    "title": "Cómo se construye el supuesto de BTC",
+                    "body": "El modelo compara la media móvil exponencial de 120 días (EMA120) de BTC/USD con su valor de cuatro años antes. A ese crecimiento acumulado le aplica un factor de enfriamiento. La EMA suaviza las variaciones diarias; el crecimiento histórico resultante se usa como supuesto, no como garantía de que BTC repetirá su trayectoria."
+                },
+                {
+                    "title": "Qué cambia en cada escenario",
+                    "body": "Pesimista: factor 0,661. Caso base: 0,831. Optimista: 1,000. Cada factor multiplica el crecimiento acumulado de la EMA120 en cuatro años; no es una tasa anual ni una probabilidad. Por ejemplo, si la EMA120 creció 60 %, los supuestos de crecimiento de BTC son 39,66 %, 49,86 % y 60 %, respectivamente. El modelo incorpora después el apalancamiento y los costos para estimar BPRO. «Pesimista» no representa la peor pérdida posible y «caso base» no significa el resultado más probable."
+                },
+                {
+                    "title": "Por qué se eligieron esos factores",
+                    "body": "Se estudió la media simple de 120 días entre 2014 y 2026. En tres períodos de cuatro años, su crecimiento anual compuesto pasó de 93,04 % a 39,54 % y luego a 24,61 %. La segunda caída fue aproximadamente el 27,9 % de la primera. Repetir esa proporción implicaría otra caída de unos 4,17 puntos, hasta 20,44 % anual: al dividir 20,44 por 24,61 se obtiene aproximadamente 0,831. Duplicar esa desaceleración da 0,661; mantener el ritmo da 1,000. Este análisis sirve para elegir los factores; el cálculo de la proyección aplica esos factores al crecimiento acumulado de la EMA120, no a estas tasas anuales."
+                },
+                {
+                    "title": "Qué aporta el apalancamiento",
+                    "body": "BPRO representa una posición apalancada sobre BTC. La demanda de DOC genera el pasivo que da ese apalancamiento: cuando hay pocos DOC respecto del capital aportado por BPRO, el leverage se acerca a 1 y disminuye la ventaja potencial frente a mantener BTC. Con mayor exposición apalancada, una suba de BTC puede beneficiar más a BPRO; el apalancamiento también aumenta su exposición a pérdidas."
+                },
+                {
+                    "title": "Por qué se descuentan una tasa y una comisión",
+                    "body": "BPRO financia una tasa sobre los DOC remunerados para sostener su demanda. Esa demanda puede sostener el leverage, pero la tasa es un costo para BPRO. También se descuenta la comisión de MOC, aplicando la tasa anual de la fecha de partida al valor total bloqueado. El resultado neto depende de si el beneficio esperado del apalancamiento compensa esos costos. Si la tasa financiada es cero en los datos de partida, ese componente no resta rendimiento; no debe suponerse que siempre será cero."
+                },
+                {
+                    "title": "Cómo interpretar el resultado y sus límites",
+                    "body": "Un retorno positivo en BTC indica que, bajo esos supuestos, BPRO superaría a mantener BTC. Uno negativo indica lo contrario, incluso si sube en USD. Un resultado bajo puede reflejar poco leverage y costos, no necesariamente una falla del protocolo. El porcentaje abarca cuatro años completos: no es APY, APR, tasa fija ni rentabilidad garantizada. BTC, la demanda, los saldos y las tasas pueden cambiar; BPRO puede perder valor incluso en el caso base. El indicador ofrece contexto para decidir, sin recomendar comprar, mantener o redimir."
+                }
+            ],
+            "dashboard": {
+                "result": "Resultado a cuatro años",
+                "startingPrice": "Precio BPRO de partida",
+                "btcReading": "<paragraph>Un retorno positivo en BTC significa superar a mantener bitcoin.</paragraph><paragraph>Un retorno negativo significa rendir menos.</paragraph>",
+                "usdReading": "<paragraph>Cambio estimado del valor en dólares.</paragraph><paragraph>Subir en USD no implica superar a BTC.</paragraph>",
+                "snapshotNote": "<paragraph>Precio técnico de BPRO al cierre diario usado para calcular este estimado.</paragraph><paragraph>Puede diferir del precio en vivo.</paragraph>",
+                "stepsTitle": "Qué determina este resultado",
+                "trend": "Supuesto de BTC",
+                "trendHelp": "El crecimiento histórico de BTC se ajusta según el escenario elegido.",
+                "btcClose": "Precio BTC/USD de partida",
+                "emaPrevious": "EMA120 cuatro años antes",
+                "emaCurrent": "EMA120 de partida",
+                "historicalGrowth": "Crecimiento histórico · cuatro años",
+                "assumedGrowth": "Crecimiento supuesto de BTC en cuatro años: crecimiento histórico × factor del escenario. Derivado de los datos de la API; no es el retorno de BPRO ni una tasa anual. La cuenta usa todos los decimales, aunque la vista los redondea.",
+                "leverage": "Apalancamiento",
+                "leverageHelp": "La demanda de DOC determina cuánto se amplifica la exposición de BPRO a BTC.",
+                "leverageNote": "Estos valores son los del cierre de partida. Más leverage amplifica la exposición a BTC, incluidas las pérdidas; no multipliques directamente el rendimiento por este número para reproducir el resultado neto.",
+                "costs": "Costos",
+                "costsHelp": "La tasa financiada a DOC y la comisión de MOC reducen el retorno.",
+                "annualFee": "Comisión MOC anual · sobre TVL",
+                "annualRate": "Tasa anual efectiva financiada por BPRO",
+                "feeCost": "Costo de comisión · cuatro años",
+                "rateCost": "Costo de tasa · cuatro años",
+                "totalCost": "Costo total · cuatro años",
+                "costNote": "Los costos acumulados se expresan como proporción del capital BPRO inicial en BTC. Las tasas anuales se aplican a bases distintas: no se suman ni se multiplican por cuatro para obtener directamente el costo total.",
+                "zeroRate": "En este cierre la tasa efectiva financiada por BPRO es cero. Es un dato de este pronóstico; no implica que siempre vaya a ser cero.",
+                "growthLabel": "Crecimiento supuesto · cuatro años",
+                "trendDetails": "Ver datos y cálculo",
+                "leverageLabel": "Leverage de partida",
+                "leverageDetails": "Ver estado del protocolo",
+                "costLabel": "Costo total · cuatro años · en BTC",
+                "costDetails": "Ver desglose de costos",
+                "priceNote": "<paragraph>Precio estimado de un BPRO dentro de cuatro años para el escenario y la moneda elegidos.</paragraph><paragraph>El cálculo parte del snapshot fechado, que puede diferir del precio en vivo.</paragraph>",
+                "livePriceNote": "<paragraph>Precio técnico actual de un BPRO en {{currency}}, leído del protocolo.</paragraph><paragraph>Es una referencia en vivo, no el cierre diario usado para calcular el estimado.</paragraph>"
+            },
+            "reading": {
+                "title": "Modelo y supuestos",
+                "back": "Volver al análisis",
+                "backChart": "Volver al gráfico"
+            }
+        },
+        "views": {
+            "choose": "Abrir vista de BPRO",
+            "chart": "Gráfico e historial",
+            "analysis": "Análisis de escenarios",
+            "hint": "Hacé clic para abrir el gráfico y el historial. Usá Shift+clic o el menú para abrir el análisis de escenarios."
+        }
     }
 }

@@ -1,0 +1,262 @@
+// The reusable explanation uses the app's layout-card and metric typography.
+// Scenario and currency appearance is owned by the shared BproControls component.
+// These rules only arrange the document and its expandable calculation inputs.
+// Theme tokens provide colors; no dividers or separate button treatment are added.
+// The explanation remains independent of the historical chart and its drawer.
+.bpro-methodology {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+    color: var(--color-txt-primary);
+    font-family: var(--main-font);
+    line-height: 1.5;
+    white-space: normal;
+    text-align: left;
+
+    h2,
+    h3,
+    h4 {
+        width: auto;
+        margin: 24px 0 12px;
+        padding: 0;
+        color: var(--color-txt-primary);
+        font-family: var(--brand-font);
+        font-weight: 600;
+        letter-spacing: normal;
+        text-align: left;
+    }
+    h3 {
+        font-size: 18px;
+    }
+    h4 {
+        font-size: 16px;
+    }
+    p {
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .cardHeaderMetrics__label,
+    .cardHeaderMetrics__value {
+        text-align: left;
+        white-space: normal;
+    }
+    .bpro-method__caption {
+        color: var(--color-txt-secondary);
+    }
+}
+.bpro-method__result {
+    margin-top: 20px;
+}
+.bpro-method__steps h4 {
+    margin-top: 0;
+}
+.bpro-method__metrics,
+.bpro-method__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+.bpro-method__metrics dd {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+.bpro-method__metrics dd[data-tone="positive"] {
+    color: var(--color-semantic-positive);
+}
+.bpro-method__metrics dd[data-tone="negative"] {
+    color: var(--color-semantic-negative);
+}
+.bpro-method__steps {
+    align-items: start;
+    list-style: none;
+    padding: 0;
+    counter-reset: model-step;
+}
+.bpro-method__steps > li {
+    min-width: 0;
+    counter-increment: model-step;
+}
+.bpro-method__steps h4::before {
+    content: counter(model-step) ". ";
+}
+.bpro-method__headline,
+.bpro-method__metric-label {
+    display: block;
+}
+.bpro-method__metric-label {
+    margin: 4px 0 12px;
+}
+.bpro-method__inputs {
+    margin: 12px 0 20px;
+}
+.bpro-method__inputs > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+}
+.bpro-method__inputs dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+}
+.bpro-method__total {
+    font-weight: 600;
+}
+.bpro-method__equation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-family: var(--brand-font);
+    font-size: 18px;
+}
+
+.bpro-method__reading {
+    padding: 8px 0;
+    font-size: 13px;
+}
+
+.bpro-method__reading p {
+    max-width: 78ch;
+}
+@media (max-width: 960px) {
+    .bpro-method__steps {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 700px) {
+    .bpro-method__metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+.bpro-methodology .bpro-method__title {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.bpro-method__metrics .cardHeaderMetrics__label {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.bpro-method__steps h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bpro-methodology .bpro-method__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.bpro-method__title .bpro-metric-help {
+    margin-left: 0;
+}
+
+// Reading is a compact document with its own scroll, not a full-height page.
+.bpro-methodology .bpro-method__text-action {
+    width: auto;
+    height: auto;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-txt-secondary);
+    font: 500 13px/1.5 var(--main-font);
+    text-align: left;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    &:hover,
+    &:focus-visible {
+        color: var(--color-txt-link);
+        background: transparent;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 3px;
+    }
+}
+.bpro-method-document {
+    display: flex;
+    flex-direction: column;
+    max-height: min(70dvh, 700px);
+    padding-bottom: 0;
+}
+.bpro-method-document__header {
+    flex: 0 0 auto;
+    padding-right: 24px;
+}
+.bpro-method-document__content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 68ch;
+    margin: 0 auto;
+}
+.bpro-method-document .bpro-method__title {
+    margin: 12px 0 20px;
+}
+.bpro-method-document__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 12px;
+}
+.bpro-method-document .bpro-method__reading {
+    padding: 0;
+    margin: 0 0 24px;
+}
+.bpro-method-document .bpro-method__reading h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    line-height: 1.4;
+}
+.bpro-method-document .bpro-method__reading p {
+    margin: 0;
+    max-width: none;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+// Both analysis and reading use the same modal frame; only inner content scrolls.
+.bpro-analysis-modal .bpro-methodology {
+    max-width: none;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.bpro-analysis-modal .bpro-method-document__body {
+    flex: 1 1 auto;
+}
+
+.bpro-method__heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 20px;
+}
+.bpro-method__heading .bpro-method__title {
+    margin: 0;
+}
