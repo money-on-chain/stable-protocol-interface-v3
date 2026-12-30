@@ -2,7 +2,6 @@ import type { ChartCopy } from "./copy";
 
 export interface ChartMountOptions {
     title: string;
-    description: string;
     locale: string;
     historyEndpoint: string;
     scenario: string;
@@ -28,8 +27,7 @@ export function createChartRoot(options: ChartMountOptions): HTMLElement {
     const root = document.createElement("div");
     const { copy } = options;
     const id = `bpro-chart-${++nextChartId}`;
-    const title = escapeHtml(options.title),
-        description = escapeHtml(options.description);
+    const title = escapeHtml(options.title);
     const text = (key: keyof ChartCopy) => escapeHtml(copy[key]);
     const color = "var(--chart-history-color)";
     root.className = "time-chart";
@@ -91,6 +89,6 @@ export function createChartRoot(options: ChartMountOptions): HTMLElement {
             <svg viewBox="0 0 1000 54" preserveAspectRatio="none" aria-hidden="true"><path data-mini fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/><rect data-window y="0" height="54" fill="var(--chart-ui-color)" fill-opacity=".12" stroke="var(--chart-ui-color)"/></svg>
             <div class="nav-window" data-nav-window><button type="button" class="nav-handle" data-nav-edge="start" aria-label="${text("start")}"><span aria-hidden="true">Ⅱ</span></button><button type="button" class="nav-center" data-nav-edge="pan" aria-label="${text("panRange")}"></button><button type="button" class="nav-handle" data-nav-edge="end" aria-label="${text("end")}"><span aria-hidden="true">Ⅱ</span></button></div>
         </div>
-        <div class="chart-instructions"><p>${description}</p><p class="instructions" id="${id}-instructions">${text("help")}</p></div>`;
+        <div class="chart-instructions"><p class="instructions" id="${id}-instructions">${text("help")}</p></div>`;
     return root;
 }

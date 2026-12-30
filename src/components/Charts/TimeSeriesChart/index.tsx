@@ -5,27 +5,19 @@ import { createPortal } from "react-dom";
 import { Trans } from "react-i18next";
 
 import { useProjectTranslation } from "../../../helpers/translations";
-import Tooltip from "../../Tooltip";
+import MetricHelp from "../../MetricHelp";
 import { getChartCopy } from "./copy";
 import { mountTimeSeriesChart } from "./engine";
 
 interface Props {
     title: string;
-    description: string;
     locale: string;
     historyEndpoint: string;
     scenario: string;
     currency: string;
 }
 
-export default function TimeSeriesChart({
-    title,
-    description,
-    locale,
-    historyEndpoint,
-    scenario,
-    currency,
-}: Props): JSX.Element {
+export default function TimeSeriesChart({ title, locale, historyEndpoint, scenario, currency }: Props): JSX.Element {
     const ref = useRef<HTMLDivElement>(null);
     const [titleHelp, setTitleHelp] = useState<HTMLElement | null>(null);
     const { t } = useProjectTranslation();
@@ -34,18 +26,15 @@ export default function TimeSeriesChart({
         if (!ref.current) return;
         const unmount = mountTimeSeriesChart(ref.current, {
             title,
-            description,
             locale,
             historyEndpoint,
             scenario,
             currency,
             copy,
         });
-        setTitleHelp(
-            ref.current.querySelector<HTMLElement>("[data-title-help]")
-        );
+        setTitleHelp(ref.current.querySelector<HTMLElement>("[data-title-help]"));
         return unmount;
-    }, [title, description, locale, historyEndpoint, scenario, currency, copy]);
+    }, [title, locale, historyEndpoint, scenario, currency, copy]);
 
     // The engine owns the plot; the portal reuses the app tooltip in its heading.
     return (
@@ -53,8 +42,9 @@ export default function TimeSeriesChart({
             <div ref={ref} />
             {titleHelp &&
                 createPortal(
-                    <Tooltip
-                        title={
+                    <MetricHelp
+                        label={t("bproForecast.metricHelp", { defaultValue: "Explain this metric" })}
+                        text={
                             <span className="app-tooltip-copy">
                                 <Trans
                                     t={t}
@@ -68,20 +58,7 @@ export default function TimeSeriesChart({
                                 />
                             </span>
                         }
-                    >
-                        <button
-                            type="button"
-                            className="chart-heading__help"
-                            aria-label={t("bproForecast.metricHelp", {
-                                defaultValue: "Explain this metric",
-                            })}
-                        >
-                            <span
-                                className="app-tooltip-info-icon"
-                                aria-hidden="true"
-                            />
-                        </button>
-                    </Tooltip>,
+                    />,
                     titleHelp
                 )}
         </div>

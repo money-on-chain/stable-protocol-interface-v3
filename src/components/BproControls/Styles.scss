@@ -1,0 +1,82 @@
+// Preserve the selectors already used by the BPRO panel in both outlook views.
+// These rules were moved here rather than designing a second button treatment.
+// Currency colors retain the existing BTC and DOC conventions in this app.
+// Scenario colors come from the theme's semantic tokens.
+// Only layout and the shared selected state are owned by this component.
+.bpro-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 24px;
+    margin: 16px 0 24px;
+    --selector-btc: #ff9100;
+    --selector-doc: #00a651;
+
+    fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+    }
+    legend {
+        float: none;
+        width: auto;
+        margin: 0 0 6px;
+        padding: 0;
+        color: var(--color-txt-secondary);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+    fieldset > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid color-mix(in srgb, var(--color-txt-secondary) 30%, transparent);
+        border-radius: var(--card-border-radius);
+        background: var(--surface-color-2);
+    }
+    .bpro-controls__option {
+        min-height: 34px;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 6px;
+        line-height: 1.5;
+        background: transparent;
+        box-shadow: none;
+        color: var(--color-txt-primary);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .bpro-controls__option[aria-pressed="true"] {
+        color: var(--selector-color);
+        box-shadow: inset 0 0 0 1px var(--selector-color);
+        background: color-mix(in srgb, var(--selector-color) 12%, var(--surface-color-3));
+        font-weight: 700;
+    }
+    .bpro-controls__option:focus-visible {
+        outline: 2px solid var(--color-controls-foreground-on);
+        outline-offset: 2px;
+    }
+    [data-currency="btc"] {
+        --selector-color: var(--selector-btc);
+    }
+    [data-currency="usd"] {
+        --selector-color: var(--selector-doc);
+    }
+    [data-scenario="pessimistic"] {
+        --selector-color: var(--color-semantic-negative);
+    }
+    [data-scenario="neutral"] {
+        --selector-color: var(--color-semantic-neutral);
+    }
+    [data-scenario="optimistic"] {
+        --selector-color: var(--color-semantic-positive);
+    }
+}
+@media (max-width: 600px) {
+    .bpro-controls {
+        gap: 16px;
+    }
+}

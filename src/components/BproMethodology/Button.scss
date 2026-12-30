@@ -1,0 +1,29 @@
+// Existing compact-secondary styling is reused in both BPRO views.
+// Local tokens make this documentation action neutral rather than green.
+// Icon alignment is owned here so chart and standalone triggers stay identical.
+// Button geometry and interaction states remain in the app button stylesheet.
+// No modal or chart ancestor is required.
+.bpro-method__method-link.button--compact {
+    --color-btn-secondary-txt-default: var(--color-txt-secondary);
+    --color-btn-secondary-txt-hover: var(--color-txt-secondary);
+    --color-btn-secondary-background-hover: var(--surface-color-2);
+    margin: 0;
+    padding-top: 1px;
+    padding-bottom: 0;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        vertical-align: middle;
+    }
+}
+.bpro-method__method-link svg {
+    flex: 0 0 auto;
+}
+
+.bpro-method__footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
